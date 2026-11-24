@@ -1,6 +1,6 @@
 # Navi subagent
 
-在独立 Pi 进程中执行后台子任务，不依赖 Herdr。可以直接定义临时角色：
+在独立的 Pi 或 agy 进程中执行子任务，不依赖 Herdr。可以直接定义临时角色：
 
 ```json
 {"definitions":[{"name":"analysis","instructions":"分析梯度与 loss 的关系"}],"agent":"analysis","task":"查找异常窗口"}
@@ -13,14 +13,25 @@
 上游：https://github.com/earendil-works/pi/tree/main/packages/coding-agent/examples/extensions/subagent
 版权与 MIT 许可见本目录 `LICENSE`；这两个第三方文件不适用仓库自定义许可证。
 
-在仓库根启动 Pi，审核后信任项目并 `/reload`，会自动加载本目录 `index.ts`。
-若曾显式配置 `.pi/extensions/agent-team/`，请改用 `.pi/extensions/subagent/`；不要重复加载全局副本。
+本扩展随 `packages/pi` 加载。从仓库根执行 `pi install ./packages/pi` 可供所有项目使用；已全局安装此包的会话只需 `/reload`。若曾显式配置旧项目入口 `.pi/extensions/agent-team/` 或 `.pi/extensions/subagent/`，请移除旧配置，避免重复加载。
+
+## 点名协作
+
+发送「用 %agy 和 %pi 并行复查，各自给出结论」时，主会话应调用一次 `subagent`，例如：
+
+```json
+{"tasks":[{"agent":"agy","task":"审查改动的正确性，给出证据，不修改文件"},{"agent":"pi","task":"检查测试覆盖，列出遗漏用例，不修改文件"}]}
+```
+
+两者是默认用户作用域中的内置角色，不需要 `definitions`。每个任务都在子任务卡片中报告结果；主会话不应通过 Bash 启动后台 CLI。Pi 角色使用 `zai-coding-cn/glm-5.4`；agy 角色使用绝对 PATH 目录或 `~/.local/bin` 中经检查的可执行文件，通过 `agy acp --stdio --sandbox` 运行，拒绝子进程权限请求，不继承 Pi 的模型和工具列表。仅允许在当前受信任项目的 TUI 中预览并确认任务；即时任务逐次确认，定时任务在创建时确认完整提示、频率与次数。单次最多 15 分钟。旧 `/relay` 和 `magic_relay` 已移除；用 `%agy` + `subagent` 替代，不再投递异步 follow-up。agy 的卡片提供运行状态和最终文本，而非逐条内部工具轨迹；CLI 缺失或权限被拒时不回退到其他模型。
+
+如需调整执行配置，可在 `<agent-dir>/agents/pi.md` 或 `agy.md` 定义同名角色，参照本目录 `roles/` 下的模板。`backend: agy` 选择 agy，省略 backend 则为 Pi。修改 `collaborators.json` 仅影响补全显示，不执行其中的说明。
 
 ## 子任务结果卡片
 
-单任务、并行和链式调用统一使用会话内的虚线卡片；不再在输入框上方重复显示子任务状态区。工具标题显示中文模式、配置来源及动态累计词元数，并行/串行标题同时显示完成进度。
+单任务、并行和链式调用统一使用会话内的全宽细实线卡片，状态标题与正文用横线分隔；不再在输入框上方重复显示子任务状态区。工具标题显示中文模式、配置来源及动态累计词元数，并行/串行标题同时显示完成进度。
 
-每张成员卡片的标题显示状态、角色名和词元数，正文与 Markdown/代码块使用统一底色。折叠时显示结果摘要或失败原因，不堆叠工具调用记录；`Ctrl+O` 展开后依次显示独立的 `🎯 任务` 标题和原始任务文本、执行记录、完整结果。单任务不显示多余的「任务 1」编号。
+卡片图标需要 Nerd Font；未安装时仍可阅读中文状态。每张成员卡片的标题显示状态、角色名和词元数，正文与 Markdown/代码块使用统一底色。折叠时显示结果摘要或失败原因，不堆叠工具调用记录；`Ctrl+O` 展开后在同一表头列出任务、执行记录和结果标签，正文依次显示对应内容，不再重复小标题。单任务不显示多余的「任务 1」编号。
 
 修改后执行 `/reload` 加载。
 
@@ -37,7 +48,7 @@
 - 不写 model 时继承主会话模型和思考级别，不使用 `model: inherit` 或 Claude 专用 `sonnet` 别名。
 - 工具名用小写，如 `tools: read, bash, write`。
 
-每个任务启动独立 `pi --mode json -p --no-session` 进程，使用相同机器权限，不是沙箱。父会话历史不会自动传给子会话；必要上下文和文件绝对路径放在 task 中。
+Pi 后端启动独立 `pi --mode json -p --no-session` 进程，使用相同机器权限，不是沙箱。父会话历史不会自动传给子会话；必要上下文和文件绝对路径放在 task 中。
 
 建议审核后在交互会话执行 `/trust` 保存对仓库的信任，保证新建子进程也能加载项目 skills。仅对当前进程使用 `--approve` 不等于保存信任。
 

@@ -4,7 +4,7 @@ import { stripVTControlCharacters } from 'node:util';
 import { load, tui, root } from './helpers.mjs';
 const { initTheme } = await import(`${root}/dist/modes/interactive/theme/theme.js`);
 initTheme('dark', false);
-const { default: register } = await load('../../../../.pi/extensions/subagent/index');
+const { default: register } = await load('../subagent/index');
 let tool;
 register({ registerTool(value) { if (value.name === 'subagent') tool = value; }, registerCommand() {}, on() {}, events: { emit() {} } });
 const background = '\x1b[48;5;234m';
@@ -24,9 +24,9 @@ const render = (result = member, expanded = false, width = 100) => {
   return {lines, text: stripVTControlCharacters(lines.join('\n')), state, view};
 };
 
-test('registered single renderer uses the shared dashed card, usage and collapsed summary', () => {
+test('registered single renderer uses the shared divided card, usage and collapsed summary', () => {
   const {lines, text, state} = render();
-  assert.match(text, /┌╌+┐/); assert.match(text, /✅ 已完成 · implement · 17.9万 词元/);
+  assert.match(text, /┌─{98}┐/); assert.match(text, /├─{98}┤/); assert.match(text, / 已完成 · implement · 17.9万 词元/);
   assert.match(text, /Implemented workspace discovery/); assert.match(text, /Ctrl\+O 展开/);
   assert.doesNotMatch(text, /earlier items|\(user\)|→ read|package.json|任务 1|步骤 1|const verified|─── Task/);
   assert.equal(state.subagentUsage, '17.9万 词元');
@@ -35,11 +35,11 @@ test('registered single renderer uses the shared dashed card, usage and collapse
 
 test('expanded single renderer keeps original task section, tool trace and full Markdown result', () => {
   const {text} = render(member, true);
-  assert.match(text, /🎯 任务/); assert.match(text, /Implement workspace discovery\./);
-  assert.match(text, /🛠️ 执行记录 · 1 次/); assert.match(text, /plugins\/example\/package.json/);
+  assert.match(text, / 任务/); assert.match(text, /Implement workspace discovery\./);
+  assert.match(text, / 执行记录 · 1 次/); assert.match(text, /plugins\/example\/package.json/);
   assert.match(text, /const verified = true/); assert.match(text, /Ctrl\+O 收起/);
-  assert.ok(text.indexOf('🎯 任务') < text.indexOf('🛠️ 执行记录'));
-  assert.ok(text.indexOf('🛠️ 执行记录') < text.indexOf('📋 结果'));
+  assert.ok(text.indexOf(' 任务') < text.indexOf(' 执行记录'));
+  assert.ok(text.indexOf(' 执行记录') < text.indexOf(' 结果'));
 });
 
 test('single running, failed and empty results use Chinese states and fit narrow terminals', () => {

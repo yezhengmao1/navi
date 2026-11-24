@@ -4,6 +4,7 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { fileURLToPath } from "node:url";
 import { CONFIG_DIR_NAME, getAgentDir, parseFrontmatter } from "@earendil-works/pi-coding-agent";
 
 export type AgentScope = "user" | "project" | "both";
@@ -12,6 +13,7 @@ export interface AgentConfig {
 	name: string;
 	description: string;
 	tools?: string[];
+	backend?: "agy"; // absent: native Pi runner
 	model?: string;
 	systemPrompt: string;
 	source: "user" | "project";
@@ -34,6 +36,7 @@ export interface AgentDiscoveryResult {
 type AgentFrontmatter = {
 	name?: unknown;
 	description?: unknown;
+	backend?: unknown;
 	tools?: unknown;
 	model?: unknown;
 };
@@ -91,7 +94,9 @@ function loadAgentsFromDir(dir: string, source: "user" | "project"): AgentConfig
 			continue;
 		}
 
+		if (frontmatter.backend !== undefined && frontmatter.backend !== "agy" && frontmatter.backend !== "pi") continue;
 		agents.push({
+			...(frontmatter.backend === "agy" ? { backend: "agy" as const } : {}),
 			name: frontmatter.name,
 			description: frontmatter.description,
 			tools: parseToolList(frontmatter.tools),
@@ -129,7 +134,10 @@ export function discoverAgents(cwd: string, scope: AgentScope): AgentDiscoveryRe
 	const userDir = path.join(getAgentDir(), "agents");
 	const projectAgentsDir = findNearestProjectAgentsDir(cwd);
 
-	const userAgents = scope === "project" ? [] : loadAgentsFromDir(userDir, "user");
+	const userAgents = scope === "project" ? [] : [
+		...loadAgentsFromDir(fileURLToPath(new URL("./roles/", import.meta.url)), "user"),
+		...loadAgentsFromDir(userDir, "user"),
+	];
 	const projectAgents = scope === "user" || !projectAgentsDir ? [] : loadAgentsFromDir(projectAgentsDir, "project");
 
 	const agentMap = new Map<string, AgentConfig>();

@@ -1,4 +1,6 @@
-import { confirmPermission } from "../../../packages/pi/extensions/magic-ui/confirmation.js";
+import { AGY_TIMEOUT_SECONDS } from "./agy.ts";
+import { approveAgy } from "./agy-approval.ts";
+import { confirmPermission } from "../magic-ui/confirmation.js";
 import { createHash, randomUUID } from "node:crypto";
 import { stripVTControlCharacters } from "node:util";
 import { truncateToWidth } from "@earendil-works/pi-tui";
@@ -212,6 +214,10 @@ export function registerScheduler(pi: ExtensionAPI,
     if (!ctx.hasUI || !await confirmPermission(ctx, "Schedule project-local agent?", `${agent.name}: runs with your machine permissions. Trust this agent for repeated execution?`))
      throw new Error("Project agent not approved.");
    }
+   if (agent.backend === "agy" && (params.timeoutSeconds ?? 120) > AGY_TIMEOUT_SECONDS)
+    throw new Error(`agy timeoutSeconds cannot exceed ${AGY_TIMEOUT_SECONDS}.`);
+   if (agent.backend === "agy") await approveAgy(ctx,
+    `重复委派：每 ${params.intervalSeconds}s，最多 ${params.maxRuns ?? 20} 次，每次超时 ${params.timeoutSeconds ?? 120}s\n角色：${agent.name} · 模型：${agent.model ?? "默认"}\n${agent.systemPrompt}\n\nTask: ${params.task}`, signal);
    if (signal?.aborted || createdIn !== generation) throw new Error("Cancelled or session changed");
    widget.attach(ctx);
    const id = scheduler.add({agent: agent.name, task: params.task, intervalSeconds: params.intervalSeconds,

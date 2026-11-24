@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { load, tui } from './helpers.mjs';
 
-const { showRelayApproval } = await load('../magic-relay/approval');
+const { showAgyApproval } = await load('../subagent/agy-approval');
 const theme = { fg: (_, s) => s, bg: (_, s) => s, bold: s => s };
 const up = '\x1b[A', down = '\x1b[B', right = '\x1b[C', left = '\x1b[D';
 function open(task, { cwd = '/project', signal } = {}) {
   let dialog, completions = 0;
   const terminal = { rows: 24 };
-  const result = showRelayApproval({ cwd, mode: 'tui', hasUI: true, ui: {
+  const result = showAgyApproval({ cwd, mode: 'tui', hasUI: true, ui: {
     custom: factory => new Promise(resolve => {
       dialog = factory({ terminal, requestRender() {} }, theme, {}, value => { completions++; resolve(value); });
     }),
@@ -87,13 +87,13 @@ test('very small terminals stay bounded and cannot approve an unreadable prompt'
 
 test('headless, abort, and absent or malformed UI results fail closed', async () => {
   for (const ctx of [{ mode: 'rpc', hasUI: true }, { mode: 'tui', hasUI: false }]) {
-    assert.deepEqual(await showRelayApproval(ctx, 'task'), { allow: false });
+    assert.deepEqual(await showAgyApproval(ctx, 'task'), { allow: false });
   }
   const controller = new AbortController();
   const f = open('task', { signal: controller.signal }); f.render(); f.key(right);
   controller.abort(); assert.deepEqual(await f.result, { allow: false });
-  assert.deepEqual(await showRelayApproval({ mode: 'tui', hasUI: true }, 'task', controller.signal), { allow: false });
+  assert.deepEqual(await showAgyApproval({ mode: 'tui', hasUI: true }, 'task', controller.signal), { allow: false });
   for (const answer of [undefined, { allow: 'yes' }]) {
-    assert.deepEqual(await showRelayApproval({ mode: 'tui', hasUI: true, cwd: '/', ui: { custom: async () => answer } }, 'task'), { allow: false });
+    assert.deepEqual(await showAgyApproval({ mode: 'tui', hasUI: true, cwd: '/', ui: { custom: async () => answer } }, 'task'), { allow: false });
   }
 });

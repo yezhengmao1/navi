@@ -4,7 +4,7 @@ import { load } from './helpers.mjs';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-const { Scheduler, registerScheduler } = await load('../../../../.pi/extensions/subagent/scheduler');
+const { Scheduler, registerScheduler } = await load('../subagent/scheduler');
 const spec = {agent: 'test', task: 'check', intervalSeconds: 1, maxRuns: 2, timeoutSeconds: 5};
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
@@ -78,6 +78,24 @@ test('project confirmation, background delivery and session cleanup', async t =>
  assert.equal(executions, 1);
  const result = await tool.execute('', {action: 'list'}, undefined, undefined, ctx);
  assert.equal(result.content[0].text, '[]');
+});
+
+test('agy schedules require trust and explicit approval for repeated execution', async t => {
+ t.mock.timers.enable({apis:['setTimeout']});
+ let tool, approved = false, runs = 0;
+ const hooks = new Map();
+ registerScheduler({registerTool: v => tool = v, registerCommand(){}, on:(k,v)=>hooks.set(k,v), sendMessage(){}}, async () => { runs++; return 'ok'; });
+ t.after(() => hooks.get('session_shutdown')());
+ const ctx = {cwd:tmpdir(), mode:'tui', hasUI:true, isProjectTrusted:()=>false, ui:{custom:async()=>({allow:approved})}};
+ const params = {action:'create',agent:'agy',task:'check',maxRuns:1,intervalSeconds:1};
+ const create = extra => tool.execute('s', {...params,...extra}, undefined, undefined, ctx);
+ await assert.rejects(create(), /trusted project/);
+ ctx.isProjectTrusted = () => true;
+ await assert.rejects(create(), /not approved/);
+ await assert.rejects(create({timeoutSeconds:901}), /900/);
+ approved = true;
+ await create({timeoutSeconds:900}); t.mock.timers.tick(1000); await flush();
+ assert.equal(runs,1);
 });
 
 test('dynamic schedule works without role files and captures its definition for every run', async t => {

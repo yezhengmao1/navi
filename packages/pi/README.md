@@ -1,6 +1,6 @@
 # Navi Pi 扩展包
 
-原独立 Pi 扩展项目的通用扩展已纳入此目录。这里是**可选 Pi package 源码**，不是项目自动加载目录；项目所用的通用 `subagent` 执行扩展仍位于仓库根 `.pi/extensions/`；业务角色在 `.pi/agents/`，业务流程在 `.agents/skills/`。
+原独立 Pi 扩展项目的通用扩展已纳入此目录。这里是**可选 Pi package 源码**，不是 `.pi/extensions/` 自动发现目录；本仓库的 `.pi/settings.json` 已显式登记此包，信任并加载项目配置后无需重复安装。包内的 [subagent](extensions/subagent/README.md) 提供即时和定时子任务；业务角色在 `.pi/agents/`，业务流程在 `.agents/skills/`。
 
 ## 目录
 
@@ -9,6 +9,7 @@ packages/pi/
 ├── package.json             # Pi package manifest
 ├── extensions/
 │   ├── magic-ui/index.ts    # 唯一 UI 入口，内部按职责分模块
+│   ├── subagent/index.ts    # 子任务工具和 /schedules
 │   ├── safety-guard.ts     # 执行安全规则与清空会话确认
 │   └── …                  # 其他独立扩展，见 extensions/README.md
 ├── themes/magic.json        # magic 主题
@@ -46,27 +47,11 @@ pi install ./packages/pi
 
 脚本会覆盖同名全局文件，并清理列出的旧扩展；`--uninstall` 按文件名删除，**不验证归属**。使用前检查目标目录，避免删除自行修改或另行安装的同名文件。
 
-## magic-relay：让 agy 的结果唤醒 Pi
-
-在已信任的项目中启动 Pi 交互会话，确保本机 `agy` 已登录（从绝对 PATH 目录或 `~/.local/bin` 查找），执行 `/reload`。例如：
-
-```text
-/relay agy 检查当前分支的测试覆盖，只读，列出遗漏的测试用例
-/relay status
-/relay cancel
-```
-
-也可以直接对 Pi 说「用 agy 检查测试覆盖」。模型调用 `magic_relay` 时需你确认实际发送的任务；手动输入 `/relay agy …` 则直接派发。每次在当前工作目录启动一个新的 `agy acp --stdio --sandbox` 会话，只发送任务文本，不复制 Pi 的聊天历史。agy 使用自己的账号、模型和工具，可能收费，也可能更改工作目录；不会替它批准权限请求。
-
-确认框默认选中「拒绝」，任务每页最多三行；↑↓ 翻页，←→ 选拒绝或允许，Enter 提交，Esc 取消。回报默认只显示状态和结果预览，展开后可查看完整任务和回报。
-
-需要固定模型时，让 Pi 把要求填入 `magic_relay` 的 `model` 和 `thoughtLevel` 参数（例如 `gemini-4-neon`、`xhigh`），而不只是写进任务正文。插件在发送任务前从 ACP 确认所要求的配置，不能确认就不派发。若收到 `end_turn` 却没有最终正文，且 agy 支持 `session/load`，插件只回读一次同一会话，不重发任务。仍没有正文时回报失败，而不把思考、工具日志或旧轮次当成结果。
-
-同一 Pi 会话同时只运行一个任务，最长 15 分钟。成功或失败都会把结果发回原会话：Pi 空闲时自动开始下一轮，忙时排到当前工作之后，不需要轮询。取消、切换会话/分支、重载或退出会终止尚在运行的直接子进程，丢弃迟到的结果，不恢复、不重试；不会撤回已送达的消息、已执行的文件操作或已发生的费用。目前仅支持交互式 TUI 和 agy，不是持久任务队列。
+**从 `/relay` 迁移：** 本包不再注册 `/relay` 或 `magic_relay`。请改用 `subagent`，例如 `{"agent":"agy","task":"检查测试覆盖"}`。原生包安装不会移除另行复制或链接的全局 `magic-relay`；先核对来源、备份自己的修改，再仅移除确认属于旧版的副本或显式加载项。重启 Pi，确认 `subagent` 只注册一次，不要用 `/relay` 是否仍可调用判断迁移成功。
 
 ## magic-go：让当前会话持续推进一个目标
 
-在 Pi 里输入 `/go --tokens 50k 修复失败的测试；以完整测试套件通过为验收条件`。省略 `--tokens` 时默认 1,000,000 **输出 tokens**；显式 `--tokens` 也只限制输出。命令只启动当前会话，不创建子进程或委派给 agy。普通聊天不会自行启动目标。
+在 Pi 里输入 `/go --tokens 50k 修复失败的测试；以完整测试套件通过为验收条件`。省略 `--tokens` 时默认 1,000,000 **输出 tokens**；显式 `--tokens` 也只限制输出。命令只启动当前会话，不创建子进程或委派给外部 CLI。普通聊天不会自行启动目标。
 
 - `/go` 或 `/go status` 查看目标、状态、用量和最近的结果或阻塞原因。
 - `/go pause` 暂停，`/go resume` 显式恢复，`/go clear` 清除目标。暂停或清除运行中的目标会请求中止本轮，但不会撤销已执行的操作。

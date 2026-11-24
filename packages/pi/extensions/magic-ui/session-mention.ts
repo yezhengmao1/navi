@@ -6,8 +6,10 @@ import {
 import { dirname, join, resolve } from "node:path";
 import type { AutocompleteItem, AutocompleteProvider } from "@earendil-works/pi-tui";
 
+import { fileAliasAutocomplete } from "./file-aliases.js";
+import { loadCollaborators, type Collaborator } from "./collaborators.js";
 import { createSessionPicker } from "./session-picker.js";
-import { mentionLabel, mentionSearchText, mentionPickerOptions } from "./mention-picker.js";
+import { isToolMention, mentionLabel, mentionSearchText, mentionPickerOptions } from "./mention-picker.js";
 import { showQuestionnaire } from "./questionnaire.js";
 import { ExternalSessionSources, sourceId, externalIdentity, formatSourceList, parseSourceArguments, type ExternalSession } from "./external-sessions.js";
 
@@ -81,20 +83,31 @@ async function pick(ctx: ExtensionContext, sessions: SessionInfo[], query = "") 
   return selected === undefined ? undefined : filtered[labels.indexOf(selected)];
 }
 
-export function sessionAutocomplete(current: AutocompleteProvider, list: () => Promise<SessionInfo[]>): AutocompleteProvider {
+export function mentionAutocomplete(current: AutocompleteProvider, list: () => Promise<SessionInfo[]>,
+  activeTools: () => string[], collaborators: Collaborator[] = []): AutocompleteProvider {
   // Session objects are immutable cache snapshots. Weak keys let expired
   // snapshots (and their search strings) be reclaimed instead of accumulating.
   const searchText = new WeakMap<SessionInfo, string>();
   const displayItems = new WeakMap<SessionInfo, AutocompleteItem>();
   const token = (lines: string[], line: number, col: number) =>
-    lines[line]?.slice(0, col).match(/(?:^|\s)(\$[^\s$]*)$/)?.[1];
+    lines[line]?.slice(0, col).match(/(?:^|\s)(\$[^\s$]*|%[\p{L}\p{M}\p{N}_./-]*)$/u)?.[1];
   return {
-    triggerCharacters: [...new Set([...(current.triggerCharacters ?? []), "$"])],
+    triggerCharacters: [...new Set([...(current.triggerCharacters ?? []), "$", "%"])],
     async getSuggestions(lines, line, col, options) {
       const prefix = token(lines, line, col);
       if (prefix === undefined) return current.getSuggestions(lines, line, col, options);
       if (options.signal.aborted) return null;
       try {
+        if (prefix.startsWith("%")) {
+          const query = prefix.slice(1).toLowerCase();
+          const active = new Set(activeTools());
+          const items = collaborators
+            .filter(({ alias, description }) => !active.has(alias) && `${alias} ${description}`.toLowerCase().includes(query))
+            .map(({ alias, description }) => ({ value: `%${alias} (${description})`, label: `[协作] ${alias} · ${description}`, toolMention: true }));
+          items.push(...[...active].filter(name => name.toLowerCase().includes(query)).sort()
+            .map(name => ({ value: `%${name}`, label: name, toolMention: true })));
+          return items.length ? { items, prefix } : null;
+        }
         const sessions = await list();
         if (options.signal.aborted) return null;
         const query = prefix.slice(1).replace(/^session:/, "").toLowerCase();
@@ -121,7 +134,7 @@ export function sessionAutocomplete(current: AutocompleteProvider, list: () => P
       } catch { return null; }
     },
     applyCompletion(lines, line, col, item, prefix) {
-      if (!prefix.startsWith("$") || !item.value.startsWith("$session:"))
+      if (!(prefix.startsWith("%") && isToolMention(item)) && !(prefix.startsWith("$") && item.value.startsWith("$session:")))
         return current.applyCompletion(lines, line, col, item, prefix);
       const result = [...lines];
       const insertion = item.value + " ";
@@ -175,7 +188,8 @@ export default function sessionMention(pi: ExtensionAPI, sources = new ExternalS
   // replacement/reload. Do not depend on the runtime's provider-wrapper registry.
   const unsubscribe = pi.events.on("magic-ui:session-completion", data => {
     const event = data as { ctx: ExtensionContext; provider: AutocompleteProvider };
-    event.provider = sessionAutocomplete(event.provider, () => list(event.ctx));
+    event.provider = mentionAutocomplete(fileAliasAutocomplete(event.provider, event.ctx),
+      () => list(event.ctx), () => pi.getActiveTools(), loadCollaborators(event.ctx));
   });
   pi.on("session_start", () => cache.clear());
   pi.on("session_switch", () => cache.clear());

@@ -4,6 +4,7 @@ import { homedir } from 'node:os';
 import { delimiter, isAbsolute, join, resolve } from 'node:path';
 import type { Readable } from 'node:stream';
 
+export const AGY_TIMEOUT_SECONDS = 15 * 60;
 const TASK_BYTES = 64 * 1024;
 const ANSWER_BYTES = 48 * 1024;
 const FRAME_BYTES = 256 * 1024;

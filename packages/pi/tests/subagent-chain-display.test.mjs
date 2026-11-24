@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, tui } from './helpers.mjs';
-const { renderChainCards, formatSubagentUsage, paintCardBackground, subagentCallHeader, updateSubagentHeaderUsage } = await load('../../../../.pi/extensions/subagent/chain-display');
+const { renderChainCards, formatSubagentUsage, paintCardBackground, subagentCallHeader, updateSubagentHeaderUsage } = await load('../subagent/chain-display');
 const theme = { fg: (_color, text) => text, bg: (_color, text) => text };
 const mdTheme = Object.fromEntries(['heading', 'link', 'linkUrl', 'code', 'codeBlock', 'codeBlockBorder', 'quote', 'quoteBorder', 'hr', 'listBullet', 'bold', 'italic', 'strikethrough', 'underline'].map(key => [key, text => text]));
 const cards = [
@@ -21,7 +21,7 @@ test('collapsed chain separates steps into full-width cards with summaries, erro
   assert.doesNotMatch(text, /📊|总用量/);
   assert.match(text, /步骤 1 · capture-init-fix · 3000 词元/);
   assert.match(text, /步骤 2 · capture-init-check · 2000 词元/);
-  for (const line of lines.filter(line => /^[╎┌└]/.test(line))) assert.equal(tui.visibleWidth(line), 100);
+  for (const line of lines.filter(line => /^[│┌└]/.test(line))) assert.equal(tui.visibleWidth(line), 100);
 });
 
 test('parallel results use compact separate cards and Chinese labels with space around the overview', () => {
@@ -29,15 +29,15 @@ test('parallel results use compact separate cards and Chinese labels with space 
   const lines = renderChainCards(parallel, 3, '3 轮', false, theme, mdTheme, 'parallel').render(100);
   const text = lines.join('\n');
   assert.doesNotMatch(text, /并行任务|项完成/);
-  assert.match(text, /┌╌+┐/); assert.match(text, /╎/);
+  assert.match(text, /┌─{98}┐/); assert.match(text, /├─{98}┤/); assert.match(text, /│/);
   assert.equal(lines.filter(line => line.startsWith('┌')).length, 3);
   assert.equal(lines[0].trim(), '', 'call heading separated from cards');
   assert.match(text, /任务 1 · ui-0/); assert.match(text, /任务 3 · ui-2/);
   assert.doesNotMatch(text, /parallel|subagent|\*\*|─── ui-/);
   const start = lines.findIndex(line => line.startsWith('┌'));
-  assert.match(lines[start + 1], /✅ 已完成/, 'no empty padding row before details');
+  assert.match(lines[start + 1], / 已完成/, 'no empty padding row before details');
   const end = lines.findIndex(line => line.startsWith('└'));
-  assert.ok(lines[end - 1].replace(/[╎\s]/g, '').length > 0, 'no empty padding row after details');
+  assert.ok(lines[end - 1].replace(/[│\s]/g, '').length > 0, 'no empty padding row after details');
   assert.match(lines[start + 1], /3000 词元/);
   assert.doesNotMatch(text, /📊|总用量/);
   assert.equal(lines[end + 1].trim(), '', 'cards separated by a blank line');
@@ -45,11 +45,11 @@ test('parallel results use compact separate cards and Chinese labels with space 
 
 test('call header tracks the shared per-call cumulative usage, without a chart emoji', () => {
   const state = {}, other = {};
-  const header = subagentCallHeader(() => `🤝 并行任务 · ${state.subagentProgress ?? '0/2 项完成'} [用户配置]`, theme, () => state.subagentUsage);
+  const header = subagentCallHeader(() => ` 并行任务 · ${state.subagentProgress ?? '0/2 项完成'} [用户配置]`, theme, () => state.subagentUsage);
   assert.doesNotMatch(header.render(120).join('\n'), /词元/);
   updateSubagentHeaderUsage(state, [{ exitCode: 0, usage: { input: 4700, output: 91 } }, { exitCode: 0, usage: { input: 4700, output: 69 } }], { total: 2, unit: '项' });
   const text = header.render(120).join('\n');
-  assert.match(text.split('\n')[0], /🤝 并行任务 · 2\/2 项完成 \[用户配置\] · 9560 词元/);
+  assert.match(text.split('\n')[0], / 并行任务 · 2\/2 项完成 \[用户配置\] · 9560 词元/);
   assert.equal(header.render(120).length, 1);
   assert.doesNotMatch(text, /📊|总用量/);
   assert.equal(other.subagentUsage, undefined);
@@ -58,6 +58,16 @@ test('call header tracks the shared per-call cumulative usage, without a chart e
   for (const width of [1, 8, 40]) for (const line of header.render(width)) assert.ok(tui.visibleWidth(line) <= width);
   updateSubagentHeaderUsage(state, []);
   assert.doesNotMatch(header.render(120).join('\n'), /词元/);
+});
+
+test('unknown usage is never counted as a reported zero', () => {
+  const state = {}, unknown = { usageReported: false, usage: { input: 0 } };
+  updateSubagentHeaderUsage(state, [unknown]);
+  assert.equal(state.subagentUsage, '词元未上报');
+  updateSubagentHeaderUsage(state, [unknown, {usageReported: true, usage: {output: 5}}]);
+  assert.equal(state.subagentUsage, '已知用量：5 词元');
+  updateSubagentHeaderUsage(state, [{usageReported: true, usage: {input: 0}}]);
+  assert.equal(state.subagentUsage, '0 词元');
 });
 
 test('unified header progress separates completed, failed and running results', () => {
@@ -94,10 +104,10 @@ test('uniform background survives Markdown resets, code backgrounds and OSC link
 
 test('expanded chain sections distinguish task, execution trace, output and usage', () => {
   const text = renderChainCards(cards, 2, '5 turns', true, theme, mdTheme).render(100).join('\n');
-  assert.match(text, /🎯 任务/); assert.match(text, /🛠️ 执行记录/); assert.match(text, /📋 结果/);
+  assert.match(text, / 任务/); assert.match(text, / 执行记录/); assert.match(text, / 结果/);
   assert.match(text, /python -m pytest/); assert.match(text, /x.fill_\(0\)/);
-  assert.ok(text.indexOf('🎯 任务') < text.indexOf('🛠️ 执行记录'));
-  assert.ok(text.indexOf('🛠️ 执行记录') < text.indexOf('📋 结果'));
+  assert.ok(text.indexOf(' 任务') < text.indexOf(' 执行记录'));
+  assert.ok(text.indexOf(' 执行记录') < text.indexOf(' 结果'));
 });
 
 test('chain cards fit narrow Unicode widths and do not imply tests failed without evidence', () => {

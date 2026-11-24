@@ -1,6 +1,6 @@
 # Delegated review (`--team` / `backend=team`)
 
-Use `magic_review_run` for orchestration. With explicit user authorization for delegation, pass `backend=team`. This is a review mode, not a request to operate a persistent team. It requires the `subagent` tool from `.pi/extensions/subagent/index.ts`. If that tool is unavailable, report the error; do not silently switch backends.
+Use `magic_review_run` for orchestration. With explicit user authorization for delegation, pass `backend=team`. This is a review mode, not a request to operate a persistent team. It requires the `subagent` tool from `packages/pi/extensions/subagent/index.ts`. If that tool is unavailable, report the error; do not silently switch backends.
 
 The engine dispatches each discovery track and the independent verifier as separate single-subagent calls. Each receives an ephemeral role with only `read` selected. Workers should use only the evidence in the task; they must not delegate, edit files or publish comments. Tool selection is not an OS sandbox.
 

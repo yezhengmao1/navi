@@ -27,6 +27,18 @@ test('single magic-ui entry loads and registers generic tools/commands', async (
   assert.ok(!manifest.pi.extensions.some(p => p.includes('**')));
 });
 
+test('package exposes subagents outside the Navi project', async () => {
+  const manifest = JSON.parse(readFileSync(join(pkg, 'package.json')));
+  const entry = './extensions/subagent/index.ts';
+  assert.ok(manifest.pi.extensions.includes(entry));
+  const loaded = await loadExtensions([join(pkg, entry)], tmpdir());
+  assert.deepEqual(loaded.errors, []);
+  const [extension] = loaded.extensions;
+  assert.ok(extension.tools.has('subagent'));
+  assert.ok(extension.tools.has('subagent_schedule'));
+  assert.ok(extension.commands.has('schedules'));
+});
+
 test('legacy installer copies/links the whole directory, removes old entry points only', () => {
   const home = mkdtempSync(join(tmpdir(), 'navi-installer-test-'));
   const extensions = join(home, '.pi/agent/extensions');
@@ -39,6 +51,8 @@ test('legacy installer copies/links the whole directory, removes old entry point
   writeFileSync(join(extensions, 'idle-summary.ts'), 'old');
   mkdirSync(join(extensions, 'herdr-fork'));
   writeFileSync(join(extensions, 'herdr-fork/index.ts'), 'old');
+  mkdirSync(join(extensions, 'magic-relay'));
+  writeFileSync(join(extensions, 'magic-relay/index.ts'), 'old');
   const run = (...args) => {
     const r = spawnSync('bash', [join(pkg, 'install-extensions.sh'), ...args], {
       env: { ...process.env, HOME: home }, encoding: 'utf8', cwd: tmpdir(), timeout: 10000,
@@ -49,8 +63,10 @@ test('legacy installer copies/links the whole directory, removes old entry point
     run();
     assert.ok(existsSync(join(extensions, 'magic-ui/index.ts')));
     assert.ok(existsSync(join(extensions, 'magic-ui/questionnaire.ts')));
+    for (const part of ['index.ts', 'agy.ts', 'roles/agy.md', 'roles/pi.md']) assert.ok(existsSync(join(extensions, 'subagent', part)));
     assert.ok(!existsSync(join(extensions, 'magic-ui/herdr-fork')));
     assert.ok(!existsSync(join(extensions, 'herdr-fork')));
+    assert.ok(!existsSync(join(extensions, 'magic-relay')));
     assert.ok(!existsSync(join(extensions, 'magic-header.ts')));
     assert.ok(!existsSync(join(extensions, 'magic-ui.ts')));
     assert.ok(!existsSync(join(extensions, 'clear.ts')));
@@ -63,6 +79,7 @@ test('legacy installer copies/links the whole directory, removes old entry point
     assert.ok(!existsSync(join(extensions, 'herdr-fork')));
     assert.ok(existsSync(join(pkg, 'extensions/magic-ui/index.ts')));
     assert.ok(lstatSync(join(extensions, 'magic-ui')).isSymbolicLink());
+    assert.ok(lstatSync(join(extensions, 'subagent')).isSymbolicLink());
     run();
     assert.ok(!lstatSync(join(extensions, 'magic-ui')).isSymbolicLink());
     assert.ok(existsSync(join(pkg, 'extensions/magic-ui/index.ts')), 'must not delete symlink source');
@@ -71,6 +88,7 @@ test('legacy installer copies/links the whole directory, removes old entry point
     run('--uninstall');
     assert.ok(!existsSync(join(extensions, 'herdr-fork')));
     assert.ok(!existsSync(join(extensions, 'magic-ui')));
+    assert.ok(!existsSync(join(extensions, 'subagent')));
     assert.ok(!existsSync(join(extensions, 'safety-guard.ts')));
     assert.equal(readFileSync(join(extensions, 'unrelated.ts'), 'utf8'), 'keep');
   } finally { rmSync(home, { recursive: true, force: true }); }

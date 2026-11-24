@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { load } from './helpers.mjs';
 test('dynamic background definitions execute without role files; parallel/chain remain compatible', async t => {
-  const { default: register } = await load('../../../../.pi/extensions/subagent/index');
+  const { default: register } = await load('../subagent/index');
   const tools = new Map();
   const pi = { registerTool(tool) { tools.set(tool.name, tool); }, registerCommand() {}, on() {}, events: { emit() {} } };
   register(pi);

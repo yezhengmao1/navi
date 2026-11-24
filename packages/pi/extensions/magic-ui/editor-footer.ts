@@ -35,7 +35,7 @@ import {
 
 import { renderSelectionCard, type MagicSelectionCard } from "./selection-card.js";
 import { renderSessionPicker, sessionPickerCursor } from "./session-picker.js";
-import { mentionCompletionState, mentionPickerOptions } from "./mention-picker.js";
+import { mentionCompletionState } from "./mention-picker.js";
 export { renderSelectionCard, type MagicSelectionCard } from "./selection-card.js";
 
 import { staticMessageBackground, paintStaticMessage } from "./message-flow.js";
@@ -398,7 +398,7 @@ export default function (pi: ExtensionAPI) {
 		if (ctx.mode !== "tui") return;
 		class MagicEditor extends CustomEditor {
 			private renderedContentHeight = 0;
-			private sessionCompletionCard = false;
+			private mentionCompletionCard = false;
 
 			setAutocompleteProvider(provider: AutocompleteProvider) {
 				const event = { ctx, provider };
@@ -420,10 +420,10 @@ export default function (pi: ExtensionAPI) {
 				}
 				super.handleInput(data);
 				// Older running Pi editors ignore provider.triggerCharacters even after
-				// /reload. Request the normal (not force/Tab) picker after inserting $.
-				if (data === "$") {
+				// /reload. Request the normal (not force/Tab) picker after inserting a mention trigger.
+				if (data === "$" || data === "%") {
 					const { line, col } = this.getCursor();
-					if (/(?:^|\s)\$$/.test((this.getText().split("\n")[line] ?? "").slice(0, col))) {
+					if (/(?:^|\s)[$%]$/.test((this.getText().split("\n")[line] ?? "").slice(0, col))) {
 						(this as unknown as { tryTriggerAutocomplete(): void }).tryTriggerAutocomplete();
 					}
 				}
@@ -435,7 +435,7 @@ export default function (pi: ExtensionAPI) {
 
 			render(width: number): string[] {
 				this.renderedContentHeight = 0;
-				this.sessionCompletionCard = false;
+				this.mentionCompletionCard = false;
 				if (width < 6) return super.render(width);
 
 				// Keep one blank gutter on each side, without vertical borders.
@@ -491,10 +491,10 @@ export default function (pi: ExtensionAPI) {
 					" " + truncateToWidth(line, innerWidth, "", true) + " ", background);
 				const completionLines = lines.slice(bottomIndex + 1);
 				const completion = mentionCompletionState(this);
-				this.sessionCompletionCard = !!completion;
+				this.mentionCompletionCard = !!completion;
 				const autocomplete = completion
 					? renderSessionPicker(width, this.pickerTui.terminal.rows, theme,
-						completion.labels, completion.cursor, mentionPickerOptions)
+						completion.labels, completion.cursor, completion.options)
 					: completionLines.map((line) => " " + truncateToWidth(line, innerWidth, "", true) + " ");
 
 				this.renderedContentHeight = contentLines.length;
@@ -506,7 +506,7 @@ export default function (pi: ExtensionAPI) {
 				if (!this.renderedContentHeight) return super.handleMouse(event);
 				const bottomGap = this.renderedContentHeight + 3;
 				if (event.y === 0 || event.y === bottomGap) return undefined;
-				if (this.sessionCompletionCard && event.y > bottomGap) {
+				if (this.mentionCompletionCard && event.y > bottomGap) {
 					// Same keyboard-only contract as /mention; native list row coordinates
 					// no longer describe the shared card's viewport.
 					return undefined;

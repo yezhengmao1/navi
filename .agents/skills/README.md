@@ -51,7 +51,7 @@
 
 - `swanlab/` 没有 SKILL.md，是分析和监控共享的资产包，不能当独立 skill 调用。
 - 指标说明：`~/.navi/swanlab-metrics.md`，不存在时回退 `swanlab/metrics.example.md`。
-- 专用 agents 在仓库 `.pi/agents/`，由 `.pi/extensions/subagent/` 加载，不是 Pi 自动读取的系统角色。
+- 专用 agents 在仓库 `.pi/agents/`，由 `packages/pi/extensions/subagent/` 加载，不是 Pi 自动读取的系统角色。
 - `dlc-inspector`：一次训练任务进度巡检，例如「让 dlc-inspector 巡检一次，不推送」。
 - `swanlab-analyst`：直接分析已有实验 CSV 和指标说明。
 - `source-researcher`：简报内部取数 agent，不需独立用户命令。

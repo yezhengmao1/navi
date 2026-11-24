@@ -29,6 +29,7 @@ export function withAgentDefinitions(saved: AgentConfig[], definitions: AgentDef
       throw new Error('Dynamic tools must be an array of strings');
     names.add(definition.name);
     const existing = agents.findIndex(agent => agent.name === definition.name);
+    if (agents[existing]?.backend === "agy") throw new Error("Cannot replace an external agy role with an inline Pi definition; choose another name.");
     if (existing >= 0) agents.splice(existing, 1);
     agents.push({ name: definition.name, description: 'Dynamic task-specific agent', systemPrompt: definition.instructions,
       model: definition.model, tools: definition.tools ? [...definition.tools] : undefined, source: 'user', filePath: '<inline-definition>' });

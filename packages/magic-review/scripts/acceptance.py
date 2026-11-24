@@ -51,7 +51,7 @@ def run(name):
                '-e', str(package / 'extensions/magic-review.ts'), '--mode', 'json', '--print']
     tools = ['magic_review_prepare', 'magic_review_run']
     if backend == 'team':
-        command += ['-e', str(repo / '.pi/extensions/subagent/index.ts')]
+        command += ['-e', str(repo / 'packages/pi/extensions/subagent/index.ts')]
         tools.append('subagent')
     command += ['--tools', ','.join(tools), prompt]
     process = subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)

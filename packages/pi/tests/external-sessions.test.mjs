@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { load } from './helpers.mjs';
 const { ExternalSessionSources, LIMITS } = await load('external-sessions');
 const { mentionLabel } = await load('mention-picker');
-const { addSessionSource, mergeSessions, sessionAutocomplete, citeSessions, default: register } = await load('session-mention');
+const { addSessionSource, mergeSessions, mentionAutocomplete, citeSessions, default: register } = await load('session-mention');
 async function fixture(t) {
   const root = await mkdtemp(join(tmpdir(), 'codex-sources-'));
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -43,20 +43,20 @@ test('aliases persist per canonical source, update explicitly, and retain citati
   } }));
   const before = (await sources.scan()).sessions[0];
   const alias = join(root, 'link'); await symlink(source, alias);
-  const result = await addSessionSource(`/session add codex --name yxing02 '${alias}'`, root, sources);
+  const result = await addSessionSource(`/session add codex --name example '${alias}'`, root, sources);
   assert.equal(result.added, false); assert.equal(result.updated, true);
   await sources.add(source, root);
   const fresh = new ExternalSessionSources(registry);
-  assert.deepEqual(await fresh.list(), [{ directory: source, name: 'yxing02' }]);
+  assert.deepEqual(await fresh.list(), [{ directory: source, name: 'example' }]);
   const session = (await fresh.scan()).sessions[0];
   assert.equal(session.id, before.id); assert.equal(session.sourceId, before.sourceId);
-  const provider = sessionAutocomplete({}, async () => [session]);
-  const suggestions = await provider.getSuggestions(['$yxing02'], 0, 8, { signal: new AbortController().signal });
+  const provider = mentionAutocomplete({}, async () => [session], () => []);
+  const suggestions = await provider.getSuggestions(['$example'], 0, 8, { signal: new AbortController().signal });
   assert.equal(suggestions.items[0].label, mentionLabel(session));
-  assert.match(suggestions.items[0].label, /Codex · yxing02.*original · \/work/);
+  assert.match(suggestions.items[0].label, /Codex · example.*original · \/work/);
   assert.equal(suggestions.items[0].value, `$session:${session.id}`);
   const citation = JSON.parse(citeSessions([session]).split('\n')[1]);
-  assert.equal(citation.sourceName, 'yxing02'); assert.equal(citation.sourceId, before.sourceId);
+  assert.equal(citation.sourceName, 'example'); assert.equal(citation.sourceId, before.sourceId);
   assert.equal(citation.sourceDirectory, source); assert.equal(citation.externalId, 'original');
 });
 
@@ -90,7 +90,7 @@ test('multiple sources and Pi ID collisions remain individually addressable and 
   const merged = mergeSessions([native], sessions);
   assert.equal(new Set(merged.map(s => s.id)).size, 3);
   assert.equal(new Set(sessions.map(s => s.sourceId)).size, 2);
-  const provider = sessionAutocomplete({}, async () => merged);
+  const provider = mentionAutocomplete({}, async () => merged, () => []);
   const result = await provider.getSuggestions(['$codex/external'], 0, 15, { signal: new AbortController().signal });
   assert.equal(result.items.length, 2);
   assert.ok(result.items.every(i => /Codex\/external.*same · \/work · /.test(i.label)));
@@ -111,8 +111,8 @@ test('input command persists without path prompting and preserves bare /session 
   assert.equal(await input({ text: '/session' }, ctx), undefined);
   assert.deepEqual(await input({ text: `/session add codex '${source}' --name 'First Person'` }, ctx), { action: 'handled' });
   assert.match(notices[0][0], /Codex\/external · First Person/);
-  await input({ text: `/session add codex '${source}' --name yxing02` }, ctx);
-  assert.match(notices.at(-1)[0], /已更新.*yxing02/);
+  await input({ text: `/session add codex '${source}' --name example` }, ctx);
+  assert.match(notices.at(-1)[0], /已更新.*example/);
   assert.deepEqual(await input({ text: '/session add claude /missing' }, ctx), { action: 'handled' });
   assert.equal(notices.at(-1)[1], 'error');
 });

@@ -34,7 +34,7 @@ function wrapPreview(text: string, width: number): string[] {
   return rows;
 }
 
-export async function showRelayApproval(ctx: ExtensionContext, task: string, signal?: AbortSignal): Promise<Consent> {
+export async function showAgyApproval(ctx: ExtensionContext, task: string, signal?: AbortSignal): Promise<Consent> {
   if (ctx.mode !== 'tui' || !ctx.hasUI || signal?.aborted) return { allow: false };
   const directory = `目录：${display(ctx.cwd)}`;
   const preview = display(task, true);
@@ -92,4 +92,12 @@ export async function showRelayApproval(ctx: ExtensionContext, task: string, sig
     }, { blocked: { kind: 'permission', message: '委派给 agy？' } });
     return { allow: !signal?.aborted && answer?.allow === true };
   } finally { cleanup(); }
+}
+
+/** External delegation is authorized only in a trusted, interactive workspace. */
+export async function approveAgy(ctx: ExtensionContext, preview: string, signal?: AbortSignal) {
+  if (ctx.mode !== 'tui' || !ctx.hasUI || !ctx.isProjectTrusted?.())
+    throw new Error('agy requires a trusted project and interactive approval.');
+  if (!(await showAgyApproval(ctx, preview, signal)).allow)
+    throw new Error('agy delegation not approved.');
 }

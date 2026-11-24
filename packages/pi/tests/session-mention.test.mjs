@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { load, tui, root } from './helpers.mjs';
 import { join } from 'node:path';
 const { getAgentDir, SessionManager } = await import(root + '/dist/index.js');
-const { loadSessions, sessionAutocomplete, referenceIds, resolveReference, citeSessions, sessionListCache, default: register } = await load('session-mention');
+const { loadSessions, mentionAutocomplete, referenceIds, resolveReference, citeSessions, sessionListCache, default: register } = await load('session-mention');
 
 test('default session scope is scanned once; custom session directories are still merged', async () => {
   let allCalls = 0, localCalls = 0;
@@ -22,7 +22,7 @@ test('completion stops after 30 results, reuses search metadata, and skips cance
   let reads = 0, loads = 0;
   const sessions = Array.from({ length: 10000 }, (_, i) => ({ id: String(i), cwd: '/work', firstMessage: '',
     get name() { reads++; return 'training'; } }));
-  const provider = sessionAutocomplete({}, async () => { loads++; return sessions; });
+  const provider = mentionAutocomplete({}, async () => { loads++; return sessions; }, () => []);
   const controller = new AbortController();
   const options = { signal: controller.signal };
   const first = await provider.getSuggestions(['$'], 0, 1, options);
@@ -38,7 +38,7 @@ test('completion stops after 30 results, reuses search metadata, and skips cance
   assert.equal(loads, 3, 'already aborted requests must not load sessions');
 });
 
-async function editorHarness(sessions = [{ id: 'abc', name: '候选会话', cwd: '/work' }]) {
+async function editorHarness(sessions = [{ id: 'abc', name: '候选会话', cwd: '/work' }], activeTools = () => []) {
   const { default: registerEditor } = await load('editor-footer');
   const handlers = new Map();
   const identity = s => s;
@@ -53,8 +53,8 @@ async function editorHarness(sessions = [{ id: 'abc', name: '候选会话', cwd:
   } };
   registerEditor({ on(name, handler) { handlers.set(name, handler); }, events: {
     on() { return () => {}; }, emit(name, event) {
-      if (name === 'magic-ui:session-completion') event.provider = sessionAutocomplete(event.provider,
-        async () => sessions);
+      if (name === 'magic-ui:session-completion') event.provider = mentionAutocomplete(event.provider,
+        async () => sessions, activeTools);
     },
   } });
   handlers.get('session_start')({}, ctx);
@@ -118,9 +118,54 @@ test('inline picker matches command card across navigation, resizing and filteri
   assert.equal(submitted, false);
 });
 
+test('percent uses the live active tool list without scanning sessions or claiming ordinary text', async () => {
+  let reads = 0, active = ['read', 'bash'];
+  const provider = mentionAutocomplete({ getSuggestions: async () => 'native',
+    shouldTriggerFileCompletion: () => false, applyCompletion: () => 'native' },
+    () => assert.fail('must not load sessions'), () => { reads++; return active; });
+  const controller = new AbortController();
+  const suggestions = (text, col = text.length) => provider.getSuggestions([text], 0, col, { signal: controller.signal });
+  for (const text of ['100%', 'a%b', '@file', '/help', 'https://host/a%20b']) {
+    assert.equal(await suggestions(text), 'native');
+    assert.equal(provider.shouldTriggerFileCompletion([text], 0, text.length), false);
+  }
+  assert.equal(reads, 0);
+  assert.equal(provider.shouldTriggerFileCompletion(['%'], 0, 1), true);
+  assert.deepEqual((await suggestions('%')).items.map(i => i.value), ['%bash', '%read']);
+  active = ['mcp__reader'];
+  const { items, prefix } = await suggestions('用 %REA。', 6);
+  assert.deepEqual(items.map(i => i.value), ['%mcp__reader']);
+  assert.deepEqual(provider.applyCompletion(['用 %REA。'], 0, 6, items[0], prefix),
+    { lines: ['用 %mcp__reader 。'], cursorLine: 0, cursorCol: '用 %mcp__reader '.length });
+  assert.equal(provider.applyCompletion(['%'], 0, 1, { value: '%file' }, '%'), 'native');
+  assert.equal(await suggestions('%bash'), null);
+  controller.abort();
+  assert.equal(await suggestions('%'), null);
+  assert.equal(reads, 3);
+});
+
+test('real MagicEditor shows a tool card; Escape keeps the draft and Enter/Tab only insert', async () => {
+  const { editor } = await editorHarness([], () => ['read', 'bash']);
+  editor.onSubmit = () => assert.fail('selecting a tool must not submit');
+  const wait = () => new Promise(resolve => setTimeout(resolve, 150));
+  editor.handleInput('%'); await wait();
+  assert.match(editor.render(80).join('\n'), /引用工具/);
+  editor.handleInput('\x1b');
+  assert.equal(editor.isShowingAutocomplete(), false);
+  assert.equal(editor.getText(), '%');
+  for (const key of ['\r', '\t']) {
+    editor.setText('用 '); editor.handleInput('%'); editor.handleInput('re'); await wait();
+    assert.match(editor.render(80).join('\n'), /1 个候选/);
+    assert.equal(editor.getText(), '用 %re');
+    editor.handleInput(key);
+    assert.equal(editor.getText(), '用 %read ');
+    assert.equal(editor.isShowingAutocomplete(), false);
+  }
+});
+
 test('an aborted in-flight metadata load cannot reopen dollar suggestions', async () => {
   let finish;
-  const provider = sessionAutocomplete({}, () => new Promise(resolve => { finish = resolve; }));
+  const provider = mentionAutocomplete({}, () => new Promise(resolve => { finish = resolve; }), () => []);
   const controller = new AbortController();
   const pending = provider.getSuggestions(['$'], 0, 1, { signal: controller.signal });
   controller.abort(); finish([{ id: 'late', name: 'late', cwd: '/work' }]);
@@ -181,10 +226,10 @@ test('inline dollar completion delegates native input, filters, inserts and canc
   let calls = 0;
   const native = { triggerCharacters: ['#'], getSuggestions: async () => { calls++; return null; },
     applyCompletion: () => 'native', shouldTriggerFileCompletion: () => true };
-  const provider = sessionAutocomplete(native, async () => [{ id: 'abc', name: '训练实验', cwd: '/work', firstMessage: '' }]);
+  const provider = mentionAutocomplete(native, async () => [{ id: 'abc', name: '训练实验', cwd: '/work', firstMessage: '' }], () => []);
   const controller = new AbortController();
   const options = { signal: controller.signal };
-  assert.deepEqual(provider.triggerCharacters, ['#', '$']);
+  assert.deepEqual(provider.triggerCharacters, ['#', '$', '%']);
   await provider.getSuggestions(['@file'], 0, 5, options);
   assert.equal(calls, 1);
   const suggestions = await provider.getSuggestions(['参考 $训练'], 0, 6, options);
@@ -253,7 +298,7 @@ test('registers command without replacing editor and leaves ordinary input untou
   assert.ok(commands.has('mention'));
   for (const event of ['input', 'session_start', 'session_switch', 'session_info_changed', 'session_shutdown']) assert.ok(handlers.has(event));
   assert.equal(await handlers.get('input')({ text: '@src/index.ts explain this' }, {}), undefined);
-  for (const text of ['@', '@@', '@session:old', '$', '参考 $keyword', '$HOME']) {
+  for (const text of ['%', '%read', '100%', '@', '@@', '@session:old', '$', '参考 $keyword', '$HOME']) {
     assert.equal(await handlers.get('input')({ text }, {}), undefined);
   }
   assert.equal(await handlers.get('input')({ text: '参考 @ 本地目录' }, {}), undefined);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './helpers.mjs';
-const { SubagentStatus } = await load('../../../../.pi/extensions/subagent/status');
+const { SubagentStatus } = await load('../subagent/status');
 
 test('independent rows, queued/running/terminal states and next batch reset', () => {
   const status = new SubagentStatus();
@@ -72,22 +72,22 @@ test('finished status auto-hides; a new batch cancels the previous timer', async
 });
 
 test('subagent call headings use Chinese for mode and configuration scope', async () => {
-  const { default: register } = await load('../../../../.pi/extensions/subagent/index');
+  const { default: register } = await load('../subagent/index');
   let tool;
   register({ events: { emit() {} }, registerCommand() {}, on() {}, registerTool: value => { tool = value; } });
   const theme = { fg: (_color, text) => text, bold: text => text };
   const render = args => tool.renderCall(args, theme).render(100).join('\n');
   const parallel = render({ tasks: [{ agent: 'alpha', task: '检查正确性' }], agentScope: 'user' });
-  assert.match(parallel, /🤝 并行任务 · 0\/1 项完成/);
+  assert.match(parallel, / 并行任务 · 0\/1 项完成/);
   assert.doesNotMatch(parallel, /alpha|检查正确性|🎯/);
   assert.equal(parallel.split('\n').length, 1); assert.match(parallel, /用户配置/);
   assert.doesNotMatch(parallel, /subagent|parallel|\[user\]/);
-  assert.match(render({ chain: [{ agent: 'alpha', task: '检查' }] }), /🔗 串行任务 · 0\/1 步完成/);
+  assert.match(render({ chain: [{ agent: 'alpha', task: '检查' }] }), / 串行任务 · 0\/1 步完成/);
   assert.match(render({ agent: 'alpha', task: '检查' }), /子任务 · alpha/);
 });
 
 test('extension loads and registers status reset hooks', async () => {
-  const { default: register } = await load('../../../../.pi/extensions/subagent/index');
+  const { default: register } = await load('../subagent/index');
   const events = new Map();
   let tool;
   register({ events: { emit() {} }, registerCommand() {}, on: (name, fn) => events.set(name, fn), registerTool: value => { tool = value; } });

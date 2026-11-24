@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
-import { runAgy } from '../extensions/magic-relay/agy.ts';
+import { runAgy } from '../extensions/subagent/agy.ts';
 
 // Real pipes, but never a real agy, network call, or model. Log each incoming
 // message so the parent test can check both the wire contract and non-replay.

@@ -1,8 +1,7 @@
 /**
  * Subagent Tool - Delegate tasks to specialized agents
  *
- * Spawns a separate `pi` process for each subagent invocation,
- * giving it an isolated context window.
+ * Spawns a separate Pi or agy process for each subagent invocation.
  *
  * Supports three modes:
  *   - Single: { agent: "name", task: "..." }
@@ -12,7 +11,9 @@
  * Uses JSON mode to capture structured output from subagents.
  */
 
-import { confirmPermission } from "../../../packages/pi/extensions/magic-ui/confirmation.js";
+import { AGY_TIMEOUT_SECONDS, runAgy } from "./agy.ts";
+import { approveAgy } from "./agy-approval.ts";
+import { confirmPermission } from "../magic-ui/confirmation.js";
 import { spawn } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -28,13 +29,16 @@ import {
 	withFileMutationQueue,
 } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
-import { renderChainCards, formatSubagentUsage, subagentCallHeader, updateSubagentHeaderUsage } from "./chain-display.ts";
+import { cardIcon, renderChainCards, formatSubagentUsage, subagentCallHeader, subagentPanel, toolSurface, updateSubagentHeaderUsage } from "./chain-display.ts";
 import { AgentDefinitionsSchema, withAgentDefinitions } from "./agent-definitions.ts";
 import { Type } from "typebox";
 import { type AgentConfig, type AgentScope, discoverAgents } from "./agents.ts";
 import { SubagentStatus } from "./status.ts";
 import { registerScheduler } from "./scheduler.ts";
 import { appendTail, BoundedLines, boundedText, finalAssistantText } from "./output.ts";
+
+// Match the host tool Box (including the timing label and its outer gutters).
+const surfaceColor = (partial?: boolean, error?: boolean) => partial ? 'toolPendingBg' : error ? 'toolErrorBg' : 'toolSuccessBg';
 
 const MAX_PARALLEL_TASKS = 8;
 const MAX_CONCURRENCY = 4;
@@ -134,7 +138,7 @@ interface UsageStats {
 }
 
 interface SingleResult {
-	/** Only populated by lightweight scheduled runs; messages stay empty. */
+	/** Text-only result for agy or lightweight scheduled runs. */
 	finalOutput?: string;
 	agent: string;
 	agentSource: "user" | "project" | "unknown";
@@ -143,6 +147,8 @@ interface SingleResult {
 	messages: Message[];
 	stderr: string;
 	usage: UsageStats;
+	/** Omitted by older saved results; false until the backend reports token counts. */
+	usageReported?: boolean;
 	model?: string;
 	stopReason?: string;
 	errorMessage?: string;
@@ -255,6 +261,7 @@ function getPiInvocation(args: string[]): { command: string; args: string[] } {
 type OnUpdateCallback = (partial: AgentToolResult<SubagentDetails>) => void;
 
 interface DispatchDefaults {
+	runApprovedAgy?: typeof runAgy;
 	model?: string;
 	thinkingLevel?: ThinkingLevel;
 }
@@ -279,6 +286,7 @@ export async function runSingleAgent(
 		return {
 			agent: agentName,
 			agentSource: "unknown",
+			usageReported: false,
 			task,
 			exitCode: 1,
 			messages: [],
@@ -290,7 +298,7 @@ export async function runSingleAgent(
 
 	const args: string[] = ["--mode", "json", "-p", "--no-session"];
 	const inheritsDispatchConfig = !agent.model;
-	const model = agent.model ?? dispatchDefaults.model;
+	const model = agent.model ?? (agent.backend === "agy" ? undefined : dispatchDefaults.model);
 	if (model) args.push("--model", model);
 	if (inheritsDispatchConfig && dispatchDefaults.thinkingLevel) {
 		args.push("--thinking", dispatchDefaults.thinkingLevel);
@@ -308,6 +316,7 @@ export async function runSingleAgent(
 		messages: [],
 		stderr: "",
 		usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0, contextTokens: 0, turns: 0 },
+		usageReported: false,
 		model,
 		step,
 	};
@@ -320,6 +329,25 @@ export async function runSingleAgent(
 			});
 		}
 	};
+
+	if (agent.backend === "agy") {
+		if (signal?.aborted) throw new Error("Subagent was aborted");
+		emitUpdate();
+		try {
+			if (!dispatchDefaults.runApprovedAgy) throw new Error("No authorized agy runner");
+			if (agent.tools) throw new Error("Pi tool allowlists cannot be enforced by agy");
+			const deadline = AbortSignal.timeout(AGY_TIMEOUT_SECONDS * 1000);
+			const answer = await dispatchDefaults.runApprovedAgy(`${agent.systemPrompt}\n\nTask: ${task}`,
+				cwd ?? defaultCwd, signal ? AbortSignal.any([signal, deadline]) : deadline, { model });
+			currentResult.finalOutput = boundedText(answer.trim(), lightweight ? undefined : PER_TASK_OUTPUT_CAP);
+			currentResult.exitCode = 0;
+		} catch (error) {
+			currentResult.exitCode = 1;
+			currentResult.errorMessage = error instanceof Error ? error.message : String(error);
+		}
+		if (signal?.aborted) throw new Error("Subagent was aborted");
+		return currentResult;
+	}
 
 	try {
 		if (agent.systemPrompt.trim()) {
@@ -373,6 +401,7 @@ export async function runSingleAgent(
 						currentResult.usage.turns++;
 						const usage = msg.usage;
 						if (usage) {
+							if ([usage.input, usage.output, usage.cacheRead, usage.cacheWrite].some(Number.isFinite)) currentResult.usageReported = true;
 							currentResult.usage.input += usage.input || 0;
 							currentResult.usage.output += usage.output || 0;
 							currentResult.usage.cacheRead += usage.cacheRead || 0;
@@ -477,7 +506,7 @@ const SubagentParams = Type.Object({
 	chain: Type.Optional(Type.Array(ChainItem, { description: "Array of {agent, task} for sequential execution" })),
 	agentScope: Type.Optional(AgentScopeSchema),
 	confirmProjectAgents: Type.Optional(
-		Type.Boolean({ description: "Prompt before running project-local agents. Default: true.", default: true }),
+		Type.Boolean({ description: "Deprecated compatibility flag. Cannot disable confirmation for untrusted project-local agents.", default: true }),
 	),
 	cwd: Type.Optional(Type.String({ description: "Working directory for the agent process (single mode)" })),
 });
@@ -485,6 +514,7 @@ const SubagentParams = Type.Object({
 export default function (pi: ExtensionAPI) {
 	registerScheduler(pi, async (agent, task, ctx, signal) => {
 		const result = await runSingleAgent(ctx.cwd, {
+			runApprovedAgy: runAgy, // Authorized at schedule creation for this exact binding.
 			model: ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : undefined,
 			thinkingLevel: ctx.thinkingLevel,
 		}, [agent], agent.name, task, undefined, undefined, signal, undefined,
@@ -504,23 +534,33 @@ export default function (pi: ExtensionAPI) {
 		name: "subagent",
 		label: "Subagent",
 		description: [
-			"Delegate tasks to specialized subagents with isolated context.",
+			"Delegate tasks to specialized subagents with isolated context. Bundled collaborators: agy (Antigravity CLI) and pi (zai-coding-cn/glm-5.4); call by agent name without definitions.",
 			"Modes: single (agent + task), parallel (tasks array), chain (sequential with {previous} placeholder).",
 			"Optional definitions [{name, instructions, model?, tools?}] create dynamic task-specific agents without role files.",
 			`Default agent scope is "user" (from ${path.join(getAgentDir(), "agents")}).`,
 			`To enable project-local agents in ${CONFIG_DIR_NAME}/agents, set agentScope: "both" (or "project").`,
 		].join(" "),
+		promptGuidelines: ["When the user requests collaboration with agy (%agy) or Pi agent (%pi), delegate the actual work using subagent with the matching saved agent name and no inline definitions. For independent tasks use one parallel tasks call. Do not launch either CLI via bash, poll logs, or silently substitute the parent for a failed worker. A mention alone is not a request to run a task."],
 		parameters: SubagentParams,
 
 		async execute(_toolCallId, params, signal, onUpdate, ctx) {
 			const agentScope: AgentScope = params.agentScope ?? "user";
+			let approvalQueue = Promise.resolve();
 			const dispatchDefaults: DispatchDefaults = {
+				runApprovedAgy: async (prompt, cwd, childSignal, options) => {
+					if (path.resolve(cwd) !== path.resolve(ctx.cwd)) throw new Error("agy requires the current trusted workspace.");
+					// Serialize dialogs, not executions. Preview the actual substituted chain prompt.
+					const consent = approvalQueue.then(() => approveAgy(ctx,
+						(options?.model ? `model=${options.model}\n` : "") + prompt, childSignal));
+					approvalQueue = consent.catch(() => {});
+					await consent;
+					return runAgy(prompt, ctx.cwd, childSignal, options);
+				},
 				model: ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : undefined,
 				thinkingLevel: ctx.thinkingLevel,
 			};
 			const discovery = discoverAgents(ctx.cwd, agentScope);
 			const agents = withAgentDefinitions(discovery.agents, params.definitions);
-			const confirmProjectAgents = params.confirmProjectAgents ?? true;
 
 			const hasChain = (params.chain?.length ?? 0) > 0;
 			const hasTasks = (params.tasks?.length ?? 0) > 0;
@@ -552,9 +592,7 @@ export default function (pi: ExtensionAPI) {
 
 			if (
 				(agentScope === "project" || agentScope === "both") &&
-				confirmProjectAgents &&
-				ctx.hasUI &&
-				!ctx.isProjectTrusted()
+				!ctx.isProjectTrusted?.()
 			) {
 				const requestedAgentNames = new Set<string>();
 				if (params.chain) for (const step of params.chain) requestedAgentNames.add(step.agent);
@@ -568,13 +606,14 @@ export default function (pi: ExtensionAPI) {
 				if (projectAgentsRequested.length > 0) {
 					const names = projectAgentsRequested.map((a) => a.name).join(", ");
 					const dir = discovery.projectAgentsDir ?? "(unknown)";
-					const ok = await confirmPermission(ctx,
+					const ok = ctx.hasUI && await confirmPermission(ctx,
 						"Run project-local agents?",
 						`Agents: ${names}\nSource: ${dir}\n\nProject agents are repo-controlled. Only continue for trusted repositories.`,
 					);
 					if (!ok)
 						return {
 							content: [{ type: "text", text: "Canceled: project-local agents not approved." }],
+							isError: true,
 							details: makeDetails(hasChain ? "chain" : hasTasks ? "parallel" : "single")([]),
 						};
 				}
@@ -616,7 +655,7 @@ export default function (pi: ExtensionAPI) {
 
 				for (let i = 0; i < params.chain.length; i++) {
 					const step = params.chain[i];
-					const taskWithContext = step.task.replace(/\{previous\}/g, previousOutput);
+					const taskWithContext = step.task.replace(/\{previous\}/g, () => previousOutput);
 
 					// Create update callback that includes all previous results
 					const chainUpdate: OnUpdateCallback | undefined = onUpdate
@@ -656,10 +695,10 @@ export default function (pi: ExtensionAPI) {
 							isError: true,
 						};
 					}
-					previousOutput = getFinalOutput(result.messages);
+					previousOutput = getResultOutput(result);
 				}
 				return {
-					content: [{ type: "text", text: getFinalOutput(results[results.length - 1].messages) || "(no output)" }],
+					content: [{ type: "text", text: getResultOutput(results[results.length - 1]) }],
 					details: makeDetails("chain")(results),
 				};
 			}
@@ -672,6 +711,7 @@ export default function (pi: ExtensionAPI) {
 				for (let i = 0; i < params.tasks.length; i++) {
 					allResults[i] = {
 						agent: params.tasks[i].agent,
+						usageReported: false,
 						agentSource: "unknown",
 						task: params.tasks[i].task,
 						exitCode: -1, // -1 = still running
@@ -760,7 +800,7 @@ export default function (pi: ExtensionAPI) {
 					};
 				}
 				return {
-					content: [{ type: "text", text: getFinalOutput(result.messages) || "(no output)" }],
+					content: [{ type: "text", text: getResultOutput(result) }],
 					details: makeDetails("single")([result]),
 				};
 			}
@@ -781,19 +821,26 @@ export default function (pi: ExtensionAPI) {
 			const chain = !!args.chain?.length;
 			const total = chain ? args.chain!.length : args.tasks?.length;
 			return subagentCallHeader(() => {
-				const title = total ? `${chain ? '🔗 串行任务' : '🤝 并行任务'} · ${_context?.state?.subagentProgress ?? `0/${total} ${chain ? '步' : '项'}完成`}`
-					: `🤖 子任务 · ${args.agent || '…'}`;
-				return theme.fg('toolTitle', theme.bold(title)) + theme.fg('muted', ` [${scopeLabel}]`);
-			}, theme, () => _context?.state?.subagentUsage);
+				const icon = cardIcon(theme, total ? (chain ? '' : '') : '', 'title');
+				const title = total ? `${chain ? '串行任务' : '并行任务'} · ${_context?.state?.subagentProgress ?? `0/${total} ${chain ? '步' : '项'}完成`}`
+					: `子任务 · ${args.agent || '…'}`;
+				return icon + ' ' + theme.bold(title) + theme.fg('muted', ` [${scopeLabel}]`);
+			}, theme, () => _context?.state?.subagentUsage, surfaceColor(_context?.isPartial, _context?.isError));
 		},
 
-		renderResult(result, { expanded }, theme, _context) {
+		renderResult(result, { expanded, isPartial }, theme, _context) {
+			const bg = surfaceColor(isPartial, _context?.isError);
 			const details = result.details as SubagentDetails | undefined;
-			updateSubagentHeaderUsage(_context?.state, details?.results ?? [], details?.mode === 'chain' || details?.mode === 'parallel'
+			// An aborted invocation can end with text only. Retain its last usage label.
+			if (details?.results?.length || !_context?.isError) updateSubagentHeaderUsage(_context?.state, details?.results ?? [], details?.mode === 'chain' || details?.mode === 'parallel'
 				? { total: _context?.args?.chain?.length || _context?.args?.tasks?.length || details.plannedSteps || details.results.length, unit: details.mode === 'chain' ? '步' : '项' } : undefined);
 			if (!details || details.results.length === 0) {
 				const text = result.content[0];
-				return new Text(text?.type === "text" ? text.text : "(no output)", 0, 0);
+				if (_context?.isError && text?.type === "text" && text.text === "Subagent was aborted") {
+					return toolSurface(subagentPanel(new Text(theme.fg("muted", "执行状态"), 0, 0),
+						new Text(theme.fg("dim", "") + " 子任务已中止", 0, 0), theme), theme, bg);
+				}
+				return toolSurface(new Text(text?.type === "text" ? text.text : "(no output)", 0, 0), theme, bg);
 			}
 
 			const mdTheme = getMarkdownTheme();
@@ -806,12 +853,12 @@ export default function (pi: ExtensionAPI) {
 					error: r.errorMessage || r.stderr || (r.stopReason === "aborted" ? "任务已中断" : r.stopReason === "error" ? "模型运行错误，未提供具体原因" : undefined),
 					tools: getDisplayItems(r.messages).filter((item): item is Extract<DisplayItem, { type: "toolCall" }> => item.type === "toolCall")
 						.map(item => formatToolCall(item.name, item.args, theme.fg.bind(theme))),
-					usage: formatUsageStats(r.usage, r.model),
-				})), details.plannedSteps ?? details.results.length, '', expanded, theme, mdTheme, details.mode);
+					usage: r.usageReported === false ? "词元未上报" : formatUsageStats(r.usage, r.model),
+				})), details.plannedSteps ?? details.results.length, '', expanded, theme, mdTheme, details.mode, bg);
 			}
 
 			const text = result.content[0];
-			return new Text(text?.type === "text" ? text.text : "(no output)", 0, 0);
+			return toolSurface(new Text(text?.type === "text" ? text.text : "(no output)", 0, 0), theme, bg);
 		},
 	});
 }

@@ -72,7 +72,7 @@ The widget shows stage, calls, tokens, recorded cost and elapsed time when stage
 
 ## Delegated review
 
-`--team` and `backend=team` retain their names for compatibility. This mode calls `subagent` directly for each of three discovery tracks and once more for independent verification. Enable the `subagent` tool from `.pi/extensions/subagent/index.ts`; the `team` tool is not needed. If `subagent` is unavailable the run fails explicitly, without switching backends. Results are persisted, schema-checked and consolidated; failures cancel siblings and wait for settlement.
+`--team` and `backend=team` retain their names for compatibility. This mode calls `subagent` directly for each of three discovery tracks and once more for independent verification. Enable the `subagent` tool from `packages/pi/extensions/subagent/index.ts`; the `team` tool is not needed. If `subagent` is unavailable the run fails explicitly, without switching backends. Results are persisted, schema-checked and consolidated; failures cancel siblings and wait for settlement.
 
 Workers receive the evidence in their tasks and must not delegate further. See [delegated review](skills/team.md).
 
