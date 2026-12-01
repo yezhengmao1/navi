@@ -18,7 +18,7 @@ const reply = (id, result) => send({ id, result });
 const update = (kind, text, extra = {}, sessionId = 'fresh') => send({method:'session/update', params:{sessionId, update:{sessionUpdate:kind, content:{type:'text', text}, ...extra}}});
 let promptId, task, model = 'default', level = 'low';
 const config = () => [{id:'model', currentValue:model}, {id:'thought_level', currentValue:level}];
-require('node:readline').createInterface({input: process.stdin}).on('line', line => {
+require('node:readline').createInterface({input: process.stdin}).on('line', async line => {
   fs.appendFileSync('wire', line + '\\n');
   const { method, id, params } = JSON.parse(line);
   if (method === 'initialize') return reply(id, {protocolVersion: mode === 'version' ? 2 : 1, agentCapabilities:{loadSession:mode.startsWith('load-')}});
@@ -66,9 +66,21 @@ require('node:readline').createInterface({input: process.stdin}).on('line', line
     if (mode === 'bad-id') return reply(id + 99, {stopReason:'end_turn'});
     if (mode === 'stopped') return reply(id, {stopReason:'max_tokens'});
     if (mode === 'long-answer') return update('agent_message_chunk', '界'.repeat(17 * 1024));
-    if (mode === 'long-frame') return process.stdout.write('x'.repeat(257 * 1024));
-    if (mode === 'flood') { for (let i = 0; i < 40; i++) update('agent_thought_chunk', 'x'.repeat(120 * 1024)); return; }
+    if (mode === 'long-frame') return process.stdout.write('x'.repeat(16 * 1024 * 1024 + 1));
+    if (mode === 'large-tools' || mode === 'flood') {
+      const frame = Buffer.from(JSON.stringify({jsonrpc:'2.0',method:'session/update',params:{
+        sessionId:'fresh',update:{sessionUpdate:'tool_call_update',content:{type:'text',text:'x'.repeat(8 * 1024 * 1024)}}}}) + '\\n');
+      for (let i = 0; i < (mode === 'flood' ? 32 : 9); i++) {
+        if (!process.stdout.write(frame)) await require('node:events').once(process.stdout,'drain');
+      }
+      update('agent_message_chunk', 'done', {messageId:'final'}); return reply(id, {stopReason:'end_turn'});
+    }
     if (mode === 'hang') { process.on('SIGTERM', () => {}); setInterval(() => {}, 1000); return; }
+    if (mode.startsWith('once-')) return send({id:'perm',method:'session/request_permission',params:{
+      sessionId:mode==='once-foreign'?'other':'fresh',
+      toolCall:mode==='once-empty'?{}:{toolCallId:'edit-1',title:'Write file',rawInput:{path:'demo.txt'}},
+      options:[{kind:'allow_always',optionId:'always'}, {kind:'allow_once',optionId:mode==='once-duplicate'?'always':'once'}],
+    }});
     if (mode === 'permission') return send({ id:'perm', method:'session/request_permission', params:{sessionId:'fresh', options:[{optionId:'yes',kind:'allow_always'}]} });
     update('agent_message_chunk', ' final: ', {messageId:'final'});
     update('agent_thought_chunk', 'thought'); update('user_message_chunk', 'user');
@@ -119,6 +131,12 @@ test('negotiates one sandboxed fresh turn; returns only final text (including sp
   await assert.rejects(f.read('unsafe'), {code:'ENOENT'});
 });
 
+test('large tool updates beyond both former limits finish the original turn', async t => {
+  const f = await fixture(t, 'large-tools');
+  assert.equal(await runAgy('test', f.cwd, AbortSignal.timeout(30000)), 'done');
+  assert.equal((await wire(f)).filter(m => m.method === 'session/prompt').length, 1);
+});
+
 test('cancels permission requests even when only allow is offered; refuses client tools', async t => {
   const f = await fixture(t, 'permission');
   assert.equal(await runAgy('test', f.cwd, bounded()), 'denied');
@@ -127,13 +145,40 @@ test('cancels permission requests even when only allow is offered; refuses clien
   assert.equal(replies[1].id, 5); assert.equal(replies[1].error.code, -32601);
 });
 
+for (const [mode, decision, prompts, allowed] of [
+  ['once-ok',true,1,true], ['once-no',false,1,false], ['once-unattended',undefined,0,false],
+  ['once-duplicate',true,0,false], ['once-foreign',true,0,false], ['once-empty',true,0,false],
+]) test(`execution permission: ${mode}`, async t => {
+  const f = await fixture(t, mode);
+  const previews = [];
+  await runAgy('task', f.cwd, bounded(), {confirmOnce: decision === undefined ? undefined : async text => {
+    previews.push(JSON.parse(text)); return decision;
+  }});
+  assert.equal(previews.length,prompts);
+  if (prompts) assert.equal(previews[0].rawInput.path,'demo.txt');
+  assert.deepEqual((await wire(f)).find(m=>m.id==='perm').result.outcome,
+    allowed ? {outcome:'selected',optionId:'once'} : {outcome:'cancelled'});
+});
+
+for (const [mode, expected] of [
+  ['once-ok', 'once'], ['once-empty', 'once'], ['permission', 'yes'],
+  ['once-duplicate', undefined], ['once-foreign', undefined],
+]) test(`blanket consent: ${mode}`, async t => {
+  const f = await fixture(t, mode);
+  let prompts = 0;
+  await runAgy('task', f.cwd, bounded(), {autoApprove: () => true, confirmOnce: async () => { prompts++; return false; }});
+  assert.equal(prompts, 0);
+  assert.deepEqual((await wire(f)).find(m => m.id === 'perm').result.outcome,
+    expected ? {outcome:'selected', optionId:expected} : {outcome:'cancelled'});
+});
+
 for (const [mode, error] of Object.entries({
   error: /session\/prompt failed \(-32000\)/, exit: /before completing/, invalid: /invalid ACP JSON/, 'bad-id': /response ID/,
   version: /ACP v1/, stopped: /max_tokens/, 'long-answer': /refusing truncated output/, 'long-frame': /frame exceeds/, flood: /stdout exceeds/,
 })) {
   test(`rejects ${mode} without returning partial text or replaying`, async t => {
     const f = await fixture(t, mode);
-    await assert.rejects(runAgy('test', f.cwd, bounded()), error);
+    await assert.rejects(runAgy('test', f.cwd, mode === 'flood' ? AbortSignal.timeout(30000) : bounded()), error);
     assert.equal((await f.read('pids')).trim().split('\n').length, 1);
     const wire = (await f.read('wire')).trim().split('\n').map(s => JSON.parse(s));
     assert.equal(wire.filter(m => m.method === 'session/prompt').length, mode === 'version' ? 0 : 1);

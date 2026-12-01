@@ -52,8 +52,8 @@ test("card shows borders, groups, checkboxes, focus, warning and hints", () => {
   assert.ok(lines.some(line => line.includes("\x1b[44m")));
 });
 
-test('subagent status shares questionnaire framing without a background or duplicate title emoji', () => {
-  const status = ['🤖 子任务  0/2', '[>] 运行中  weight-launcher-resume', '[+] 已完成  checker'];
+test('subagent status shares questionnaire framing with Nerd Font icons and no background', () => {
+  const status = [' 子任务  0/2', '[>] 运行中  weight-launcher-resume', '[+] 已完成  checker'];
   const transparent = { ...theme, bg() { assert.fail('status must not paint a background'); } };
   for (const width of [1, 5, 6, 20, 100]) {
     const lines = renderSubagentStatusCard(status, width, transparent);
@@ -61,8 +61,8 @@ test('subagent status shares questionnaire framing without a background or dupli
     if (width >= 6) for (const line of lines) assert.equal(visibleWidth(line), width);
   }
   const text = renderSubagentStatusCard(status, 100, transparent).map(stripTerminalSequences).join('\n');
-  assert.match(text, /🤖 子任务/); assert.match(text, /├─+┤/);
-  assert.match(text, /⏳ 运行中/); assert.match(text, /✅ 已完成/);
+  assert.match(text, / 子任务/); assert.match(text, /├─+┤/);
+  assert.match(text, / 运行中/); assert.match(text, / 已完成/);
   assert.doesNotMatch(text, /🚀|\[>\]|\[\+\]/);
 });
 

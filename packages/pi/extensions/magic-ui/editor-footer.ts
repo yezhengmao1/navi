@@ -300,9 +300,9 @@ function colorSpeed(text: string, speed: number, theme: Theme): string {
 }
 
 export function renderSubagentStatusCard(lines: string[], width: number, theme: any): string[] {
-	const icons: Record<string, string> = { '>': '⏳', '+': '✅', '!': '❌', 'x': '⏹️', '-': '⏭️', ' ': '◷' };
+	const icons: Record<string, string> = { '>': '', '+': '', '!': '', 'x': '', '-': '', ' ': '' };
 	return renderSelectionCard({
-		theme, width, title: lines[0] ?? '🤖 子任务', cursor: -1,
+		theme, width, title: lines[0] ?? ' 子任务', cursor: -1,
 		items: lines.slice(1).map(line => ({ label: line.replace(/^\[([>+!x\- ])\]/, (_match, state) => icons[state]) })),
 		hints: ['后台执行 · 状态随任务自动更新'],
 	});

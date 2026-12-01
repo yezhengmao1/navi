@@ -5,18 +5,27 @@ const { default: registerGuard } = await load('../safety-guard');
 
 function harness() {
   const handlers = new Map();
+  const emitted = [], blocked = [];
   registerGuard({
     on: (name, fn) => handlers.set(name, fn),
     registerCommand() {}, registerFlag() {}, getFlag: () => true, appendEntry() {},
-    // The guard publishes timing, never an operation or an approval callback.
-    events: { emit: name => assert.equal(name, 'safety-guard:timing') },
+    // The guard publishes timing and offers each confirmation on agent-team:approval.
+    // With no host listening, the approval request is left unhandled and the guard
+    // falls through to its normal (dialog or no-UI block) behavior.
+    events: {
+      emit: (name, data) => {
+        if (name === 'herdr:blocked') { blocked.push(data); return; }
+        assert.ok(name === 'safety-guard:timing' || name === 'agent-team:approval', `unexpected event ${name}`);
+        emitted.push(name);
+      },
+    },
   });
   const ctx = { cwd: '/tmp', hasUI: false, model: undefined,
     ui: { custom: () => assert.fail('unexpected dialog') },
   };
   const run = (input, toolName = 'bash', toolCallId = 'call') =>
     handlers.get('tool_call')({ toolCallId, toolName, input }, ctx);
-  return { ctx, run };
+  return { ctx, run, emitted, blocked };
 }
 
 for (const [toolName, input] of [
@@ -54,15 +63,32 @@ for (const kind of ['risk', 'load']) {
   }
 }
 
+test('move risk review reports a private permission wait to Herdr', async () => {
+  const { ctx, run, blocked } = harness();
+  Object.assign(ctx, { hasUI: true, mode: 'tui' });
+  const label = '等待操作确认';
+  ctx.ui.custom = async (_factory, options) => {
+    assert.deepEqual(blocked, [{ active: true, label }]);
+    assert.deepEqual(options.blocked, { kind: 'permission', message: label });
+    return { allow: false };
+  };
+  const result = await run({ command: 'mv -n -- .pi/collaborators.json "$dest"' });
+  assert.equal(result.block, true);
+  assert.deepEqual(blocked, [{ active: true, label }, { active: false }]);
+});
+
 test('parallel local rejections keep their own feedback', async () => {
-  const { ctx, run } = harness();
+  const { ctx, run, blocked } = harness();
   ctx.hasUI = true;
   const decisions = [];
   ctx.ui.custom = () => new Promise(resolve => decisions.push(resolve));
   const calls = ['one', 'two'].map(name => run({ command: `rm ${name}` }, 'bash', name));
   decisions[1]({ allow: false, feedback: 'second decision' });
+  await calls[1];
+  assert.ok(!blocked.some(event => !event.active));
   decisions[0]({ allow: false, feedback: 'first decision' });
   const [first, second] = await Promise.all(calls);
+  assert.deepEqual(blocked.at(-1), { active: false });
   assert.match(first.reason, /first decision/);
   assert.match(second.reason, /second decision/);
 });
@@ -94,4 +120,31 @@ test('a legacy managed invocation cannot substitute local consent', async () => 
     process.argv = [...original, '--team-approval-config', '/unused'];
     assert.equal((await run({ command: 'rm example' })).block, true);
   } finally { process.argv = original; }
+});
+
+test('a listening host (Feishu worker) auto-denies a genuine rm without a dialog', async () => {
+  // Reproduce the worker's bridge: claim safety-guard approvals and deny with feedback.
+  const handlers = new Map();
+  let busHandler;
+  const feedback = '此会话由飞书驱动：删除已自动拒绝';
+  registerGuard({
+    on: (name, fn) => handlers.set(name, fn),
+    registerCommand() {}, registerFlag() {}, getFlag: () => true, appendEntry() {},
+    events: {
+      emit: (name, data) => {
+        if (name === 'agent-team:approval') busHandler?.(data);
+      },
+      on: (name, fn) => { if (name === 'agent-team:approval') busHandler = fn; return () => {}; },
+    },
+  });
+  // Install the host listener exactly like plugins/trainflow-feishu/src/worker.ts.
+  busHandler = request => {
+    if (request?.source !== 'safety-guard' || request.handled) return;
+    request.handled = true;
+    request.reply({ allow: false, feedback });
+  };
+  const ctx = { cwd: '/tmp', hasUI: true, ui: { custom: () => assert.fail('worker-driven session must not open a dialog') } };
+  const result = await handlers.get('tool_call')({ toolCallId: 'c', toolName: 'bash', input: { command: 'rm important' } }, ctx);
+  assert.equal(result.block, true);
+  assert.match(result.reason, /删除已自动拒绝/);
 });

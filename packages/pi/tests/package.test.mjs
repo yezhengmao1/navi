@@ -47,6 +47,7 @@ test('legacy installer copies/links the whole directory, removes old entry point
   writeFileSync(join(extensions, 'magic-ui.ts'), 'old');
   writeFileSync(join(extensions, 'unrelated.ts'), 'keep');
   writeFileSync(join(extensions, 'clear.ts'), 'old');
+  writeFileSync(join(extensions, 'magic-go.ts'), 'old');
   writeFileSync(join(extensions, 'command-guard.ts'), 'old');
   writeFileSync(join(extensions, 'idle-summary.ts'), 'old');
   mkdirSync(join(extensions, 'herdr-fork'));
@@ -67,6 +68,8 @@ test('legacy installer copies/links the whole directory, removes old entry point
     assert.ok(!existsSync(join(extensions, 'magic-ui/herdr-fork')));
     assert.ok(!existsSync(join(extensions, 'herdr-fork')));
     assert.ok(!existsSync(join(extensions, 'magic-relay')));
+    assert.ok(!existsSync(join(extensions, 'magic-go.ts')));
+    assert.ok(existsSync(join(extensions, 'magic-plan/index.ts')));
     assert.ok(!existsSync(join(extensions, 'magic-header.ts')));
     assert.ok(!existsSync(join(extensions, 'magic-ui.ts')));
     assert.ok(!existsSync(join(extensions, 'clear.ts')));

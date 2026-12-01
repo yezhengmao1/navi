@@ -12,7 +12,8 @@
  */
 
 import { AGY_TIMEOUT_SECONDS, runAgy } from "./agy.ts";
-import { approveAgy } from "./agy-approval.ts";
+import { AGY_REVIEW_EVENT } from "./permission-policy.ts";
+import { approveAgy, autoApproveAgy, showAgyApproval } from "./agy-approval.ts";
 import { confirmPermission } from "../magic-ui/confirmation.js";
 import { spawn } from "node:child_process";
 import * as fs from "node:fs";
@@ -331,19 +332,19 @@ export async function runSingleAgent(
 	};
 
 	if (agent.backend === "agy") {
+		const deadline = AbortSignal.timeout(AGY_TIMEOUT_SECONDS * 1000);
 		if (signal?.aborted) throw new Error("Subagent was aborted");
 		emitUpdate();
 		try {
 			if (!dispatchDefaults.runApprovedAgy) throw new Error("No authorized agy runner");
 			if (agent.tools) throw new Error("Pi tool allowlists cannot be enforced by agy");
-			const deadline = AbortSignal.timeout(AGY_TIMEOUT_SECONDS * 1000);
 			const answer = await dispatchDefaults.runApprovedAgy(`${agent.systemPrompt}\n\nTask: ${task}`,
 				cwd ?? defaultCwd, signal ? AbortSignal.any([signal, deadline]) : deadline, { model });
 			currentResult.finalOutput = boundedText(answer.trim(), lightweight ? undefined : PER_TASK_OUTPUT_CAP);
 			currentResult.exitCode = 0;
 		} catch (error) {
 			currentResult.exitCode = 1;
-			currentResult.errorMessage = error instanceof Error ? error.message : String(error);
+			currentResult.errorMessage = deadline.aborted ? `agy 达到 ${AGY_TIMEOUT_SECONDS / 60} 分钟执行上限；请先检查已写入的改动。` : error instanceof Error ? error.message : String(error);
 		}
 		if (signal?.aborted) throw new Error("Subagent was aborted");
 		return currentResult;
@@ -512,9 +513,37 @@ const SubagentParams = Type.Object({
 });
 
 export default function (pi: ExtensionAPI) {
-	registerScheduler(pi, async (agent, task, ctx, signal) => {
+	let approvalQueue = Promise.resolve();
+	function queueDialog<T>(show: () => Promise<T>): Promise<T> {
+		const result = approvalQueue.then(show);
+		approvalQueue = result.then(() => {}, () => {});
+		return result;
+	}
+	function permissionCheck(ctx: import('@earendil-works/pi-coding-agent').ExtensionContext, signal: AbortSignal) {
+		const trusted = () => !signal.aborted && ctx.isProjectTrusted?.() === true;
+		const autoApprove = () => trusted() && ctx.mode === 'tui' && ctx.hasUI && autoApproveAgy();
+		const confirmOnce = async (preview: string) => {
+			if (!trusted()) return false;
+			let reason = '未连接到 safety-guard 审查器';
+			const request: { review?: (call: unknown, context: typeof ctx, signal: AbortSignal, explain: (msg: string) => void) => Promise<boolean> } = {};
+			try {
+				pi.events.emit(AGY_REVIEW_EVENT, request);
+				if (request.review) {
+					reason = '审查器未明确判定低风险';
+					if (await request.review(JSON.parse(preview), ctx, signal, msg => { reason = msg; }) === true) return trusted();
+				}
+			} catch { reason = '权限请求解析或审查失败'; }
+			return queueDialog(async () => trusted() && ctx.mode === 'tui' && ctx.hasUI &&
+				(await showAgyApproval(ctx, preview, signal, true, reason)).allow && trusted());
+		};
+		return { autoApprove, confirmOnce };
+	}
+	registerScheduler(pi, async (agent, task, ctx, signal, approvalCtx) => {
 		const result = await runSingleAgent(ctx.cwd, {
-			runApprovedAgy: runAgy, // Authorized at schedule creation for this exact binding.
+			runApprovedAgy: approvalCtx && ((prompt, cwd, runSignal, options) => {
+				if (runSignal.aborted || !approvalCtx.isProjectTrusted?.()) throw new Error('Schedule no longer authorized');
+				return runAgy(prompt, cwd, runSignal, {...options, ...permissionCheck(approvalCtx, runSignal)});
+			}),
 			model: ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : undefined,
 			thinkingLevel: ctx.thinkingLevel,
 		}, [agent], agent.name, task, undefined, undefined, signal, undefined,
@@ -545,16 +574,15 @@ export default function (pi: ExtensionAPI) {
 
 		async execute(_toolCallId, params, signal, onUpdate, ctx) {
 			const agentScope: AgentScope = params.agentScope ?? "user";
-			let approvalQueue = Promise.resolve();
 			const dispatchDefaults: DispatchDefaults = {
 				runApprovedAgy: async (prompt, cwd, childSignal, options) => {
 					if (path.resolve(cwd) !== path.resolve(ctx.cwd)) throw new Error("agy requires the current trusted workspace.");
 					// Serialize dialogs, not executions. Preview the actual substituted chain prompt.
-					const consent = approvalQueue.then(() => approveAgy(ctx,
+					await queueDialog(() => approveAgy(ctx,
 						(options?.model ? `model=${options.model}\n` : "") + prompt, childSignal));
-					approvalQueue = consent.catch(() => {});
-					await consent;
-					return runAgy(prompt, ctx.cwd, childSignal, options);
+					return runAgy(prompt, ctx.cwd, childSignal, { ...options,
+						...permissionCheck(ctx, childSignal),
+					});
 				},
 				model: ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : undefined,
 				thinkingLevel: ctx.thinkingLevel,
@@ -608,7 +636,7 @@ export default function (pi: ExtensionAPI) {
 					const dir = discovery.projectAgentsDir ?? "(unknown)";
 					const ok = ctx.hasUI && await confirmPermission(ctx,
 						"Run project-local agents?",
-						`Agents: ${names}\nSource: ${dir}\n\nProject agents are repo-controlled. Only continue for trusted repositories.`,
+						`Agents: ${names}\nSource: ${dir}\n\nProject agents are repo-controlled. Only continue for trusted repositories.`, pi.events,
 					);
 					if (!ok)
 						return {

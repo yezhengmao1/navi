@@ -107,12 +107,12 @@ test('render sanitizes input, respects narrow/Unicode widths and applies current
  assert.match(text, /等待 0s/); assert.match(text, /测试 agent/); assert.doesNotMatch(text, /evil/);
  const colors = [];
  renderScheduleWidget(rows, 200, {...theme, fg: (color, text) => { colors.push(color); return text; }});
- assert.deepEqual(colors.slice(0, 3), ['accent', 'muted', 'dim']);
- assert.ok(colors.slice(3).length > 0);
- assert.ok(colors.slice(3).every(color => color === 'border'), 'frame uses the questionnaire border theme color');
+ assert.deepEqual(colors.slice(0, 2), ['muted', 'dim']);
+ assert.ok(colors.length > 2);
+ assert.ok(colors.slice(2).every(color => color === 'border'), 'frame uses the questionnaire border theme color');
 });
 
-test('render adds one blank line and the questionnaire frame with ANSI-safe column widths', () => {
+test('render adds one blank line and a headerless frame with ANSI-safe column widths', () => {
  const rows = ['waiting', 'running', 'queued', 'completed'].map(state => ({
   id: 'abcdefgh-rest', agent: '测试👩‍💻e\u0301', task: '任务 👋 e\u0301'.repeat(30),
   runs: 1, maxRuns: 2, state, nextRunAt: 2000,
@@ -125,36 +125,35 @@ test('render adds one blank line and the questionnaire frame with ANSI-safe colu
   const lines = renderScheduleWidget(rows, width, styled, 1000);
   const plain = lines.map(stripVTControlCharacters);
   assert.equal(lines[0], '', 'exactly one leading blank line');
-  assert.equal(lines.length, rows.length + 5);
+  assert.equal(lines.length, rows.length + 3);
   assert.equal(plain[1], `┌${'─'.repeat(width - 2)}┐`);
-  assert.equal(plain[3], `├${'─'.repeat(width - 2)}┤`);
   assert.equal(plain.at(-1), `└${'─'.repeat(width - 2)}┘`);
   assert.ok(lines.slice(1).every(line => visibleWidth(line) === width), `aligned at width ${width}`);
-  assert.ok([plain[2], ...plain.slice(4, -1)].every(line => line.startsWith('│ ') && line.endsWith(' │')));
+  assert.ok(plain.slice(2, -1).every(line => line.startsWith('│ ') && line.endsWith(' │')));
  }
  const plain = renderScheduleWidget(rows, 200, styled, 1000).map(stripVTControlCharacters);
- assert.match(plain[2], /^│ 🤖 定时子任务  4/);
- assert.match(plain[4], /测试👩‍💻e\u0301/);
+ assert.match(plain[2], /^│  等待 1s/);
+ assert.match(plain[2], /测试👩‍💻e\u0301/);
  for (const width of [1, 2, 3, 4, 5]) {
   const lines = renderScheduleWidget(rows, width, styled);
   assert.equal(lines[0], '');
-  assert.equal(lines.length, rows.length + 2, 'tiny widths omit the box');
+  assert.equal(lines.length, rows.length + 1, 'tiny widths omit the box');
   assert.ok(lines.every(line => visibleWidth(line) <= width));
  }
  // Compare ANSI output with the actual questionnaire renderer, not a separate
- // invented box. Scheduler has no actions/hints, so omit that footer's divider.
+ // invented box. Keep only its outer borders and body rows.
  for (const width of [1, 2, 3, 4, 5, 6, 17, 80, 200, 80.9]) {
   for (const activeTheme of [theme, styled]) {
    const bodyLines = rows.map(job => {
-    const status = {waiting: '[ ] 等待 1s', running: '[>] 运行中', queued: '[ ] 排队中', completed: '[+] 已完成'}[job.state];
+    const status = {waiting: ' 等待 1s', running: ' 运行中', queued: ' 排队中', completed: ' 已完成'}[job.state];
     const color = job.state === 'completed' ? 'success' : job.state === 'running' ? 'accent' : 'muted';
     return activeTheme.fg(color, `${status} · 1/2 · ${job.agent} #abcdefgh`)
      + activeTheme.fg('dim', ` · ${job.task}`);
    });
    const expected = renderSelectionCard({width, theme: activeTheme,
-    title: '🤖 定时子任务  4', items: [], cursor: -1, hints: [], bodyLines});
-   if (width >= 6) expected.splice(-2, 1);
-   assert.deepEqual(renderScheduleWidget(rows, width, activeTheme, 1000), ['', ...expected]);
+    title: 'unused', items: [], cursor: -1, hints: [], bodyLines});
+   const frame = width >= 6 ? [expected[0], ...expected.slice(3, -2), expected.at(-1)] : expected.slice(1);
+   assert.deepEqual(renderScheduleWidget(rows, width, activeTheme, 1000), ['', ...frame]);
   }
  }
  assert.deepEqual(renderScheduleWidget([], 80, styled), []);

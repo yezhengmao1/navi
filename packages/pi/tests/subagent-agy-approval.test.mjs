@@ -5,17 +5,25 @@ import { load, tui } from './helpers.mjs';
 const { showAgyApproval } = await load('../subagent/agy-approval');
 const theme = { fg: (_, s) => s, bg: (_, s) => s, bold: s => s };
 const up = '\x1b[A', down = '\x1b[B', right = '\x1b[C', left = '\x1b[D';
-function open(task, { cwd = '/project', signal } = {}) {
+function open(task, { cwd = '/project', signal, operation = false, reason } = {}) {
   let dialog, completions = 0;
   const terminal = { rows: 24 };
   const result = showAgyApproval({ cwd, mode: 'tui', hasUI: true, ui: {
     custom: factory => new Promise(resolve => {
       dialog = factory({ terminal, requestRender() {} }, theme, {}, value => { completions++; resolve(value); });
     }),
-  } }, task, signal);
+  } }, task, signal, operation, reason);
   return { terminal, result, render: (width = 80) => dialog.render(width), key: k => dialog.handleInput(k),
     completions: () => completions };
 }
+
+test('execution permission shows the operation and defaults to denial', async () => {
+  const f = open('Write demo.txt', {operation:true, reason:'缺少可分析的 rawInput 参数'});
+  const text = f.render().join('\n');
+  assert.match(text,/agy 请求操作权限/); assert.match(text,/Write demo.txt/); assert.match(text,/需确认：缺少可分析的 rawInput 参数/);
+  assert.match(text,/› 拒绝.*仅允许这一次/);
+  f.key('\r'); assert.deepEqual(await f.result,{allow:false});
+});
 
 test('wrap before paging: a single long line is fully inspectable in three-row pages', async () => {
   const groups = [...'甲乙丙丁戊己庚辛'].map(ch => ch.repeat(10)); // Exactly 20 columns per group.

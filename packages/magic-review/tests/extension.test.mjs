@@ -31,7 +31,8 @@ test('managed prepare/run enforces independent call and returns report; manual e
   const cwd = path.join(dir, 'paper'); await import('node:fs/promises').then(fs => fs.mkdir(cwd));
   await writeFile(path.join(cwd, 'main.tex'), '\\section{Test} Example.');
   let calls = 0;
-  const ctx = { cwd, hasUI: false, model: { input: ['text'] }, modelRegistry: { streamSimple(_model, context) {
+  const widgets = [];
+  const ctx = { cwd, hasUI: true, ui: {setWidget: (key, view) => widgets.push([key, view])}, model: { input: ['text'] }, modelRegistry: { streamSimple(_model, context) {
     assert.deepEqual(context.tools, []);
     calls++;
     const text = calls === 1 ? '{"findings":[],"reviewed":["main.tex"],"limitations":["No compilation"]}' : '{"verdicts":[],"summary":"No validated findings"}';
@@ -41,10 +42,14 @@ test('managed prepare/run enforces independent call and returns report; manual e
   const prepared = await tools.get('magic_review_prepare').execute('p', { kind: 'paper', target: 'main.tex' }, signal, undefined, ctx);
   const run = await tools.get('magic_review_run').execute('r', { id: prepared.details.id }, signal, undefined, ctx);
   assert.equal(run.details.state, 'completed'); assert.equal(calls, 2);
+  assert.equal(typeof widgets[0][1], 'function');
+  assert.deepEqual(widgets.at(-1), ['magic-review', undefined]);
+  const updatesAfterCompletion = widgets.length;
   assert.equal(run.usage.totalTokens, 30);
   assert.ok(run.details.reportPaths.markdownPath);
   const repeated = await tools.get('magic_review_run').execute('r2', { id: prepared.details.id }, signal, undefined, ctx);
   assert.equal(repeated.details.state, 'completed'); assert.equal(calls, 2);
+  assert.equal(widgets.length, updatesAfterCompletion, 'completed run is not redisplayed');
   const manual = await tools.get('magic_review_report').execute('m', { id: prepared.details.id, summary: 'manual', reviewed: [], limitations: [], findings: [] }, signal, undefined, ctx);
   assert.match(await readFile(manual.details.markdownPath, 'utf8'), /independent verification not performed/);
 });

@@ -80,7 +80,11 @@ test('project confirmation, background delivery and session cleanup', async t =>
  assert.equal(result.content[0].text, '[]');
 });
 
-test('agy schedules require trust and explicit approval for repeated execution', async t => {
+test('agy schedules require trust and explicit approval by default for repeated execution', async t => {
+ const agentDir = mkdtempSync(join(tmpdir(), 'pi-schedule-agent-'));
+ const prev = process.env.PI_CODING_AGENT_DIR;
+ process.env.PI_CODING_AGENT_DIR = agentDir;
+ t.after(() => { if (prev === undefined) delete process.env.PI_CODING_AGENT_DIR; else process.env.PI_CODING_AGENT_DIR = prev; rmSync(agentDir, {recursive:true,force:true}); });
  t.mock.timers.enable({apis:['setTimeout']});
  let tool, approved = false, runs = 0;
  const hooks = new Map();
@@ -92,9 +96,13 @@ test('agy schedules require trust and explicit approval for repeated execution',
  await assert.rejects(create(), /trusted project/);
  ctx.isProjectTrusted = () => true;
  await assert.rejects(create(), /not approved/);
- await assert.rejects(create({timeoutSeconds:901}), /900/);
+ await assert.rejects(create({timeoutSeconds:7201}), /7200/);
  approved = true;
- await create({timeoutSeconds:900}); t.mock.timers.tick(1000); await flush();
+ const defaultJob = JSON.parse((await create()).content[0].text);
+ assert.equal(defaultJob.timeoutSeconds,600);
+ await tool.execute('cancel',{action:'cancel',id:defaultJob.id},undefined,undefined,ctx);
+ const extended = JSON.parse((await create({timeoutSeconds:7200})).content[0].text);
+ assert.equal(extended.timeoutSeconds,7200); t.mock.timers.tick(1000); await flush();
  assert.equal(runs,1);
 });
 

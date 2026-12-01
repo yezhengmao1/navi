@@ -1,6 +1,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Key, matchesKey, truncateToWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { renderSelectionCard } from "./editor-footer.js";
+import { withHerdrBlocked } from "./blocked.js";
 import { Type } from "typebox";
 
 const Option = Type.Object({
@@ -210,7 +211,5 @@ export async function showQuestionnaire(pi: ExtensionAPI, ctx: ExtensionContext,
         };
       }, { blocked: { kind: "question", message: label } });
 
-      pi.events.emit("herdr:blocked", { active: true, label });
-      try { return await open(); }
-      finally { pi.events.emit("herdr:blocked", { active: false }); }
+      return withHerdrBlocked(pi.events, label, open);
 }

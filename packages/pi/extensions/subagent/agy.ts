@@ -4,11 +4,14 @@ import { homedir } from 'node:os';
 import { delimiter, isAbsolute, join, resolve } from 'node:path';
 import type { Readable } from 'node:stream';
 
-export const AGY_TIMEOUT_SECONDS = 15 * 60;
+export const AGY_TIMEOUT_SECONDS = 2 * 60 * 60;
+export const AGY_SCHEDULE_DEFAULT_SECONDS = 10 * 60;
 const TASK_BYTES = 64 * 1024;
 const ANSWER_BYTES = 48 * 1024;
-const FRAME_BYTES = 256 * 1024;
-const STDOUT_BYTES = 4 * 1024 * 1024;
+// Tool updates may contain a diff or search output, not just assistant text.
+// Bound one undecoded frame in memory, separately from total per-turn traffic.
+const FRAME_BYTES = 16 * 1024 * 1024;
+const STDOUT_BYTES = 256 * 1024 * 1024;
 
 // Search only absolute PATH entries, then ~/.local/bin (agy's usual install
 // location). Never let an empty or relative entry resolve against the task cwd.
@@ -27,7 +30,43 @@ function localAgy() {
   throw new Error('agy not found on absolute PATH or in ~/.local/bin');
 }
 
-type AgyOptions = { model?: string; thoughtLevel?: string };
+type AgyOptions = {
+  model?: string; thoughtLevel?: string;
+  /** User-level blanket consent, rechecked for each request in the active prompt. */
+  autoApprove?: () => boolean;
+  /** Interactive approval can only authorize a single operation. */
+  confirmOnce?: (preview: string) => Promise<boolean>;
+};
+
+function automaticOption(options: any): string | undefined {
+  if (!Array.isArray(options)) return;
+  // Prefer the narrowest grant. Never guess an ID or select a rejection.
+  const seen = new Set<string>(), ambiguous = new Set<string>();
+  for (const o of options) {
+    if (typeof o?.optionId !== 'string' || !o.optionId) continue;
+    if (seen.has(o.optionId)) ambiguous.add(o.optionId);
+    seen.add(o.optionId);
+  }
+  for (const kind of ['allow_once', 'allow_always']) {
+    const match = options.find(o => o?.kind === kind && seen.has(o.optionId) && !ambiguous.has(o.optionId));
+    if (match) return match.optionId;
+  }
+}
+
+function oneTimeRequest(params: any) {
+  const call = params?.toolCall;
+  if (!call || typeof call.toolCallId !== 'string' || !call.toolCallId ||
+      !(typeof call.title === 'string' && call.title.trim() || call.rawInput != null ||
+        Array.isArray(call.content) && call.content.length || Array.isArray(call.locations) && call.locations.length) ||
+      !Array.isArray(params.options)) return;
+  const once = params.options.filter((o: any) => o?.kind === 'allow_once');
+  if (once.length !== 1 || typeof once[0].optionId !== 'string' || !once[0].optionId ||
+      params.options.filter((o: any) => o?.optionId === once[0].optionId).length !== 1) return;
+  // Show the complete tool descriptor (including command, diff or paths if provided).
+  // Don't approve an oversized payload from a truncated preview.
+  const preview = JSON.stringify(call, null, 2);
+  if (Buffer.byteLength(preview) <= TASK_BYTES) return { optionId: once[0].optionId, preview };
+}
 
 function currentValue(config: unknown, id: string): string | undefined {
   const matches = Array.isArray(config) ? config.filter(option => option?.id === id) : [];
@@ -115,8 +154,8 @@ async function* frames(stdout: Readable) {
       try { msg = JSON.parse(decoder.decode(parts.length === 1 ? part : Buffer.concat(parts, size))); }
       catch { throw new Error('agy sent invalid ACP JSON'); }
       if (msg?.jsonrpc !== '2.0') throw new Error('agy sent an invalid JSON-RPC envelope');
-      yield msg;
       parts = []; size = 0; start = lf + 1;
+      yield msg;
     }
   }
 }
@@ -165,8 +204,19 @@ export async function runAgy(task: string, cwd: string, signal: AbortSignal, opt
         if ('id' in msg) {
           if (typeof msg.id !== 'number' && typeof msg.id !== 'string') throw new Error('Invalid ACP request ID');
           if (msg.method === 'session/request_permission') {
-            deniedPermissions++;
-            send({ id: msg.id, result: { outcome: { outcome: 'cancelled' } } });
+            let optionId: string | undefined;
+            if (method === 'session/prompt' && sessionId && msg.params?.sessionId === sessionId) {
+              if (options.autoApprove?.()) optionId = automaticOption(msg.params.options);
+              else if (options.confirmOnce) {
+                const once = oneTimeRequest(msg.params);
+                try { if (once && await options.confirmOnce(once.preview) === true) optionId = once.optionId; }
+                catch { /* Failed or dismissed confirmation never authorizes the operation. */ }
+              }
+            }
+            signal.throwIfAborted();
+            if (!optionId) deniedPermissions++;
+            send({ id: msg.id, result: { outcome: optionId
+              ? { outcome: 'selected', optionId } : { outcome: 'cancelled' } } });
           } else {
             send({ id: msg.id, error: { code: -32601, message: 'No such client method' } });
           }

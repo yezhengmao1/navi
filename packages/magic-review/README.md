@@ -68,7 +68,7 @@ For an image-capable model backend, up to four PNG/JPEG/WebP assets (2 MiB aggre
 
 Default list shows confirmed findings. Human triage is separate from verification verdicts. Recheck uses the **same snapshot**; changed source requires a new run with `previousId`. `magic_review_manage` provides list/read/compare/status/cancel operations outside the browser. Comparisons return added/persisting/notObserved using exact stable fingerprints; moved/reworded findings can appear new, and notObserved never automatically means resolved.
 
-The widget shows stage, calls, tokens, recorded cost and elapsed time when stage updates arrive. Stored Markdown reports are immutable revisions; later triage is authoritative in `run.json`/the browser rather than rewriting prior report history.
+The widget shows stage, calls, tokens, recorded cost and elapsed time when stage updates arrive and disappears when the review completes. Stored Markdown reports are immutable revisions; later triage is authoritative in `run.json`/the browser rather than rewriting prior report history.
 
 ## Delegated review
 

@@ -36,8 +36,19 @@ export default async function magicReview(pi: ExtensionAPI) {
   }
   const active = new Map<string, AbortController>();
   let widgetHidden = false;
+  let displayedRunId: string | undefined;
   const publish = (ctx: any, run: any) => {
-    if (ctx.hasUI && !widgetHidden) ctx.ui.setWidget('magic-review', (_tui: any, theme: any) => reviewWidget(run, theme));
+    if (!ctx.hasUI || widgetHidden) return;
+    if (run.state === 'completed') {
+      // A completed run must not dismiss a different run's live progress.
+      if (displayedRunId === run.id) {
+        ctx.ui.setWidget('magic-review', undefined);
+        displayedRunId = undefined;
+      }
+      return;
+    }
+    ctx.ui.setWidget('magic-review', (_tui: any, theme: any) => reviewWidget(run, theme));
+    displayedRunId = run.id;
   };
   const send = (ctx: any, prompt: string) => ctx.isIdle() ? pi.sendUserMessage(prompt) : pi.sendUserMessage(prompt, { deliverAs: 'followUp' });
   const requestRun = (ctx: any, id: string, recheckFindingId?: string) => send(ctx,
@@ -64,6 +75,7 @@ export default async function magicReview(pi: ExtensionAPI) {
         let input = args.trim();
         if (input === 'hide') {
           widgetHidden = true;
+          displayedRunId = undefined;
           ctx.ui.setWidget('magic-review', undefined);
           return;
         }
@@ -193,7 +205,7 @@ export default async function magicReview(pi: ExtensionAPI) {
       const request = { cwd: p.cwd ?? ctx.cwd, kind: p.kind, command: p.command, args: p.args, entry: p.entry, timeoutMs: p.timeoutMs };
       const decision = await showConfirmation(ctx, 'Magic Review · 执行隔离验证？',
         `源文件树（包括隐藏文件）将可读，请选择不含凭证的目录。临时输出目录可写。仅授权本次执行。\n${JSON.stringify(request, null, 2)}`,
-        { yes: '执行隔离验证', no: '取消' }, signal);
+        { yes: '执行隔离验证', no: '取消' }, signal, pi.events);
       if (!decision.allow) return result({ status: 'denied', reason: 'Not explicitly authorized' });
       return result(await executeVerification({ ...request, signal }));
     },
@@ -209,7 +221,7 @@ export default async function magicReview(pi: ExtensionAPI) {
       if (!ctx.hasUI) throw new Error('External reference lookup requires interactive authorization');
       const decision = await showConfirmation(ctx, 'Magic Review · 查询 DOI 元数据？',
         '仅将参考文献中的 DOI 标识符发送至 api.crossref.org 查询元数据。仅授权本次查询。',
-        { yes: '查询 DOI 元数据', no: '取消' }, signal);
+        { yes: '查询 DOI 元数据', no: '取消' }, signal, pi.events);
       if (!decision.allow) return result({ status: 'denied' });
       const evidence = decodeEvidence(await readFile(run.evidencePath, 'utf8'));
       const references = await auditBibliography(evidence, { signal, maxEntries: p.maxEntries });

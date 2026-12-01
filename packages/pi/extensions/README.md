@@ -6,6 +6,7 @@ The extension set is grouped by responsibility:
 | --- | --- | --- |
 | UI | `magic-ui/index.ts` | Single entry point for all UI modules below |
 | Subagents | [`subagent/index.ts`](subagent/README.md) | Immediate and scheduled subagent tasks; `/schedules` lists this session’s schedules |
+| Plans | `magic-plan/index.ts` | `/plan` runs a goal until acceptance, a blocker, or a manual stop |
 | Safety | `safety-guard.ts` | Review heavy/destructive commands, confirm sensitive writes and `/clear`, and collect rejection feedback |
 
 See [package setup](../README.md) for installation and migration. The optional legacy `install-extensions.sh` removes listed legacy extensions; native package installation does not. Run the following test commands from the package directory (`packages/pi/`), not this `extensions/` directory.

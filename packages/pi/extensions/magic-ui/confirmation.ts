@@ -1,4 +1,5 @@
-import type { ExtensionContext, ExtensionUIContext, Theme } from "@earendil-works/pi-coding-agent";
+import { withHerdrBlocked } from "./blocked.js";
+import type { ExtensionAPI, ExtensionContext, ExtensionUIContext, Theme } from "@earendil-works/pi-coding-agent";
 import { CURSOR_MARKER, type Focusable, matchesKey, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { renderSelectionCard } from "./selection-card.js";
 
@@ -125,15 +126,15 @@ export class ConfirmFeedbackDialog implements Focusable {
 }
 
 
-export async function confirmPermission(ctx: ExtensionContext, title: string, body: string): Promise<boolean> {
+export async function confirmPermission(ctx: ExtensionContext, title: string, body: string, events?: ExtensionAPI["events"]): Promise<boolean> {
  // Older managed panes must not substitute local approval for a retired relay.
  if (process.argv.some(arg => arg === '--team-approval-config' || arg.startsWith('--team-approval-config='))) return false;
- return (await showConfirmation(ctx, title, body, undefined, ctx.signal))?.allow === true;
+ return (await showConfirmation(ctx, title, body, undefined, ctx.signal, events))?.allow === true;
 }
 
 export async function showConfirmation(
  ctx: ExtensionContext, title: string, body: string,
- labels?: { yes?: string; no?: string }, signal?: AbortSignal,
+ labels?: { yes?: string; no?: string }, signal?: AbortSignal, events?: ExtensionAPI["events"],
 ): Promise<ConfirmResult> {
  if (!ctx.hasUI || signal?.aborted) return { allow: false };
  // RPC clients cannot render terminal components.
@@ -141,15 +142,16 @@ export async function showConfirmation(
   const allow = await ctx.ui.confirm(title, body, { signal });
   return { allow: !signal?.aborted && allow === true };
  }
+ const label = "等待操作确认";
  let cleanup = () => {};
  try {
-  const result = await ctx.ui.custom<ConfirmResult>((_tui, theme, _kb, done) => {
+  const result = await withHerdrBlocked(events, label, () => ctx.ui.custom<ConfirmResult>((_tui, theme, _kb, done) => {
    const deny = () => done({ allow: false });
    signal?.addEventListener("abort", deny, { once: true });
    cleanup = () => signal?.removeEventListener("abort", deny);
    if (signal?.aborted) deny();
    return new ConfirmFeedbackDialog(theme, ctx.ui, done, title, body, labels?.yes, labels?.no);
-  });
+  }, { blocked: { kind: "permission", message: label } }));
   return signal?.aborted ? { allow: false } : result;
  } finally { cleanup(); }
 }

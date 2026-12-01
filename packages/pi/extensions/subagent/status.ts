@@ -29,7 +29,7 @@ export class SubagentStatus {
 			const all = [...this.batches.values()].flat();
 			const pending = all.some(active);
 			publish([
-				`🤖 子任务  ${all.filter(row => !active(row)).length}/${all.length}${pending ? "" : " · 即将收起"}`,
+				` 子任务  ${all.filter(row => !active(row)).length}/${all.length}${pending ? "" : " · 即将收起"}`,
 				...all.map(row => `${labels[row.status]}  ${row.agent.replace(/[\x00-\x1f\x7f-\x9f]/g, " ")}`),
 			]);
 			clearTimeout(this.hideTimer);
