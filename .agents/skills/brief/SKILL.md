@@ -98,9 +98,7 @@ python3 "$BRIEF_SKILL/render_html.py" --date "$DAY" "$RUN_DIR/brief.md" "$HTML_O
 
 ## 5. 写入思源笔记
 
-仅在用户确认 `siyuan: true` 时执行；未勾选则跳过。若思源 MCP 可用，发现其 `list_notebooks` 和 `create_doc` 工具，找到名为 `navi` 的笔记本，创建 `/daily/{yyyy-mm-dd}`，markdown 为完整日报。工具可能通过 `codemode` / `tool_search` 暴露，不能假定直接工具始终存在。
-
-未配置 MCP、找不到笔记本或调用失败时注明并跳过，不谎报已写入，不自动创建笔记本。
+仅在用户确认 `siyuan: true` 时，由主会话读取 `../siyuan/SKILL.md`，按其说明运行 `save.py`：笔记本 `navi`，文档路径 `/daily/{yyyy-mm-dd}`，文件为本次临时目录的 `brief.md`（完整日报）。未勾选则跳过。成功时返回文档链接；失败时说明原因，不自动重试，不影响后续飞书推送。
 
 ## 6. 推送 HiBoard（可选）
 

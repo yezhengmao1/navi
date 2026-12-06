@@ -531,7 +531,7 @@ export default function (pi: ExtensionAPI) {
 			},
 		);
 
-		ctx.ui.setFooter((tui, theme, _footerData) => {
+		ctx.ui.setFooter((tui, theme, footerData) => {
 			const counter = new DailyTokenCounter();
 			const context = contextUsageCache(() => tui.requestRender());
 			refreshContext = context.invalidate;
@@ -579,8 +579,6 @@ export default function (pi: ExtensionAPI) {
 						widgetTheme.fg(today === undefined ? "dim" : "accent", `今日 ${today === undefined ? "—" : formatTokens(today)} 词元`),
 						speed === undefined ? widgetTheme.fg("dim", speedLabel) : colorSpeed(speedLabel, speed, widgetTheme),
 					];
-					const quota = _footerData.getExtensionStatuses().get("codex-quota");
-					if (quota) items.push(widgetTheme.fg("accent", quota));
 					return wrapTextWithAnsi(items.join(widgetTheme.fg("dim", FOOTER_SEPARATOR)), Math.max(1, width));
 				},
 			}), { placement: "aboveEditor" });
@@ -602,19 +600,26 @@ export default function (pi: ExtensionAPI) {
 					};
 					const modelLabel = (ctx.model?.id ?? "未选模型") + (ctx.model?.reasoning
 						? `（思考：${thinkingNames[thinkingLevel] ?? thinkingLevel}）` : "");
+					const quota = footerData.getExtensionStatuses().get("codex-quota");
+					let right = theme.fg("text", modelLabel);
+					const inlineQuota = quota && visibleWidth(modelLabel + FOOTER_SEPARATOR + quota) <= width;
+					if (inlineQuota) {
+						right += theme.fg("dim", FOOTER_SEPARATOR) + theme.fg("accent", quota);
+					}
 					const directoryLabel = ctx.cwd;
-					const fixedWidth = visibleWidth(modelLabel) + visibleWidth(FOOTER_SEPARATOR);
+					const fixedWidth = visibleWidth(right) + visibleWidth(FOOTER_SEPARATOR);
 					const directoryWidth = Math.max(0, width - fixedWidth);
 					const directory =
 						directoryWidth > 0
 							? truncateToWidth(directoryLabel, directoryWidth, "…")
 							: "";
 
-					const model = theme.fg("text", modelLabel);
 					const cwd = theme.fg("muted", directory);
-					const gap = Math.max(1, width - visibleWidth(directory) - visibleWidth(modelLabel));
-					const line = directory ? cwd + " ".repeat(gap) + model : model;
-					return [truncateToWidth(line, width, "")];
+					const gap = Math.max(1, width - visibleWidth(directory) - visibleWidth(right));
+					const line = directory ? cwd + " ".repeat(gap) + right : right;
+					const rows = [truncateToWidth(line, width, "")];
+					if (quota && !inlineQuota) rows.push(...wrapTextWithAnsi(theme.fg("accent", quota), Math.max(1, width)));
+					return rows;
 				},
 			};
 		});

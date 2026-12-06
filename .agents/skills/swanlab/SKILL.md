@@ -1,20 +1,22 @@
 ---
-name: swanlab-analyze
+name: swanlab
 description: 分析 SwanLab 上的大模型训练实验——主打挖掘「变量之间的关系」（相关/领先滞后/同步变点/结构耦合/族内关系），产出关系图谱而非健康结论
 ---
 
 # SwanLab 训练实验分析
 
-从 SwanLab 读取训练实验的原始指标，**主打挖掘「变量之间的关系」**——哪些指标互相牵动、强度多大、谁领先谁、什么机制、真耦合还是伪相关。一次性深度关系分析；健康判断/告警/调参建议属于 `/skill:swanlab-monitor`，本 skill 不做结论评级。
+从 SwanLab 读取训练实验的原始指标，**主打挖掘「变量之间的关系」**——哪些指标互相牵动、强度多大、谁领先谁、什么机制、真耦合还是伪相关。用 `/skill:swanlab username/project/run_id` 发起一次分析，不启动持续监控或告警。
 
 设计原则（务必遵守）：
-- **最小职责**：取数全部走 `swanlab/tools/` 下的单一功能脚本（一个脚本只干一件事）；本 skill 只编排，分析交给 `swanlab-analyst` agent。
+- **最小职责**：取数全部走 `tools/` 下的单一功能脚本（一个脚本只干一件事）；本 skill 只编排，分析交给 `swanlab-analyst` agent。
 - **裸数据进、分析在上层**：`tools/` 只回原始数据，不算统计、不判异常。
 
 ## 约定路径
 
-- 工具目录：`.agents/skills/swanlab/tools/`（`list_projects.py` / `list_experiments.py` / `get_summary.py` / `get_metrics.py`，均输出 JSON，凭证读 `SWANLAB_API_KEY`；私有部署设置 `SWANLAB_API_HOST`、`SWANLAB_WEB_HOST`，默认工作空间和项目可用 `SWANLAB_USERNAME`、`SWANLAB_PROJECT` 指定）
-- 指标说明：优先 `~/.navi/swanlab-metrics.md`，否则 `.agents/skills/swanlab/metrics.example.md`。**用户唯一需维护的文件**，描述每个指标的含义/期望趋势/健康范围/异常信号。
+以本 SKILL.md 所在目录为基准，将下文的工具与示例文件路径解析为绝对路径，不依赖调用时的工作目录。
+
+- 工具目录：`tools/`（`list_projects.py` / `list_experiments.py` / `get_summary.py` / `get_metrics.py`，均输出 JSON，凭证读 `SWANLAB_API_KEY`；私有部署设置 `SWANLAB_API_HOST`、`SWANLAB_WEB_HOST`，默认工作空间和项目可用 `SWANLAB_USERNAME`、`SWANLAB_PROJECT` 指定）
+- 指标说明：优先 `~/.navi/swanlab-metrics.md`，否则 `metrics.example.md`。**用户唯一需维护的文件**，描述每个指标的含义/期望趋势/健康范围/异常信号。
 
 ## 第一步：定位实验
 
@@ -33,7 +35,7 @@ description: 分析 SwanLab 上的大模型训练实验——主打挖掘「变�
 ## 第三步：发现可用指标
 
 ```
-python3 .agents/skills/swanlab/tools/get_summary.py --path <path>
+python3 "<本 skill 的目录>/tools/get_summary.py" --path <path>
 ```
 返回 `summary` 的 key 即全部标量指标（可能上千条）。
 
@@ -42,7 +44,7 @@ python3 .agents/skills/swanlab/tools/get_summary.py --path <path>
 ## 第四步：取原始数据落盘
 
 ```
-python3 .agents/skills/swanlab/tools/get_metrics.py --path <path> --keys <核心指标逗号分隔> --all --out /tmp/navi-swanlab-<run_id>.csv
+python3 "<本 skill 的目录>/tools/get_metrics.py" --path <path> --keys <核心指标逗号分隔> --all --out /tmp/navi-swanlab-<run_id>.csv
 ```
 （`--all` 取全分辨率；步数过大也可省略走采样。）
 
@@ -54,11 +56,11 @@ python3 .agents/skills/swanlab/tools/get_metrics.py --path <path> --keys <核心
 
 ## 第六步：输出
 
-呈现 agent 的关系分析报告。完成后**询问**是否写入思源笔记；用户同意才 `mcp__siyuan__list_notebooks` 找 navi 笔记本 → `mcp__siyuan__create_doc` 写到 `/swanlab/{run_id}-{yyyy-mm-dd}`。
+呈现 agent 的关系分析报告。完成后**询问**是否写入思源笔记；仅在用户同意后，由主会话将完整报告保存到本次临时目录的 `report.md`，读取 `../siyuan/SKILL.md`，按其说明运行 `save.py`：笔记本 `navi`，文档路径 `/swanlab/{run_id}-{yyyy-mm-dd}`，文件为该报告。成功时返回文档链接；失败时说明原因，不自动重试。
 
 ## 注意事项
 
-- 取数脚本报错会回 `{"error": ...}`；据此提示用户（多半是 未设置 `SWANLAB_API_HOST` / `SWANLAB_API_KEY`）。
+- 取数脚本报错会回 `{"error": ...}`；据此提示用户（多半是未设置 `SWANLAB_API_HOST` / `SWANLAB_API_KEY`）。
 - 默认中文输出；指标名、step、数值保留原文。
 - 一个实验可达上千指标，**聚焦核心 + 指标族按需深挖**，不无差别全量拉。
 - 关系是**从数据挖**出来的，指标说明只提供单指标语义与可选先验。

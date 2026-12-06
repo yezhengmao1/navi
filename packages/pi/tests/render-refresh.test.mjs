@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { load, root } from './helpers.mjs';
+import { load, root, tui } from './helpers.mjs';
 const { renderRefresh } = await load('render-refresh');
 const { default: registerTiming } = await load('block-timing');
 const { default: registerHeader } = await load('header');
@@ -14,7 +14,7 @@ function harness(register) {
   const handlers = new Map();
   const controller = register({
     on(name, fn) { handlers.set(name, [...(handlers.get(name) ?? []), fn]); },
-    events: { on: () => () => {} }, appendEntry() {},
+    events: { on: () => () => {} }, appendEntry() {}, getThinkingLevel: () => 'high',
   });
   return { controller, emit(name, ...args) { for (const fn of handlers.get(name) ?? []) fn(...args); } };
 }
@@ -153,6 +153,32 @@ test('footer renders cached context and invalidates it at session/model/message 
     footer?.dispose(); emit('session_shutdown', {}, ctx);
     DailyTokenCounter.prototype.read = original;
   }
+});
+
+test('quota follows the model, not the stats widget, and never crowds out the model', t => {
+  t.mock.method(DailyTokenCounter.prototype, 'read', async () => 0);
+  let footer, widget;
+  const statuses = new Map();
+  const tree = { requestRender() {} }, theme = { fg: (_, text) => text };
+  const ctx = { mode: 'tui', model: { id: 'gpt-6.2-astra', reasoning: true }, cwd: '/test', ui: {
+    setWorkingMessage() {}, setEditorComponent() {},
+    setWidget(_, factory) { widget = factory(tree, theme); },
+    setFooter(factory) { footer = factory(tree, theme, { getExtensionStatuses: () => statuses }); },
+  }, sessionManager: { getSessionDir: () => '/tmp/unused' } };
+  const { emit } = harness(registerFooter);
+  emit('session_start', {}, ctx);
+  try {
+    const before = footer.render(80);
+    statuses.set('codex-quota', '周剩余 60%');
+    assert.match(footer.render(80)[0], /gpt-6\.2-astra（思考：高） · 周剩余 60%$/);
+    assert.doesNotMatch(widget.render(80).join(''), /周剩余/);
+    const label = 'gpt-6.2-astra（思考：高）';
+    const narrow = footer.render(tui.visibleWidth(label));
+    assert.equal(narrow[0], label);
+    assert.match(narrow.slice(1).join(''), /周剩余 60%/);
+    statuses.clear();
+    assert.deepEqual(footer.render(80), before);
+  } finally { footer.dispose(); emit('session_shutdown', {}, ctx); }
 });
 
 test('usage poll repaints only when the value changes and ignores in-flight results after disposal', async () => {

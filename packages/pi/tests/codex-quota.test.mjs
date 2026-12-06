@@ -6,7 +6,7 @@ const token = `header.${Buffer.from(JSON.stringify({ 'https://api.openai.com/aut
 function harness(provider = 'openai', hasUI = true) {
   const events = {}, commands = {}, statuses = [], notifications = [];
   register({ on(n, h) { events[n] = h; }, registerCommand(n, c) { commands[n] = c; } });
-  const ctx = { hasUI, model: { provider, baseUrl: 'https://chatgpt.com/backend-api' },
+  const ctx = { hasUI, mode: hasUI ? 'tui' : 'print', model: { provider, baseUrl: 'https://chatgpt.com/backend-api' },
     modelRegistry: { isUsingOAuth: () => true, getApiKeyAndHeaders: async () => ({ ok: true, apiKey: token }) },
     ui: { setStatus: (...v) => statuses.push(v), notify: (...v) => notifications.push(v) } };
   return { events, commands, statuses, notifications, ctx };
@@ -38,6 +38,38 @@ test('window labels use duration, never assume secondary means week', () => {
   assert.equal(legacyAccountId('api-key'), undefined);
   assert.equal(legacyAccountId(token), 'test-account');
 });
+test('reset countdown uses hours, preferring server epoch over supplied delay', () => {
+  const now = new Date(2026, 11, 6, 10, 0).getTime();
+  const summary = w => quotaSummary({ rate_limit: { primary_window: { used_percent: 40, limit_window_seconds: 604800, ...w } } }, now);
+  assert.equal(summary({ reset_at: now / 1000 + 3600, reset_after_seconds: 3 }), '周剩余 60%（1h 后重置）');
+  assert.equal(summary({ reset_after_seconds: 3601 }), '周剩余 60%（2h 后重置）');
+  assert.equal(summary({ reset_after_seconds: 60 }), '周剩余 60%（<1h 后重置）');
+  assert.equal(summary({ reset_at: now / 1000 - 10 }), '周剩余 60%（0h 后重置）');
+  assert.equal(summary({ reset_at: -1, reset_after_seconds: 'bad' }), '周剩余 60%');
+});
+test('TUI auto-refreshes on start and model selection, avoids overlap, and stops on shutdown', async t => {
+  const h = harness('openai-codex');
+  let tick, calls = 0, release;
+  const handles = new Set();
+  t.mock.method(globalThis, 'setInterval', (fn, ms) => {
+    assert.equal(ms, 300_000); tick = fn;
+    const handle = { unref() {} }; handles.add(handle); return handle;
+  });
+  t.mock.method(globalThis, 'clearInterval', handle => handles.delete(handle));
+  t.mock.method(globalThis, 'fetch', async () => {
+    calls++;
+    if (calls === 1) await new Promise(resolve => { release = resolve; });
+    return { ok: true, json: async () => ({ rate_limit: { secondary_window: { used_percent: calls, limit_window_seconds: 604800 } } }) };
+  });
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+  h.events.session_start({}, h.ctx); await settle();
+  tick(); await settle(); assert.equal(calls, 1);
+  release(); await settle(); assert.equal(h.statuses.at(-1)[1], '周剩余 99%');
+  tick(); await settle(); assert.equal(h.statuses.at(-1)[1], '周剩余 98%');
+  h.events.model_select({}, h.ctx); await settle(); assert.equal(handles.size, 1);
+  assert.equal(h.statuses.at(-1)[1], '周剩余 97%'); assert.deepEqual(h.notifications, []);
+  h.events.session_shutdown({}, h.ctx); assert.equal(handles.size, 0); assert.equal(h.statuses.at(-1)[1], undefined);
+});
 test('manual legacy query uses official endpoint, no redirects, sanitized snapshot', async t => {
   let count = 0;
   t.mock.method(globalThis, 'fetch', async (url, options) => {
@@ -48,7 +80,8 @@ test('manual legacy query uses official endpoint, no redirects, sanitized snapsh
     return { ok: true, json: async () => ({ rate_limit: { primary_window: { used_percent: 10, limit_window_seconds: 18000 } } }) };
   });
   const h = harness('openai-codex'); await h.commands.quota.handler('', h.ctx);
-  assert.equal(count, 1); assert.match(h.statuses.at(-1)[1], /5h剩余 90%.*快照/);
+  assert.equal(count, 1); assert.deepEqual(h.statuses.at(-1), ['codex-quota', '5h剩余 90%']);
+  assert.match(h.notifications.at(-1)[0], /5h剩余 90%.*快照/);
   assert.ok(!JSON.stringify(h.notifications).includes(token));
 });
 test('custom gateway and non-OAuth are not queried', async t => {
@@ -67,6 +100,7 @@ test('401 is reported without leaking body or guessing percentage', async t => {
 test('model change aborts pending query and discards late response', async t => {
   const h = harness('openai-codex');
   t.mock.method(globalThis, 'fetch', async () => {
+    h.ctx.model.provider = 'other';
     h.events.model_select({}, h.ctx);
     return { ok: true, json: async () => ({ rate_limit: { primary_window: { used_percent: 10, limit_window_seconds: 18000 } } }) };
   });
