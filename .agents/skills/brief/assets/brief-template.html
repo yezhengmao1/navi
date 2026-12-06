@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>每日简报 · {{日期}}</title>
+<style>
+:root{
+  color-scheme:light;
+  --paper:#f8f6f1;
+  --sheet:#ffffff;
+  --tint:#f2efe7;
+  --ink:#1b2026;
+  --ink-2:#353d47;
+  --muted:#646e78;
+  --faint:#8a939c;
+  --accent:#1e6a63;
+  --accent-deep:#154f4a;
+  --accent-soft:#e8f2f0;
+  --warm:#9b5523;
+  --warm-soft:#f7efe6;
+  --rule:#e5dfd4;
+  --rule-strong:#cbc3b4;
+  --font-serif:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","PMingLiU",Georgia,"Times New Roman",serif;
+  --font-sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",system-ui,sans-serif;
+  --font-mono:ui-monospace,"SFMono-Regular",Menlo,Monaco,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:1.5rem}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--font-sans);
+  font-size:15.5px;
+  line-height:1.78;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  overflow-wrap:anywhere;
+}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.22em}
+a:hover{color:var(--accent-deep)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
+
+.page{
+  max-width:74rem;
+  margin:0 auto;
+  padding:2.25rem 2rem 4rem;
+}
+
+/* Editorial Masthead */
+.masthead{
+  border-top:3px solid var(--ink);
+  padding-top:3px;
+  margin-bottom:2rem;
+}
+.masthead-inner{
+  border-top:1px solid var(--rule-strong);
+  border-bottom:1px solid var(--rule-strong);
+  padding:1.6rem 0 1.35rem;
+}
+.masthead-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:.5rem 1.5rem;
+  font-size:.8rem;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin-bottom:.75rem;
+}
+.masthead-kicker{color:var(--accent);font-weight:600}
+.masthead-date{font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.masthead-title{
+  margin:0;
+  font-family:var(--font-serif);
+  font-size:clamp(2rem,4.6vw,3rem);
+  font-weight:700;
+  line-height:1.18;
+  letter-spacing:.04em;
+  color:var(--ink);
+}
+.masthead-meta{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.5rem .65rem;
+  margin-top:1.05rem;
+  padding-top:.9rem;
+  border-top:1px solid var(--rule);
+}
+.issue-summary{
+  font-size:.86rem;
+  color:var(--muted);
+  margin-right:.35rem;
+  font-variant-numeric:tabular-nums;
+}
+.issue-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:.4rem;
+  padding:.2rem .65rem;
+  border:1px solid var(--rule-strong);
+  border-radius:999px;
+  background:var(--sheet);
+  color:var(--ink-2);
+  text-decoration:none;
+  font-size:.84rem;
+  line-height:1.45;
+  transition:border-color .15s ease,background-color .15s ease,color .15s ease;
+}
+.issue-pill:hover{
+  border-color:var(--accent);
+  background:var(--accent-soft);
+  color:var(--accent-deep);
+}
+.issue-pill-count{
+  font-size:.76rem;
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+
+/* Main Editorial Grid */
+.layout{
+  display:grid;
+  grid-template-columns:15rem minmax(0,1fr);
+  gap:3rem;
+  align-items:start;
+}
+
+/* Sidebar Table of Contents */
+.toc{
+  position:sticky;
+  top:1.75rem;
+  padding:1.05rem 1.15rem 1.15rem;
+  background:var(--sheet);
+  border:1px solid var(--rule);
+  border-top:2px solid var(--accent);
+  border-radius:4px;
+}
+.toc-title{
+  font-size:.76rem;
+  font-weight:600;
+  letter-spacing:.14em;
+  color:var(--accent);
+  margin:0 0 .7rem;
+  padding-bottom:.5rem;
+  border-bottom:1px solid var(--rule);
+}
+.toc-list{
+  display:flex;
+  flex-direction:column;
+  gap:.18rem;
+}
+.nav-sec{
+  display:grid;
+  grid-template-columns:1.55rem minmax(0,1fr) auto;
+  align-items:baseline;
+  gap:.35rem;
+  padding:.38rem .4rem;
+  margin:0 -.4rem;
+  border-radius:3px;
+  text-decoration:none;
+  color:var(--ink);
+  font-size:.9rem;
+  font-weight:600;
+  line-height:1.42;
+}
+.nav-sec:hover{background:var(--tint);color:var(--accent-deep)}
+.nav-num{
+  font-family:var(--font-mono);
+  font-size:.76rem;
+  color:var(--accent);
+  font-variant-numeric:tabular-nums;
+}
+.nav-label{min-width:0}
+.nav-count{
+  font-size:.75rem;
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+  font-weight:500;
+}
+.nav-sub{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  gap:.5rem;
+  padding:.24rem .4rem .24rem 1.9rem;
+  margin:0 -.4rem;
+  border-radius:3px;
+  text-decoration:none;
+  color:var(--muted);
+  font-size:.82rem;
+  line-height:1.45;
+}
+.nav-sub:hover{background:var(--tint);color:var(--ink)}
+.nav-top{
+  display:inline-block;
+  margin-top:.85rem;
+  padding-top:.65rem;
+  width:100%;
+  border-top:1px solid var(--rule);
+  font-size:.8rem;
+  color:var(--muted);
+  text-decoration:none;
+}
+.nav-top:hover{color:var(--accent)}
+
+/* Reading Column */
+main{
+  min-width:0;
+  background:var(--sheet);
+  border:1px solid var(--rule);
+  border-radius:4px;
+  padding:2rem 2.4rem 2.6rem;
+}
+
+/* Preview Notice */
+.preview-banner{
+  margin:0 0 1.75rem;
+  padding:.85rem 1.1rem;
+  background:var(--warm-soft);
+  border-left:3px solid var(--warm);
+  border-radius:0 3px 3px 0;
+  color:#6c3b17;
+  font-size:.88rem;
+  line-height:1.65;
+}
+
+/* Sections */
+.brief-section{padding-top:.25rem}
+.brief-section + .brief-section{
+  margin-top:2.75rem;
+  padding-top:2.25rem;
+  border-top:2px solid var(--ink);
+}
+.section-head{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:1rem;
+  padding-bottom:.75rem;
+  margin-bottom:1.15rem;
+  border-bottom:1px solid var(--rule-strong);
+}
+.section-head h2{
+  margin:0;
+  font-family:var(--font-serif);
+  font-size:1.58rem;
+  font-weight:700;
+  line-height:1.3;
+  letter-spacing:.02em;
+  color:var(--ink);
+  display:flex;
+  align-items:baseline;
+  gap:.6rem;
+}
+.section-num{
+  font-family:var(--font-mono);
+  font-size:.88rem;
+  font-weight:600;
+  color:var(--accent);
+  letter-spacing:.04em;
+  font-variant-numeric:tabular-nums;
+}
+.section-count{
+  flex-shrink:0;
+  font-size:.8rem;
+  color:var(--muted);
+  background:var(--tint);
+  border:1px solid var(--rule);
+  border-radius:999px;
+  padding:.14rem .62rem;
+  font-variant-numeric:tabular-nums;
+}
+
+.section-lead{
+  margin:0 0 1.35rem;
+  padding:.9rem 1.15rem;
+  background:var(--tint);
+  border-left:3px solid var(--accent);
+  border-radius:0 3px 3px 0;
+  font-size:.9rem;
+  line-height:1.72;
+  color:var(--ink-2);
+}
+.section-lead p{margin:0}
+.section-lead p + p{margin-top:.55rem}
+.section-lead strong{color:var(--ink)}
+
+/* Subsections */
+.sub-head{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:.75rem;
+  margin:1.85rem 0 .6rem;
+  padding-bottom:.45rem;
+  border-bottom:1px solid var(--rule);
+}
+.sub-head h3{
+  margin:0;
+  font-family:var(--font-serif);
+  font-size:1.16rem;
+  font-weight:700;
+  line-height:1.4;
+  color:var(--accent-deep);
+}
+.sub-count{
+  flex-shrink:0;
+  font-size:.78rem;
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+.sub-lead{
+  margin:.2rem 0 .9rem;
+  font-size:.87rem;
+  color:var(--muted);
+  line-height:1.65;
+}
+.sub-lead p{margin:0}
+.sub-lead p + p{margin-top:.4rem}
+
+/* Structured Digest Entries */
+.entry-list{
+  display:flex;
+  flex-direction:column;
+}
+.entry{
+  display:grid;
+  grid-template-columns:2.4rem minmax(0,1fr);
+  gap:0 .85rem;
+  padding:1.1rem 0;
+  border-bottom:1px solid var(--rule);
+}
+.entry:first-child{padding-top:.4rem}
+.entry:last-child{border-bottom:none;padding-bottom:.25rem}
+.entry.entry-unranked{grid-template-columns:minmax(0,1fr)}
+
+.entry-rank{
+  font-family:var(--font-serif);
+  font-size:1.05rem;
+  font-weight:600;
+  line-height:1.45;
+  color:var(--faint);
+  font-variant-numeric:tabular-nums;
+  padding-top:.06rem;
+  user-select:none;
+}
+.entry.is-top .entry-rank{color:var(--accent)}
+
+.entry-body{min-width:0}
+
+.entry-head{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:.5rem .9rem;
+}
+.entry-title{
+  margin:0;
+  font-size:1.05rem;
+  font-weight:650;
+  line-height:1.44;
+  color:var(--ink);
+  min-width:0;
+}
+.entry-title a{
+  color:inherit;
+  text-decoration:none;
+}
+.entry-title a:hover{
+  color:var(--accent-deep);
+  text-decoration:underline;
+  text-underline-offset:.2em;
+}
+.entry-repo .entry-title{
+  font-family:var(--font-mono);
+  font-size:.98rem;
+  letter-spacing:-.01em;
+}
+.repo-owner{color:var(--muted);font-weight:500}
+.repo-sep{color:var(--faint);margin:0 .12rem;font-weight:400}
+.repo-name{color:var(--ink);font-weight:700}
+.entry-repo .entry-title a:hover .repo-name{color:var(--accent-deep)}
+
+.entry-metrics{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  gap:.3rem;
+  flex-shrink:0;
+  padding-top:.1rem;
+}
+.metric{
+  display:inline-flex;
+  align-items:center;
+  gap:.18rem;
+  padding:.08rem .46rem;
+  border-radius:999px;
+  border:1px solid var(--rule);
+  background:var(--paper);
+  color:var(--ink-2);
+  font-size:.76rem;
+  line-height:1.45;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.metric-hot{
+  background:var(--warm-soft);
+  border-color:#ead5be;
+  color:var(--warm);
+}
+.metric-star{
+  background:var(--accent-soft);
+  border-color:#cde0dd;
+  color:var(--accent-deep);
+}
+
+.entry-zh{
+  margin:.28rem 0 0;
+  font-size:.95rem;
+  line-height:1.58;
+  color:var(--ink-2);
+}
+
+.entry-authors{
+  margin:.34rem 0 0;
+  font-size:.84rem;
+  line-height:1.56;
+  color:var(--muted);
+}
+.field-tag{
+  display:inline-block;
+  margin-right:.38rem;
+  padding:0 .34rem;
+  border-radius:2px;
+  background:var(--tint);
+  color:var(--muted);
+  font-size:.74rem;
+  line-height:1.5;
+  vertical-align:1px;
+}
+
+.entry-summary{
+  margin:.48rem 0 0;
+  font-size:.94rem;
+  line-height:1.76;
+  color:var(--ink-2);
+}
+
+.entry-extra{
+  margin:.35rem 0 0;
+  font-size:.86rem;
+  line-height:1.6;
+  color:var(--muted);
+}
+
+.entry-foot{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.4rem .85rem;
+  margin-top:.58rem;
+  font-size:.81rem;
+  line-height:1.45;
+  color:var(--muted);
+}
+.action-link{
+  display:inline-flex;
+  align-items:center;
+  gap:.28rem;
+  text-decoration:none;
+  color:var(--accent);
+  font-weight:500;
+}
+.action-link:hover{
+  color:var(--accent-deep);
+  text-decoration:underline;
+}
+.action-origin{
+  padding:.08rem .52rem;
+  border-radius:3px;
+  background:var(--accent-soft);
+  color:var(--accent-deep);
+}
+.action-origin:hover{
+  background:#dcebe8;
+  text-decoration:none;
+}
+.action-discuss{
+  padding:.08rem .52rem;
+  border-radius:3px;
+  background:var(--tint);
+  color:var(--ink-2);
+}
+.action-discuss:hover{
+  background:#e8e2d7;
+  color:var(--ink);
+  text-decoration:none;
+}
+.link-host{
+  font-family:var(--font-mono);
+  font-size:.76rem;
+  opacity:.88;
+}
+.meta-author{
+  color:var(--muted);
+  font-size:.8rem;
+}
+.foot-sep{color:var(--rule-strong)}
+
+/* Generic Markdown & Fallback Typography */
+.prose{color:var(--ink-2)}
+.prose > :first-child{margin-top:0}
+.prose > :last-child{margin-bottom:0}
+h2{margin:2rem 0 .85rem;font-family:var(--font-serif);color:var(--ink)}
+h3{margin:1.5rem 0 .6rem;font-family:var(--font-serif);color:var(--accent-deep)}
+h4{margin:1.25rem 0 .45rem;font-size:1rem;color:var(--ink)}
+p{margin:.7rem 0}
+ul,ol{margin:.75rem 0;padding-left:1.5rem}
+li{margin:.3rem 0}
+blockquote{
+  margin:1rem 0;
+  padding:.7rem 1.1rem;
+  background:var(--tint);
+  border-left:3px solid var(--accent);
+  color:var(--ink-2);
+  border-radius:0 3px 3px 0;
+}
+blockquote p{margin:.25rem 0}
+code{
+  font-family:var(--font-mono);
+  font-size:.84em;
+  padding:.08em .34em;
+  border-radius:3px;
+  background:var(--tint);
+  color:var(--ink);
+}
+pre{
+  margin:1rem 0;
+  padding:.95rem 1.15rem;
+  overflow:auto;
+  background:var(--tint);
+  border:1px solid var(--rule);
+  border-radius:4px;
+  font-size:.84rem;
+  line-height:1.65;
+}
+pre code{padding:0;background:none;font-size:inherit}
+hr,.soft-rule{
+  border:none;
+  border-top:1px solid var(--rule);
+  margin:1.4rem 0;
+}
+table{
+  display:block;
+  max-width:100%;
+  overflow-x:auto;
+  border-collapse:collapse;
+  margin:1rem 0;
+  font-size:.9rem;
+}
+th,td{
+  border-bottom:1px solid var(--rule);
+  padding:.55rem .7rem;
+  text-align:left;
+  vertical-align:top;
+}
+th{
+  font-weight:600;
+  color:var(--ink);
+  border-top:2px solid var(--rule-strong);
+  border-bottom:1px solid var(--rule-strong);
+  background:var(--paper);
+}
+
+/* Footer */
+.colophon{
+  margin-top:2.25rem;
+  padding-top:1rem;
+  border-top:1px solid var(--rule-strong);
+  display:flex;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:.5rem 1.5rem;
+  font-size:.82rem;
+  color:var(--muted);
+}
+
+/* Mobile Responsive */
+@media(max-width:56rem){
+  .page{padding:1.25rem 1rem 2.75rem}
+  .masthead{margin-bottom:1.25rem}
+  .masthead-inner{padding:1.15rem 0 1rem}
+  .layout{display:block}
+  .toc{
+    position:static;
+    margin-bottom:1.25rem;
+    padding:.9rem 1rem;
+  }
+  .nav-top{display:none}
+  main{padding:1.35rem 1.15rem 1.85rem}
+  .section-head{flex-wrap:wrap;gap:.4rem}
+  .section-head h2{font-size:1.35rem}
+  .entry{
+    grid-template-columns:1.85rem minmax(0,1fr);
+    gap:0 .6rem;
+    padding:.95rem 0;
+  }
+  .entry-head{flex-direction:column;gap:.35rem}
+  .entry-metrics{justify-content:flex-start;padding-top:0}
+}
+@media(max-width:30rem){
+  .entry{grid-template-columns:minmax(0,1fr);gap:.2rem}
+  .entry-rank{font-size:.82rem;color:var(--accent)}
+}
+
+/* Print Layout (A4) */
+@media print{
+  :root{
+    --paper:#ffffff;
+    --sheet:#ffffff;
+    --tint:#f5f5f5;
+    --ink:#111111;
+    --ink-2:#222222;
+    --muted:#555555;
+    --faint:#777777;
+    --accent:#1a5550;
+    --accent-deep:#111111;
+    --accent-soft:#f3f3f3;
+    --warm:#555555;
+    --warm-soft:#f3f3f3;
+    --rule:#d8d8d8;
+    --rule-strong:#999999;
+  }
+  body{background:#fff;font-size:9.8pt;line-height:1.58}
+  .page{max-width:none;padding:0}
+  .masthead{margin-bottom:1rem}
+  .masthead-inner{padding:.65rem 0 .6rem}
+  .masthead-title{font-size:20pt}
+  .layout{display:block}
+  .toc{display:none}
+  main{border:none;padding:0}
+  .brief-section + .brief-section{margin-top:1.4rem;padding-top:1rem}
+  .section-head{margin-bottom:.65rem;padding-bottom:.4rem}
+  .section-head h2{font-size:14pt}
+  .sub-head h3{font-size:11pt}
+  .entry{padding:.55rem 0;break-inside:avoid;page-break-inside:avoid}
+  .section-lead,.sub-lead,blockquote,pre,tr{break-inside:avoid;page-break-inside:avoid}
+  .section-head,.sub-head,h2,h3,h4{break-after:avoid;page-break-after:avoid}
+  .entry-title{font-size:10.5pt}
+  .entry-summary,.entry-zh{font-size:9.5pt}
+  pre{white-space:pre-wrap}
+  table{display:table;width:100%}
+  a{color:inherit;text-decoration:none}
+  .action-origin,.action-discuss,.metric,.issue-pill{border:1px solid #cccccc;background:#ffffff;color:#222222}
+  .colophon{margin-top:1rem;padding-top:.5rem}
+  @page{size:A4;margin:14mm 15mm}
+}
+</style>
+</head>
+<body id="top">
+<div class="page">
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="masthead-top">
+        <span class="masthead-kicker">每日简报 · DAILY DIGEST</span>
+        <span class="masthead-date"><!-- brief:date -->{{日期}}<!-- /brief:date --></span>
+      </div>
+      <h1 class="masthead-title">今日资讯</h1>
+      <div class="masthead-meta">
+        <!-- brief:meta -->
+        <span class="issue-summary">模板预览 · 3 类栏目示例</span>
+        <a class="issue-pill" href="#section-1">arXiv 论文 <span class="issue-pill-count">1</span></a>
+        <a class="issue-pill" href="#section-2">Hacker News 热榜 <span class="issue-pill-count">1</span></a>
+        <a class="issue-pill" href="#section-3">GitHub 每日热榜 <span class="issue-pill-count">1</span></a>
+        <!-- /brief:meta -->
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="toc">
+      <nav aria-label="本期目录">
+        <div class="toc-title">本期目录</div>
+        <div class="toc-list">
+        <!-- brief:nav -->
+        <a class="nav-sec" href="#section-1"><span class="nav-num">01</span><span class="nav-label">arXiv 论文</span><span class="nav-count">1</span></a>
+        <a class="nav-sec" href="#section-2"><span class="nav-num">02</span><span class="nav-label">Hacker News 热榜</span><span class="nav-count">1</span></a>
+        <a class="nav-sec" href="#section-3"><span class="nav-num">03</span><span class="nav-label">GitHub 每日热榜</span><span class="nav-count">1</span></a>
+        <!-- /brief:nav -->
+        </div>
+        <a class="nav-top" href="#top">↑ 返回页首</a>
+      </nav>
+    </aside>
+
+    <main>
+      <!-- brief:body -->
+      <div class="preview-banner"><strong>模板预览</strong> · 以下展示论文、社区热榜与开源项目三类栏目的刊物排版效果，均为占位样例，并非当日真实资讯。</div>
+
+      <section class="brief-section" id="section-1">
+        <div class="section-head">
+          <h2><span class="section-num">01</span>arXiv 论文</h2>
+          <span class="section-count">1 条样例</span>
+        </div>
+        <div class="section-lead">
+          <p><strong>数据说明：</strong>此处展示来源状态、抓取范围与公告说明（例如工作日新公告篇数或周末回退说明）。</p>
+        </div>
+        <div class="entry-list">
+          <article class="entry is-top">
+            <div class="entry-rank">01</div>
+            <div class="entry-body">
+              <div class="entry-head">
+                <h4 class="entry-title"><a href="#section-1">{{论文英文原标题}}</a></h4>
+              </div>
+              <p class="entry-authors"><span class="field-tag">作者</span>{{第一作者, 第二作者, 第三作者}}</p>
+              <p class="entry-summary">{{二至三句中文摘要，突出研究问题、核心方法与关键实验结果，方便快速扫读。}}</p>
+              <div class="entry-foot">
+                <a class="action-link action-origin" href="#section-1">arXiv · <span class="link-host">2612.00000v1</span></a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="brief-section" id="section-2">
+        <div class="section-head">
+          <h2><span class="section-num">02</span>Hacker News 热榜</h2>
+          <span class="section-count">1 条样例</span>
+        </div>
+        <div class="entry-list">
+          <article class="entry is-top">
+            <div class="entry-rank">01</div>
+            <div class="entry-body">
+              <div class="entry-head">
+                <h4 class="entry-title"><a href="#section-2">{{Original English Headline}}</a></h4>
+                <div class="entry-metrics">
+                  <span class="metric">💬 48</span>
+                  <span class="metric metric-hot">🔥 210</span>
+                </div>
+              </div>
+              <p class="entry-zh">{{对应中文译名，与英文原标题清晰分层，便于双语对照扫读}}</p>
+              <div class="entry-foot">
+                <a class="action-link action-origin" href="#section-2">原文 · <span class="link-host">example.org</span></a>
+                <a class="action-link action-discuss" href="#section-2">HN 讨论</a>
+                <span class="meta-author">作者 · {{username}}</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="brief-section" id="section-3">
+        <div class="section-head">
+          <h2><span class="section-num">03</span>GitHub 每日热榜</h2>
+          <span class="section-count">1 条样例</span>
+        </div>
+        <div class="entry-list">
+          <article class="entry entry-repo is-top">
+            <div class="entry-rank">01</div>
+            <div class="entry-body">
+              <div class="entry-head">
+                <h4 class="entry-title"><a href="#section-3"><span class="repo-owner">owner</span><span class="repo-sep">/</span><span class="repo-name">repository</span></a></h4>
+                <div class="entry-metrics">
+                  <span class="metric metric-star">⭐ 12,400</span>
+                  <span class="metric">🔀 1,280</span>
+                </div>
+              </div>
+              <p class="entry-summary">{{项目中文简介，保留关键技术术语与核心用途。}}</p>
+              <div class="entry-foot">
+                <a class="action-link action-origin" href="#section-3">GitHub · <span class="link-host">owner/repository</span></a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+      <!-- /brief:body -->
+    </main>
+  </div>
+
+  <footer class="colophon">
+    <span>每日简报 · {{日期}}</span>
+    <span>离线单文件刊物版式 · 无外部资源依赖</span>
+  </footer>
+</div>
+</body>
+</html>
