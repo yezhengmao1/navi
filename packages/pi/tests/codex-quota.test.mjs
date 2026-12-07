@@ -41,10 +41,10 @@ test('window labels use duration, never assume secondary means week', () => {
 test('reset countdown uses hours, preferring server epoch over supplied delay', () => {
   const now = new Date(2026, 11, 6, 10, 0).getTime();
   const summary = w => quotaSummary({ rate_limit: { primary_window: { used_percent: 40, limit_window_seconds: 604800, ...w } } }, now);
-  assert.equal(summary({ reset_at: now / 1000 + 3600, reset_after_seconds: 3 }), '周剩余 60%（1h 后重置）');
-  assert.equal(summary({ reset_after_seconds: 3601 }), '周剩余 60%（2h 后重置）');
-  assert.equal(summary({ reset_after_seconds: 60 }), '周剩余 60%（<1h 后重置）');
-  assert.equal(summary({ reset_at: now / 1000 - 10 }), '周剩余 60%（0h 后重置）');
+  assert.equal(summary({ reset_at: now / 1000 + 3600, reset_after_seconds: 3 }), '周剩余 60%（1 小时后重置）');
+  assert.equal(summary({ reset_after_seconds: 3601 }), '周剩余 60%（2 小时后重置）');
+  assert.equal(summary({ reset_after_seconds: 60 }), '周剩余 60%（<1 小时后重置）');
+  assert.equal(summary({ reset_at: now / 1000 - 10 }), '周剩余 60%（0 小时后重置）');
   assert.equal(summary({ reset_at: -1, reset_after_seconds: 'bad' }), '周剩余 60%');
 });
 test('TUI auto-refreshes on start and model selection, avoids overlap, and stops on shutdown', async t => {

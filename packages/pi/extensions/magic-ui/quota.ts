@@ -30,7 +30,7 @@ export function quotaSummary(payload: unknown, now = Date.now()): string | undef
         ? now + w.reset_after_seconds * 1000 : NaN;
     const hours = Math.max(0, (resetMs - now) / 3_600_000);
     const reset = Number.isFinite(hours)
-      ? `（${hours > 0 && hours < 1 ? "<1" : Math.ceil(hours)}h 后重置）` : "";
+      ? `（${hours > 0 && hours < 1 ? "<1" : Math.ceil(hours)} 小时后重置）` : "";
     parts.push(`${label}剩余 ${Number((100 - w.used_percent).toFixed(1))}%${reset}`);
   }
   return parts.length ? parts.join(" · ") : undefined;
