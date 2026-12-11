@@ -22,12 +22,12 @@ test('completed timing titles reuse layout; duration, width, title and theme inv
   assert.equal(render('Changed title', '2.0s', 40, dim, bg), timingRow('Changed title', '2.0s', 40, dim, bg));
 });
 
-test('decorative animation timers are absent; editor uses static bright background', () => {
+test('decorative animation timers are absent; editor uses the untinted input surface', () => {
   const source = name => readFileSync(new URL(`../extensions/magic-ui/${name}.ts`, import.meta.url), 'utf8');
   assert.doesNotMatch(source('index'), /setInterval/);
   assert.doesNotMatch(source('header'), /setInterval/);
   const editor = source('editor-footer');
   assert.doesNotMatch(editor, /glowTimer|syncGlow|inputFlowPalette|renderInputBackground/);
-  assert.match(editor, /staticMessageBackground\(theme\)/);
+  assert.match(editor, /theme\.getBgAnsi\("userMessageBg"\)/);
   assert.match(editor, /paintStaticMessage\(/);
 });

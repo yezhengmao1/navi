@@ -8,10 +8,11 @@
 
 import { createBashToolDefinition } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { Text } from "@earendil-works/pi-tui";
+import { Text, visibleWidth } from "@earendil-works/pi-tui";
 
 const THINKING_TAIL_LINES = 6;
 const MAX_COMMAND_WIDTH = 80;
+const GRAPHEME_SEGMENTER = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
 interface CompactText {
 	head: string;
@@ -20,45 +21,133 @@ interface CompactText {
 	omitted: number;
 }
 
+const formatFullMarker = (omitted: number) => ` … ${omitted} ${omitted === 1 ? "char" : "chars"} folded … `;
+const formatShortMarker = (omitted: number) => ` … ${omitted} … `;
+
+function isPrintableAscii(value: string): boolean {
+	for (let i = 0; i < value.length; i++) {
+		const code = value.charCodeAt(i);
+		if (code < 0x20 || code > 0x7e) return false;
+	}
+	return true;
+}
+
+interface GraphemeMetrics {
+	count: number;
+	widthAt(index: number): number;
+	head(count: number): string;
+	tail(count: number): string;
+}
+
+function measureGraphemes(value: string): GraphemeMetrics {
+	if (isPrintableAscii(value)) {
+		return {
+			count: value.length,
+			widthAt: () => 1,
+			head: (count) => value.slice(0, count),
+			tail: (count) => (count > 0 ? value.slice(value.length - count) : ""),
+		};
+	}
+
+	const starts: number[] = [];
+	const widths: number[] = [];
+	for (const { segment, index } of GRAPHEME_SEGMENTER.segment(value)) {
+		starts.push(index);
+		widths.push(visibleWidth(segment));
+	}
+	const total = starts.length;
+	return {
+		count: total,
+		widthAt: (index) => widths[index],
+		head: (count) => (count === 0 ? "" : count >= total ? value : value.slice(0, starts[count])),
+		tail: (count) => (count === 0 ? "" : count >= total ? value : value.slice(starts[total - count])),
+	};
+}
+
+function splitByWidth(metrics: GraphemeMetrics, contentWidth: number): { headCount: number; tailCount: number } {
+	const count = metrics.count;
+	if (contentWidth <= 0 || count === 0) return { headCount: 0, tailCount: 0 };
+
+	const firstWidth = metrics.widthAt(0);
+	const lastWidth = metrics.widthAt(count - 1);
+	const preferredHead = Math.ceil(contentWidth * 0.65);
+	const headBudget = count >= 2 && firstWidth + lastWidth <= contentWidth
+		? Math.min(Math.max(firstWidth, preferredHead), contentWidth - lastWidth)
+		: Math.min(contentWidth, preferredHead);
+
+	let headCount = 0;
+	let headWidth = 0;
+	while (headCount < count && headWidth < headBudget) {
+		const nextWidth = metrics.widthAt(headCount);
+		if (headWidth + nextWidth > headBudget) break;
+		headWidth += nextWidth;
+		headCount++;
+	}
+
+	const tailBudget = contentWidth - headWidth;
+	let tailCount = 0;
+	let tailWidth = 0;
+	while (tailCount < count - headCount && tailWidth < tailBudget) {
+		const nextWidth = metrics.widthAt(count - 1 - tailCount);
+		if (tailWidth + nextWidth > tailBudget) break;
+		tailWidth += nextWidth;
+		tailCount++;
+	}
+
+	return { headCount, tailCount };
+}
+
+function compactWithMarker(
+	metrics: GraphemeMetrics,
+	maxWidth: number,
+	formatMarker: (omitted: number) => string,
+	requireBothEnds: boolean,
+): CompactText | undefined {
+	let markerWidth = visibleWidth(formatMarker(1));
+	for (let i = 0; i < 8; i++) {
+		if (markerWidth > maxWidth) return undefined;
+		const contentWidth = maxWidth - markerWidth;
+		const { headCount, tailCount } = splitByWidth(metrics, contentWidth);
+		if (requireBothEnds && (headCount === 0 || tailCount === 0)) return undefined;
+		const omitted = metrics.count - headCount - tailCount;
+		const marker = formatMarker(omitted);
+		const nextWidth = visibleWidth(marker);
+		if (nextWidth <= markerWidth) {
+			return {
+				head: metrics.head(headCount),
+				marker,
+				tail: metrics.tail(tailCount),
+				omitted,
+			};
+		}
+		markerWidth = nextWidth;
+	}
+	return undefined;
+}
+
 /** Collapse whitespace so a multi-line shell command stays a one-line title. */
 export function normalizeCommand(command: string): string {
 	return command.replace(/\s+/g, " ").trim();
 }
 
-/** Preserve both ends and describe exactly what was folded. */
+/** Preserve both ends within terminal column width along grapheme boundaries. */
 export function compactText(value: string, maxWidth: number): CompactText {
-	if (value.length <= maxWidth) {
+	const limit = Number.isFinite(maxWidth) ? Math.floor(maxWidth) : maxWidth;
+	if (value.length === 0 || visibleWidth(value) <= limit) {
 		return { head: value, marker: "", tail: "", omitted: 0 };
 	}
 
-	// The count can change the marker width, so settle the small feedback loop.
-	let marker = " … folded … ";
-	let omitted = value.length;
-	for (let i = 0; i < 4; i++) {
-		const contentWidth = Math.max(2, maxWidth - marker.length);
-		omitted = value.length - contentWidth;
-		marker = ` … ${omitted} chars folded … `;
+	const metrics = measureGraphemes(value);
+	if (!(limit > 0)) {
+		return { head: "", marker: "", tail: "", omitted: metrics.count };
 	}
 
-	const contentWidth = Math.max(2, maxWidth - marker.length);
-	const headWidth = Math.max(1, Math.ceil(contentWidth * 0.65));
-	const tailWidth = Math.max(1, contentWidth - headWidth);
-	omitted = value.length - headWidth - tailWidth;
-	marker = ` … ${omitted} chars folded … `;
-
-	// Rebalance once if the final count crossed a digit boundary.
-	const finalContentWidth = Math.max(2, maxWidth - marker.length);
-	const finalHeadWidth = Math.max(1, Math.ceil(finalContentWidth * 0.65));
-	const finalTailWidth = Math.max(1, finalContentWidth - finalHeadWidth);
-	omitted = value.length - finalHeadWidth - finalTailWidth;
-	marker = ` … ${omitted} chars folded … `;
-
-	return {
-		head: value.slice(0, finalHeadWidth),
-		marker,
-		tail: value.slice(-finalTailWidth),
-		omitted,
-	};
+	return (
+		compactWithMarker(metrics, limit, formatFullMarker, true)
+		?? compactWithMarker(metrics, limit, formatShortMarker, true)
+		?? compactWithMarker(metrics, limit, () => "…", false)
+		?? { head: "", marker: "", tail: "", omitted: metrics.count }
+	);
 }
 
 export function compactThinking(markdown: string, keepLines = THINKING_TAIL_LINES): string {

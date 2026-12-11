@@ -38,13 +38,14 @@ import { renderSessionPicker, sessionPickerCursor } from "./session-picker.js";
 import { mentionCompletionState } from "./mention-picker.js";
 export { renderSelectionCard, type MagicSelectionCard } from "./selection-card.js";
 
-import { staticMessageBackground, paintStaticMessage } from "./message-flow.js";
+import { paintStaticMessage } from "./message-flow.js";
 import { contextUsageCache } from "./context-usage.js";
 import { UsageLedger, type UsageRecord } from "./usage-ledger.js";
 
 const PLACEHOLDER = "输入消息…";
 const PROMPT_WIDTH = 2;
 const EDITOR_PADDING = 1;
+const BOX_GUTTER = 1;
 const FOOTER_SEPARATOR = " · ";
 const UPSTREAM_ENTRY = "pi.upstream-response";
 const ID_HEADERS = new Set([
@@ -397,8 +398,13 @@ export default function (pi: ExtensionAPI) {
 		resetPhase(ctx);
 		if (ctx.mode !== "tui") return;
 		class MagicEditor extends CustomEditor {
-			private renderedContentHeight = 0;
-			private mentionCompletionCard = false;
+			private borderSentinels?: { top: string; bottom: string };
+			private borderSentinelSeq = 0;
+			private renderedLayout?: {
+				contentHeight: number;
+				nativeAutocompleteHeight: number;
+				mentionCompletionCard: boolean;
+			};
 
 			setAutocompleteProvider(provider: AutocompleteProvider) {
 				const event = { ctx, provider };
@@ -433,33 +439,72 @@ export default function (pi: ExtensionAPI) {
 				super(pickerTui, theme, pickerKeys, { paddingX: EDITOR_PADDING });
 			}
 
+			protected renderTopBorder(width: number, hiddenLineCount: number): string {
+				return this.borderSentinels?.top ?? super.renderTopBorder(width, hiddenLineCount);
+			}
+
+			protected renderBottomBorder(width: number, hiddenLineCount: number): string {
+				return this.borderSentinels?.bottom ?? super.renderBottomBorder(width, hiddenLineCount);
+			}
+
+			private locateNativeBorders(
+				lines: readonly string[],
+				sentinels: { top: string; bottom: string },
+			): { topIndex: number; bottomIndex: number } | undefined {
+				const topIndex = lines.indexOf(sentinels.top);
+				if (topIndex >= 0) {
+					const bottomIndex = lines.indexOf(sentinels.bottom, topIndex + 1);
+					if (bottomIndex > topIndex + 1) return { topIndex, bottomIndex };
+				}
+				// Compatibility fallback for runtimes whose Editor.render() does not invoke
+				// renderTopBorder()/renderBottomBorder(). Never infer borders from user text.
+				const visibleCount = (this as unknown as { renderedVisibleLineCount?: unknown }).renderedVisibleLineCount;
+				if (
+					typeof visibleCount === "number"
+					&& Number.isInteger(visibleCount)
+					&& visibleCount >= 1
+					&& lines.length >= visibleCount + 2
+				) {
+					return { topIndex: 0, bottomIndex: visibleCount + 1 };
+				}
+				if (!this.isShowingAutocomplete() && lines.length >= 3) {
+					return { topIndex: 0, bottomIndex: lines.length - 1 };
+				}
+				return undefined;
+			}
+
 			render(width: number): string[] {
-				this.renderedContentHeight = 0;
-				this.mentionCompletionCard = false;
+				this.renderedLayout = undefined;
 				if (width < 6) return super.render(width);
 
 				// Keep one blank gutter on each side, without vertical borders.
 				// Preserve wrapping and mouse coordinates within those gutters.
-				const innerWidth = width - 2;
+				const innerWidth = width - BOX_GUTTER * 2;
+				const token = `${++this.borderSentinelSeq}:${Math.random().toString(36).slice(2)}`;
+				const sentinels = {
+					top: `\x1b_magic-ui:top:${token}\x07`,
+					bottom: `\x1b_magic-ui:bottom:${token}\x07`,
+				};
 				// Keep CURSOR_MARKER in the native output. It has zero display width,
 				// but the TUI needs it to position the terminal cursor for IME input.
 				// Removing it makes composed text briefly appear and then disappear in
 				// terminals that report pre-edit updates relative to that cursor.
-				const lines = super.render(innerWidth);
-				if (lines.length < 3) return lines;
-
-				const bottomIndex = lines.findIndex((line, index) => {
-					if (index === 0) return false;
-					const plain = stripTerminalSequences(line);
-					return plain.includes("─") && /^[─ ↑↓0-9a-z]+$/i.test(plain);
-				});
-				if (bottomIndex < 2) return lines;
+				let lines: string[];
+				this.borderSentinels = sentinels;
+				try {
+					lines = super.render(innerWidth);
+				} finally {
+					this.borderSentinels = undefined;
+				}
+				const borders = this.locateNativeBorders(lines, sentinels);
+				if (!borders) return super.render(width);
 
 				const theme = ctx.ui.theme;
 				const prompt = theme.fg("accent", ">") + " ";
 				const continuation = " ".repeat(PROMPT_WIDTH);
-				const nativePadding = " ".repeat(EDITOR_PADDING);
-				const contentLines = lines.slice(1, bottomIndex);
+				const nativePaddingX = Math.min(this.getPaddingX(), Math.max(0, Math.floor((innerWidth - 1) / 2)));
+				const nativePadding = " ".repeat(nativePaddingX);
+				const contentLines = lines.slice(borders.topIndex + 1, borders.bottomIndex);
 
 				for (let index = 0; index < contentLines.length; index++) {
 					if (index === 0 && this.getText().length === 0) {
@@ -471,52 +516,75 @@ export default function (pi: ExtensionAPI) {
 							innerWidth,
 							"",
 							true,
-						);
+						) + " ";
 						continue;
 					}
 
 					const nativeLine = contentLines[index]!;
 					// The native editor always emits its configured left padding. Replace
-					// that single cell with the two-cell prompt/continuation prefix.
-					const body = nativeLine.startsWith(nativePadding)
-						? nativeLine.slice(EDITOR_PADDING)
+					// that padding with the two-cell prompt/continuation prefix, keeping
+					// native's trailing right-padding cell so an overflowing end-of-line
+					// cursor stays inside the box width instead of being truncated.
+					const body = nativePaddingX > 0 && nativeLine.startsWith(nativePadding)
+						? nativeLine.slice(nativePaddingX)
 						: nativeLine;
 					const prefix = index === 0 ? prompt : continuation;
-					contentLines[index] = truncateToWidth(prefix + body, innerWidth, "", true);
+					contentLines[index] = truncateToWidth(prefix + body, width - BOX_GUTTER, "", true);
 				}
 
 				// A borderless color block with one background-only row above and below.
-				const background = staticMessageBackground(theme);
-				const pad = (line: string) => paintStaticMessage(
-					" " + truncateToWidth(line, innerWidth, "", true) + " ", background);
-				const completionLines = lines.slice(bottomIndex + 1);
+				const background = theme.getBgAnsi("userMessageBg");
+				const gutter = " ".repeat(BOX_GUTTER);
+				const paintRow = (line: string) => paintStaticMessage(
+					gutter + truncateToWidth(line, width - BOX_GUTTER, "", true), background);
+				const blankRow = paintStaticMessage(" ".repeat(width), background);
+				const completionLines = lines.slice(borders.bottomIndex + 1);
 				const completion = mentionCompletionState(this);
-				this.mentionCompletionCard = !!completion;
+				const mentionCompletionCard = !!completion;
 				const autocomplete = completion
 					? renderSessionPicker(width, this.pickerTui.terminal.rows, theme,
 						completion.labels, completion.cursor, completion.options)
-					: completionLines.map((line) => " " + truncateToWidth(line, innerWidth, "", true) + " ");
+					: completionLines.map((line) => gutter + truncateToWidth(line, innerWidth, "", true) + gutter);
 
-				this.renderedContentHeight = contentLines.length;
-				return ["", pad(""), ...contentLines.map(line => pad(line)),
-					pad(""), "", ...autocomplete];
+				this.renderedLayout = {
+					contentHeight: contentLines.length,
+					nativeAutocompleteHeight: mentionCompletionCard ? 0 : completionLines.length,
+					mentionCompletionCard,
+				};
+				return ["", blankRow, ...contentLines.map(paintRow), blankRow, "", ...autocomplete];
 			}
 
 			handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
-				if (!this.renderedContentHeight) return super.handleMouse(event);
-				const bottomGap = this.renderedContentHeight + 3;
-				if (event.y === 0 || event.y === bottomGap) return undefined;
-				if (this.mentionCompletionCard && event.y > bottomGap) {
-					// Same keyboard-only contract as /mention; native list row coordinates
-					// no longer describe the shared card's viewport.
-					return undefined;
+				const layout = this.renderedLayout;
+				if (!layout) return super.handleMouse(event);
+				const bottomGap = layout.contentHeight + 3;
+				if (event.y <= 0 || event.y === bottomGap) return undefined;
+
+				const nativeWidth = Math.max(1, event.width - BOX_GUTTER * 2);
+				if (event.y > bottomGap) {
+					if (layout.mentionCompletionCard || !this.isShowingAutocomplete()) {
+						// Same keyboard-only contract as /mention; native list row coordinates
+						// no longer describe the shared card's viewport.
+						return undefined;
+					}
+					if (event.y >= bottomGap + 1 + layout.nativeAutocompleteHeight) return undefined;
+					return super.handleMouse({
+						...event,
+						// Native autocomplete sits below two exterior blank gaps and one outer gutter.
+						y: event.y - 2,
+						x: event.x - BOX_GUTTER,
+						width: nativeWidth,
+					});
 				}
+
+				const nativePaddingX = Math.min(this.getPaddingX(), Math.max(0, Math.floor((nativeWidth - 1) / 2)));
+				const bodyOffset = BOX_GUTTER + PROMPT_WIDTH;
 				return super.handleMouse({
 					...event,
-					// Remove exterior spacing from native editor/completion coordinates.
-					y: event.y - (event.y > bottomGap ? 2 : 1),
-					x: Math.max(0, event.x - 1),
-					width: Math.max(1, event.width - 2),
+					// Body rows sit below one exterior blank gap and start after outer gutter + prompt.
+					y: event.y - 1,
+					x: event.x - bodyOffset + nativePaddingX,
+					width: nativeWidth,
 				});
 			}
 		}

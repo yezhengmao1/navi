@@ -47,7 +47,7 @@ async function editorHarness(sessions = [{ id: 'abc', name: '候选会话', cwd:
   let editor;
   const ctx = { mode: 'tui', hasUI: true, ui: {
     theme: { fg: (_, text) => text, bg: (_, text) => text, bold: text => text, style: text => text,
-      colors: { userMessageBg: tui.rgbColor(0, 0, 0), accent: tui.rgbColor(255, 255, 255), warning: tui.rgbColor(255, 255, 0) } },
+      getBgAnsi: () => '' },
     setEditorComponent(factory) { editor = factory({ requestRender() {}, terminal: { rows: 40 } }, theme, { matches: () => false }); },
     setFooter() {}, setWorkingMessage() {},
   } };

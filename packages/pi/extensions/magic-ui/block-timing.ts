@@ -74,12 +74,16 @@ export class BlockClock {
 	finish(key: string, now: number) {
 		for (const [index, span] of this.activeBlocks.get(key) ?? []) this.closeBlock(key, index, span, now);
 	}
-	elapsed(key: string, indices: number[], now: number): number | undefined {
+	elapsed(key: string, indices: number[], now: number | (() => number)): number | undefined {
 		const blocks = this.messages.get(key);
+		if (!blocks) return undefined;
 		let total: number | undefined;
 		for (const index of indices) {
-			const span = blocks?.get(index);
-			if (span) total = (total ?? 0) + Math.max(0, (span.end ?? now) - span.start);
+			const span = blocks.get(index);
+			if (!span) continue;
+			// Read the clock once for an open group, never for settled history.
+			const end = span.end ?? (typeof now === "number" ? now : (now = now()));
+			total = (total ?? 0) + Math.max(0, end - span.start);
 		}
 		return total;
 	}
@@ -131,44 +135,77 @@ export function cachedTimingRow() {
 	};
 }
 
+/** Pi treats render arrays as immutable and uses their identity to reuse parent layouts. */
+function cachedTitleLines() {
+	let last: { source: string[]; row: number; title: string; output: string[] } | undefined;
+	return (source: string[], row: number, title: string) => {
+		if (source[row] === title) return source;
+		if (last && last.source === source && last.row === row && last.title === title) return last.output;
+		const output = row < 0 ? [title, ...source] : source.slice();
+		if (row >= 0) output[row] = title;
+		last = { source, row, title, output };
+		return output;
+	};
+}
+
 /** Pi 1.1 lacks an assistant-block renderer API. Adapt only mounted instances,
  * guarded by shape; never change package files, prototypes, or message content.
  * Restore on disposal. Unknown component shapes are left untouched.
  */
 export function blockTimingAdapter(clock: BlockClock, dim: (s: string) => string, now = () => performance.now(),
-	toolBackground: (text: string, node: any) => string = text => text) {
+	toolBackground: (text: string, node: any) => string = text => text,
+	palette?: () => object | undefined) {
 	const restores = new Map<any, () => void>();
 	function decorate(node: any, childrenRestores: Map<any, () => void>) {
 		const m = node.lastMessage;
-		if (!Array.isArray(m?.content) || !Array.isArray(node.contentContainer?.children)) return;
-		const children = node.contentContainer.children;
-		let cursor = m.content.some((c: any) => c.type === "text" && c.text?.trim() || c.type === "thinking" && c.thinking?.trim()) ? 1 : 0;
+		const content = m?.content;
+		const children = node.contentContainer?.children;
+		if (!Array.isArray(content) || !Array.isArray(children)) return;
+		let key: string | undefined;
+		// Mirror AssistantMessageComponent: one spacer before the first visible block
+		// and before any visible block that follows a rendered thinking run.
+		let cursor = 0;
+		let needsSpacer = true;
 		let thinkingRun = 0;
-		for (let i = 0; i < m.content.length; i++) {
-			const c = m.content[i];
+		for (let i = 0; i < content.length; i++) {
+			const c = content[i];
+			if (!c) continue;
 			const indices = [i];
 			if (c.type === "thinking") {
-				while (m.content[i + 1]?.type === "thinking") indices.push(++i);
-				if (!indices.some(j => m.content[j].thinking?.trim())) continue;
+				let hasThinking = Boolean(c.thinking?.trim());
+				while (i + 1 < content.length) {
+					const next = content[i + 1];
+					if (next?.type !== "thinking") break;
+					indices.push(++i);
+					hasThinking ||= Boolean(next.thinking?.trim());
+				}
+				if (!hasThinking) continue;
 			} else if (c.type !== "text" || !c.text?.trim()) continue;
-			const hidden = c.type === "thinking" && (node.thinkingVisibilityOverrides?.get(thinkingRun++) ?? node.hideThinkingBlock);
+			const hidden = c.type === "thinking" && Boolean(node.thinkingVisibilityOverrides?.get(thinkingRun++) ?? node.hideThinkingBlock);
+			if (hidden && typeof node.hiddenThinkingLabel === "string" && !node.hiddenThinkingLabel.trim()) continue;
+			if (needsSpacer) { cursor++; needsSpacer = false; }
 			const child = children[cursor++];
 			if (child && typeof child.render === "function" && !childrenRestores.has(child)) {
 				const original = child.render;
 				const renderTimingRow = cachedTimingRow();
+				const withTitle = cachedTitleLines();
+				const blockKey = key ??= messageKey(m);
+				let previous: { palette: object; width: number; ms?: number; source: string[]; output: string[] } | undefined;
 				let active = true;
 				const wrapped = function (this: any, width: number) {
 					const lines = original.call(this, width);
-					if (!active) return lines;
-					const ms = clock.elapsed(messageKey(m), indices, now());
-					if (!lines.length) return lines;
+					if (!active || !lines.length) return lines;
+					const ms = clock.elapsed(blockKey, indices, now);
+					if (hidden && ms === undefined) return lines;
+					const colors = palette?.();
+					if (colors && previous?.palette === colors && previous.width === width && previous.ms === ms
+						&& previous.source === lines) return previous.output;
 					const label = ms === undefined ? "" : durationLabel(ms);
 					// Collapsed thinking already has a title; keep its click region and height.
-					if (hidden) {
-						if (!label) return lines;
-						return [renderTimingRow(lines[0], label, width, dim), ...lines.slice(1)];
-					}
-					return [renderTimingRow(dim(c.type === "thinking" ? " Thinking" : " Output"), label, width, dim), ...lines];
+					const left = hidden ? lines[0] : dim(c.type === "thinking" ? " Thinking" : " Output");
+					const output = withTitle(lines, hidden ? 0 : -1, renderTimingRow(left, label, width, dim));
+					if (colors) previous = { palette: colors, width, ms, source: lines, output };
+					return output;
 				};
 				child.render = wrapped;
 				childrenRestores.set(child, () => {
@@ -176,7 +213,7 @@ export function blockTimingAdapter(clock: BlockClock, dim: (s: string) => string
 					if (child.render === wrapped) child.render = original;
 				});
 			}
-			if (c.type === "thinking" && m.content.slice(i + 1).some((v: any) => v.type === "text" && v.text?.trim() || v.type === "thinking" && v.thinking?.trim())) cursor++;
+			if (c.type === "thinking") needsSpacer = true;
 		}
 	}
 	return {
@@ -213,19 +250,26 @@ export function blockTimingAdapter(clock: BlockClock, dim: (s: string) => string
 					if (!restores.has(node)) {
 						const original = node.render;
 						const renderTimingRow = cachedTimingRow();
+						const withTitle = cachedTitleLines();
+						const fileTitle = ["read", "edit", "write"].includes(node.toolName);
+						let source: string[] | undefined, row = -1, title = "";
 						const wrapped = function (this: any, width: number) {
-							const lines: string[] = [...original.call(this, width)];
+							const lines: string[] = original.call(this, width);
 							const span = clock.tools.get(this.toolCallId);
 							const ms = !this.isPartial && this.result?.durationMs !== undefined ? this.result.durationMs
 								: span ? span.duration ?? (span.end ?? now()) - span.start : undefined;
-							const label = guardTimingLabel(clock.guards.get(this.toolCallId), ms, now());
-							const row = lines.findIndex(line => stripTerminalSequences(line).trim());
-							if (row >= 0 && ["read", "edit", "write"].includes(this.toolName)) {
-								lines[row] = stripToolPathLinks(lines[row]);
+							const guard = clock.guards.get(this.toolCallId);
+							const label = guard ? guardTimingLabel(guard, ms, guard.phaseStarted === undefined ? 0 : now())
+								: ms === undefined ? undefined : durationLabel(ms);
+							if (!label && !fileTitle) return lines;
+							if (lines !== source) {
+								source = lines;
+								row = lines.findIndex(line => stripTerminalSequences(line).trim());
+								if (row >= 0) title = fileTitle ? stripToolPathLinks(lines[row]) : lines[row];
 							}
-							if (label && row >= 0) lines[row] = renderTimingRow(lines[row], label, width, dim,
-								text => toolBackground(text, this));
-							return lines;
+							if (row < 0) return lines;
+							return withTitle(lines, row, label ? renderTimingRow(title, label, width, dim,
+								text => toolBackground(text, this)) : title);
 						};
 						node.render = wrapped;
 						restores.set(node, () => { if (node.render === wrapped) node.render = original; });
@@ -322,7 +366,8 @@ export default function registerBlockTiming(pi: ExtensionAPI) {
 			const theme = ctx.ui.theme;
 			adapter = blockTimingAdapter(clock, text => theme.fg("dim", text), () => performance.now(),
 				(text, node) => node.getRenderShell?.() === "self" ? text : theme.bg(
-					node.isPartial ? "toolPendingBg" : node.result?.isError ? "toolErrorBg" : "toolSuccessBg", text));
+					node.isPartial ? "toolPendingBg" : node.result?.isError ? "toolErrorBg" : "toolSuccessBg", text),
+				() => theme.colors);
 			adapter.update(root);
 			redraw();
 		},

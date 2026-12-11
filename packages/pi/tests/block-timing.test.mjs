@@ -51,6 +51,72 @@ test('file tool titles lose OSC 8 links without changing colors, output or other
   }
 });
 
+test('unchanged assistant blocks reuse their render array; live labels and content still update', () => {
+  const clock = new BlockClock();
+  const m = { ...message(), content: [{ type: 'text', text: 'hello' }] };
+  let now = 1000, source = Object.freeze(['hello']);
+  const child = { render: () => source };
+  const node = { lastMessage: m, contentContainer: { children: [{}, child] }, updateContent() {} };
+  clock.update(messageKey(m), 'text_start', 0, now);
+  const adapter = blockTimingAdapter(clock, s => s, () => now);
+  adapter.update({ children: [node] });
+  const first = child.render(60);
+  assert.strictEqual(child.render(60), first);
+  now += 1000;
+  const tick = child.render(60);
+  assert.match(plain(tick), /Output +1\.0s/);
+  assert.match(plain(first), /Output +0\.0s/);
+  source = Object.freeze(['new body']);
+  assert.equal(child.render(60)[1], 'new body');
+  adapter.dispose();
+});
+
+test('stable history skips clock and styling work without freezing palette or live timing', () => {
+  const clock = new BlockClock(), m = { ...message(), content: [{ type: 'text', text: 'body' }] }, key = messageKey(m);
+  const lines = Object.freeze(['body']);
+  const child = { render: () => lines };
+  const node = { lastMessage: m, contentContainer: { children: [{}, child] }, updateContent() {} };
+  let color = 90, palette = {}, styles = 0, reads = 0;
+  const adapter = blockTimingAdapter(clock, s => { styles++; return `\x1b[${color}m${s}\x1b[39m`; },
+    () => { reads++; return 1500; }, undefined, () => palette);
+  adapter.update({ children: [node] });
+  const first = child.render(60); assert.match(plain(first), /Output/); styles = 0;
+  for (let i = 0; i < 50; i++) assert.strictEqual(child.render(60), first);
+  assert.equal(styles, 0); assert.equal(reads, 0);
+  color = 32; palette = {};
+  assert.ok(child.render(60)[0].includes('\x1b[32m'));
+  clock.update(key, 'text_start', 0, 500);
+  assert.match(plain(child.render(60)), /1\.0s/);
+  assert.equal(reads, 1);
+  clock.finish(key, 750);
+  assert.match(plain(child.render(60)), /0\.3s/);
+  assert.equal(reads, 1);
+  adapter.dispose();
+});
+
+test('tool redraws reuse native or decorated arrays without hiding result or style changes', () => {
+  const clock = new BlockClock();
+  let source = Object.freeze(['', 'bash test', 'old body']);
+  let style = '';
+  const node = { toolName: 'bash', toolCallId: 'a', updateResult() {}, render: () => source };
+  const adapter = blockTimingAdapter(clock, s => style + s, () => 1000);
+  adapter.update({ children: [node] });
+  assert.strictEqual(node.render(60), source, 'untimed bash needs no decoration');
+  node.result = { durationMs: 100 };
+  const first = node.render(60);
+  assert.match(plain(first), /bash test +0\.1s/);
+  assert.strictEqual(node.render(60), first);
+  style = '\x1b[2m';
+  assert.notStrictEqual(node.render(60), first);
+  source = Object.freeze(['bash test', 'changed body']);
+  const changed = node.render(40);
+  assert.match(plain(changed), /^bash test +0\.1s/);
+  assert.equal(changed[1], 'changed body');
+  assert.equal(first[2], 'old body');
+  assert.equal(tui.visibleWidth(changed[0]), 40);
+  adapter.dispose();
+});
+
 test('turn completion closes only active spans, preserves completed history and clears tracking', () => {
   const clock = new BlockClock();
   // Completed history must never be walked at agent_end, even in huge sessions.
@@ -162,7 +228,7 @@ test('native assistant blocks render timings, survive update/collapse/resize, re
   adapter.update(tree);
   let result = plain(node.render(60));
   assert.match(result, /Thinking +8\.2s/);
-  assert.match(result, /Output +3\.4s/);
+  assert.match(result, /\n Output +3\.4s/);
   assert.match(result, /分析中文/);
   node.setHideThinkingBlock(true);
   result = plain(node.render(60));
@@ -178,6 +244,43 @@ test('native assistant blocks render timings, survive update/collapse/resize, re
   assert.equal(node.updateContent, original);
   assert.doesNotMatch(plain(node.render(60)), /8\.2s|3\.4s/);
   assert.equal(m.content[0].thinking, '分析中文');
+});
+
+test('tools render without a decorative left rail, preserving native padding, background, body, timing and cache', () => {
+  const fg = '\x1b[36m', reset = '\x1b[39m', bg = '\x1b[42m';
+  const source = Object.freeze(['', ' bash', `${fg} 好 │ kept${reset}`, 'unindented']);
+  for (const shell of ['default', 'self']) {
+    const tool = { toolCallId: 'a', toolName: 'bash', getRenderShell: () => shell, outputPad: 1,
+      updateResult() {}, render: () => source };
+    const adapter = blockTimingAdapter(new BlockClock(), s => s, () => 1000,
+      (text, node) => node.getRenderShell?.() === 'self' ? text : `${bg}${text}\x1b[49m`);
+    adapter.update({ children: [tool] });
+    for (const width of [2, 5, 80]) {
+      assert.strictEqual(tool.render(width), source);
+    }
+    tool.outputPad = 0;
+    assert.strictEqual(tool.render(80), source);
+    tool.outputPad = 1;
+    tool.result = { durationMs: 100 };
+    const timed = tool.render(80);
+    assert.strictEqual(tool.render(80), timed, 'unchanged timed tool must reuse cached array');
+    assert.match(plain(timed), /^\n bash +0\.1s  \n 好 │ kept\nunindented$/);
+    assert.equal(timed[2], source[2]);
+    assert.equal(timed[3], source[3]);
+    assert.equal(timed[1].includes(bg), shell === 'default');
+    adapter.dispose();
+  }
+  const nativeTool = new ToolExecutionComponent('bash', 'n1', { command: 'echo hi' }, { outputPad: 1 }, undefined, { requestRender() {} }, '/tmp');
+  nativeTool.updateResult({ content: [{ type: 'text', text: 'col1 │ col2' }], durationMs: 250, isError: false });
+  const adapter = blockTimingAdapter(new BlockClock(), s => s);
+  adapter.update({ children: [nativeTool] });
+  const rendered = nativeTool.render(60);
+  assert.strictEqual(nativeTool.render(60), rendered);
+  const lines = rendered.map(tui.stripTerminalSequences);
+  assert.ok(lines.every(line => !line.startsWith('│')), 'native tool must not add a decorative left rail');
+  assert.ok(lines.some(line => line.startsWith(' ') && line.includes('0.3s')));
+  assert.ok(lines.some(line => line.includes('col1 │ col2')));
+  adapter.dispose();
 });
 
 test('native tool blocks use distinct live clocks and persisted final duration', () => {
@@ -320,4 +423,119 @@ test('timing tail paints padding and label with the tool background and resets t
     assert.ok(tail.endsWith('\x1b[49m'));
     assert.equal(tui.visibleWidth(row), 30);
   }
+});
+
+test('decorate aligns native cursor, thinking groups, whitespace, hidden overrides and empty hidden labels', () => {
+  const m = {
+    role: 'assistant', provider: 'test', model: 'test', timestamp: 42, stopReason: 'stop',
+    content: [
+      { type: 'thinking', thinking: '   ' },
+      { type: 'toolCall', id: 'tc1', name: 'bash', arguments: {} },
+      { type: 'thinking', thinking: '  ' },
+      { type: 'thinking', thinking: '思路一' },
+      { type: 'thinking', thinking: '思路二' },
+      { type: 'text', text: '   ' },
+      { type: 'text', text: '正文一' },
+      { type: 'text', text: '正文二' },
+      { type: 'thinking', thinking: '隐藏思考' },
+      { type: 'toolCall', id: 'tc2', name: 'read', arguments: {} },
+      { type: 'thinking', thinking: '尾思考' },
+      { type: 'text', text: ' \n ' },
+    ],
+  };
+  const clock = new BlockClock();
+  const key = messageKey(m);
+  const record = (type, index, start, duration) => {
+    clock.update(key, `${type}_start`, index, start);
+    clock.update(key, `${type}_end`, index, start + duration);
+  };
+  record('thinking', 0, 0, 9900);
+  record('thinking', 2, 1000, 500);
+  record('thinking', 3, 1500, 1000);
+  record('thinking', 4, 2500, 2000);
+  record('text', 6, 5000, 4100);
+  record('text', 7, 9100, 5200);
+  record('thinking', 8, 15000, 6300);
+  record('thinking', 10, 22000, 7400);
+
+  const node = new AssistantMessageComponent(m);
+  const adapter = blockTimingAdapter(clock, s => s);
+  adapter.update({ children: [node] });
+
+  // Collapse only the middle thinking run (run 1), leaving runs 0 and 2 expanded.
+  node.thinkingVisibilityOverrides.set(1, true);
+  node.updateContent(m);
+  const mixed = plain(node.render(60));
+  assert.match(mixed, /Thinking +3\.5s[\s\S]*思路一[\s\S]*思路二[\s\S]*Output +4\.1s[\s\S]*正文一[\s\S]*Output +5\.2s[\s\S]*正文二[\s\S]*Thinking\.\.\. +6\.3s[\s\S]*Thinking +7\.4s[\s\S]*尾思考/);
+  assert.doesNotMatch(mixed, /9\.9s|隐藏思考/);
+
+  // Hidden thinking runs with an empty label omit both child and spacer in native Pi.
+  node.setHiddenThinkingLabel('');
+  node.setHideThinkingBlock(true);
+  const noLabel = plain(node.render(60));
+  assert.match(noLabel, /Output +4\.1s[\s\S]*正文一[\s\S]*Output +5\.2s[\s\S]*正文二/);
+  assert.doesNotMatch(noLabel, /3\.5s|6\.3s|7\.4s|Thinking/);
+
+  // Restoring a visible hidden label re-aligns collapsed thinking timings cleanly.
+  node.setHiddenThinkingLabel('Thinking...');
+  const collapsed = plain(node.render(60));
+  assert.match(collapsed, /Thinking\.\.\. +3\.5s[\s\S]*Output +4\.1s[\s\S]*Output +5\.2s[\s\S]*Thinking\.\.\. +6\.3s[\s\S]*Thinking\.\.\. +7\.4s/);
+
+  adapter.dispose();
+  assert.doesNotMatch(plain(node.render(60)), /3\.5s|4\.1s|5\.2s|6\.3s|7\.4s/);
+});
+
+test('decorate scans many thinking blocks linearly without slicing m.content', () => {
+  const runs = 300;
+  const rawContent = [];
+  const children = [];
+  const clock = new BlockClock();
+  const m = { role: 'assistant', provider: 'test', model: 'test', timestamp: 99, stopReason: 'stop', content: null };
+  const key = messageKey(m);
+  const blockChildren = new Map();
+
+  for (let r = 0; r < runs; r++) {
+    const idx = rawContent.length;
+    rawContent.push({ type: 'thinking', thinking: `thought-${r}` });
+    rawContent.push({ type: 'toolCall', id: `tc-${r}`, name: 'bash', arguments: {} });
+    clock.update(key, 'thinking_start', idx, r * 1000);
+    clock.update(key, 'thinking_end', idx, r * 1000 + (r + 1) * 100);
+    children.push({}); // native Spacer before each thinking run
+    const child = { render: () => [`body-${r}`] };
+    children.push(child);
+    blockChildren.set(r, child);
+  }
+  const finalTextIndex = rawContent.length;
+  rawContent.push({ type: 'text', text: 'final answer' });
+  rawContent.push({ type: 'text', text: '   ' });
+  clock.update(key, 'text_start', finalTextIndex, 900_000);
+  clock.update(key, 'text_end', finalTextIndex, 901_200);
+  children.push({}); // native Spacer between last thinking run and final text
+  const finalChild = { render: () => ['final answer'] };
+  children.push(finalChild);
+
+  let sliceCalls = 0;
+  let indexReads = 0;
+  m.content = new Proxy(rawContent, {
+    get(target, prop, receiver) {
+      if (prop === 'slice') {
+        sliceCalls++;
+        return (...args) => Array.prototype.slice.apply(target, args);
+      }
+      if (typeof prop === 'string' && /^\d+$/.test(prop)) indexReads++;
+      return Reflect.get(target, prop, receiver);
+    },
+  });
+
+  const node = { lastMessage: m, contentContainer: { children }, updateContent() {} };
+  const adapter = blockTimingAdapter(clock, s => s);
+  adapter.update({ children: [node] });
+
+  assert.equal(sliceCalls, 0, 'decorate must not slice m.content for thinking blocks');
+  assert.ok(indexReads <= rawContent.length * 2, `expected linear index reads (<= ${rawContent.length * 2}), got ${indexReads}`);
+  assert.match(plain(blockChildren.get(0).render(60)), /Thinking +0\.1s +\nbody-0/);
+  assert.match(plain(blockChildren.get(150).render(60)), /Thinking +15\.1s +\nbody-150/);
+  assert.match(plain(blockChildren.get(runs - 1).render(60)), /Thinking +30\.0s +\nbody-299/);
+  assert.match(plain(finalChild.render(60)), /Output +1\.2s +\nfinal answer/);
+  adapter.dispose();
 });
