@@ -1,0 +1,8 @@
+{
+  "place": "none",
+  "focusable": true,
+  "overlay": { "kind": "dialog", "width": 0.88, "height": 0.9 },
+  "link_handlers": [
+    { "kind": "file", "pattern": "(?i)\\.(png|jpe?g|gif|webp|bmp|svg)$" }
+  ]
+}

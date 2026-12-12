@@ -1,0 +1,19 @@
+{
+  "place": "none",
+  "title": "Review Board",
+  "focusable": true,
+  "overlay": {
+    "kind": "dialog",
+    "width": 0.94,
+    "height": 0.9
+  },
+  "palette": [
+    {
+      "title": "Open Code Review Board",
+      "command": "mod.open",
+      "args": { "name": "review-board" },
+      "group": "Review",
+      "words": "review diff comment json agent changes pr"
+    }
+  ]
+}

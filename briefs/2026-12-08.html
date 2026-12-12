@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>每日简报 · 2026-12-08</title>
+<style>
+:root{
+  color-scheme:light;
+  --paper:#f8f6f1;
+  --sheet:#ffffff;
+  --tint:#f2efe7;
+  --ink:#1b2026;
+  --ink-2:#353d47;
+  --muted:#646e78;
+  --faint:#8a939c;
+  --accent:#1e6a63;
+  --accent-deep:#154f4a;
+  --accent-soft:#e8f2f0;
+  --warm:#9b5523;
+  --warm-soft:#f7efe6;
+  --rule:#e5dfd4;
+  --rule-strong:#cbc3b4;
+  --font-serif:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","PMingLiU",Georgia,"Times New Roman",serif;
+  --font-sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",system-ui,sans-serif;
+  --font-mono:ui-monospace,"SFMono-Regular",Menlo,Monaco,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:1.5rem}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--font-sans);
+  font-size:15.5px;
+  line-height:1.78;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  overflow-wrap:anywhere;
+}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.22em}
+a:hover{color:var(--accent-deep)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
+
+.page{
+  max-width:74rem;
+  margin:0 auto;
+  padding:2.25rem 2rem 4rem;
+}
+
+/* Editorial Masthead */
+.masthead{
+  border-top:3px solid var(--ink);
+  padding-top:3px;
+  margin-bottom:2rem;
+}
+.masthead-inner{
+  border-top:1px solid var(--rule-strong);
+  border-bottom:1px solid var(--rule-strong);
+  padding:1.6rem 0 1.35rem;
+}
+.masthead-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:.5rem 1.5rem;
+  font-size:.8rem;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin-bottom:.75rem;
+}
+.masthead-kicker{color:var(--accent);font-weight:600}
+.masthead-date{font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.masthead-title{
+  margin:0;
+  font-family:var(--font-serif);
+  font-size:clamp(2rem,4.6vw,3rem);
+  font-weight:700;
+  line-height:1.18;
+  letter-spacing:.04em;
+  color:var(--ink);
+}
+.masthead-meta{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.5rem .65rem;
+  margin-top:1.05rem;
+  padding-top:.9rem;
+  border-top:1px solid var(--rule);
+}
+.issue-summary{
+  font-size:.86rem;
+  color:var(--muted);
+  margin-right:.35rem;
+  font-variant-numeric:tabular-nums;
+}
+.issue-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:.4rem;
+  padding:.2rem .65rem;
+  border:1px solid var(--rule-strong);
+  border-radius:999px;
+  background:var(--sheet);
+  color:var(--ink-2);
+  text-decoration:none;
+  font-size:.84rem;
+  line-height:1.45;
+  transition:border-color .15s ease,background-color .15s ease,color .15s ease;
+}
+.issue-pill:hover{
+  border-color:var(--accent);
+  background:var(--accent-soft);
+  color:var(--accent-deep);
+}
+.issue-pill-count{
+  font-size:.76rem;
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+
+/* Main Editorial Grid */
+.layout{
+  display:grid;
+  grid-template-columns:15rem minmax(0,1fr);
+  gap:3rem;
+  align-items:start;
+}
+
+/* Sidebar Table of Contents */
+.toc{
+  position:sticky;
+  top:1.75rem;
+  padding:1.05rem 1.15rem 1.15rem;
+  background:var(--sheet);
+  border:1px solid var(--rule);
+  border-top:2px solid var(--accent);
+  border-radius:4px;
+}
+.toc-title{
+  font-size:.76rem;
+  font-weight:600;
+  letter-spacing:.14em;
+  color:var(--accent);
+  margin:0 0 .7rem;
+  padding-bottom:.5rem;
+  border-bottom:1px solid var(--rule);
+}
+.toc-list{
+  display:flex;
+  flex-direction:column;
+  gap:.18rem;
+}
+.nav-sec{
+  display:grid;
+  grid-template-columns:1.55rem minmax(0,1fr) auto;
+  align-items:baseline;
+  gap:.35rem;
+  padding:.38rem .4rem;
+  margin:0 -.4rem;
+  border-radius:3px;
+  text-decoration:none;
+  color:var(--ink);
+  font-size:.9rem;
+  font-weight:600;
+  line-height:1.42;
+}
+.nav-sec:hover{background:var(--tint);color:var(--accent-deep)}
+.nav-num{
+  font-family:var(--font-mono);
+  font-size:.76rem;
+  color:var(--accent);
+  font-variant-numeric:tabular-nums;
+}
+.nav-label{min-width:0}
+.nav-count{
+  font-size:.75rem;
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+  font-weight:500;
+}
+.nav-sub{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  gap:.5rem;
+  padding:.24rem .4rem .24rem 1.9rem;
+  margin:0 -.4rem;
+  border-radius:3px;
+  text-decoration:none;
+  color:var(--muted);
+  font-size:.82rem;
+  line-height:1.45;
+}
+.nav-sub:hover{background:var(--tint);color:var(--ink)}
+.nav-top{
+  display:inline-block;
+  margin-top:.85rem;
+  padding-top:.65rem;
+  width:100%;
+  border-top:1px solid var(--rule);
+  font-size:.8rem;
+  color:var(--muted);
+  text-decoration:none;
+}
+.nav-top:hover{color:var(--accent)}
+
+/* Reading Column */
+main{
+  min-width:0;
+  background:var(--sheet);
+  border:1px solid var(--rule);
+  border-radius:4px;
+  padding:2rem 2.4rem 2.6rem;
+}
+
+/* Preview Notice */
+.preview-banner{
+  margin:0 0 1.75rem;
+  padding:.85rem 1.1rem;
+  background:var(--warm-soft);
+  border-left:3px solid var(--warm);
+  border-radius:0 3px 3px 0;
+  color:#6c3b17;
+  font-size:.88rem;
+  line-height:1.65;
+}
+
+/* Sections */
+.brief-section{padding-top:.25rem}
+.brief-section + .brief-section{
+  margin-top:2.75rem;
+  padding-top:2.25rem;
+  border-top:2px solid var(--ink);
+}
+.section-head{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:1rem;
+  padding-bottom:.75rem;
+  margin-bottom:1.15rem;
+  border-bottom:1px solid var(--rule-strong);
+}
+.section-head h2{
+  margin:0;
+  font-family:var(--font-serif);
+  font-size:1.58rem;
+  font-weight:700;
+  line-height:1.3;
+  letter-spacing:.02em;
+  color:var(--ink);
+  display:flex;
+  align-items:baseline;
+  gap:.6rem;
+}
+.section-num{
+  font-family:var(--font-mono);
+  font-size:.88rem;
+  font-weight:600;
+  color:var(--accent);
+  letter-spacing:.04em;
+  font-variant-numeric:tabular-nums;
+}
+.section-count{
+  flex-shrink:0;
+  font-size:.8rem;
+  color:var(--muted);
+  background:var(--tint);
+  border:1px solid var(--rule);
+  border-radius:999px;
+  padding:.14rem .62rem;
+  font-variant-numeric:tabular-nums;
+}
+
+.section-lead{
+  margin:0 0 1.35rem;
+  padding:.9rem 1.15rem;
+  background:var(--tint);
+  border-left:3px solid var(--accent);
+  border-radius:0 3px 3px 0;
+  font-size:.9rem;
+  line-height:1.72;
+  color:var(--ink-2);
+}
+.section-lead p{margin:0}
+.section-lead p + p{margin-top:.55rem}
+.section-lead strong{color:var(--ink)}
+
+/* Subsections */
+.sub-head{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:.75rem;
+  margin:1.85rem 0 .6rem;
+  padding-bottom:.45rem;
+  border-bottom:1px solid var(--rule);
+}
+.sub-head h3{
+  margin:0;
+  font-family:var(--font-serif);
+  font-size:1.16rem;
+  font-weight:700;
+  line-height:1.4;
+  color:var(--accent-deep);
+}
+.sub-count{
+  flex-shrink:0;
+  font-size:.78rem;
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+.sub-lead{
+  margin:.2rem 0 .9rem;
+  font-size:.87rem;
+  color:var(--muted);
+  line-height:1.65;
+}
+.sub-lead p{margin:0}
+.sub-lead p + p{margin-top:.4rem}
+
+/* Structured Digest Entries */
+.entry-list{
+  display:flex;
+  flex-direction:column;
+}
+.entry{
+  display:grid;
+  grid-template-columns:2.4rem minmax(0,1fr);
+  gap:0 .85rem;
+  padding:1.1rem 0;
+  border-bottom:1px solid var(--rule);
+}
+.entry:first-child{padding-top:.4rem}
+.entry:last-child{border-bottom:none;padding-bottom:.25rem}
+.entry.entry-unranked{grid-template-columns:minmax(0,1fr)}
+
+.entry-rank{
+  font-family:var(--font-serif);
+  font-size:1.05rem;
+  font-weight:600;
+  line-height:1.45;
+  color:var(--faint);
+  font-variant-numeric:tabular-nums;
+  padding-top:.06rem;
+  user-select:none;
+}
+.entry.is-top .entry-rank{color:var(--accent)}
+
+.entry-body{min-width:0}
+
+.entry-head{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:.5rem .9rem;
+}
+.entry-title{
+  margin:0;
+  font-size:1.05rem;
+  font-weight:650;
+  line-height:1.44;
+  color:var(--ink);
+  min-width:0;
+}
+.entry-title a{
+  color:inherit;
+  text-decoration:none;
+}
+.entry-title a:hover{
+  color:var(--accent-deep);
+  text-decoration:underline;
+  text-underline-offset:.2em;
+}
+.entry-repo .entry-title{
+  font-family:var(--font-mono);
+  font-size:.98rem;
+  letter-spacing:-.01em;
+}
+.repo-owner{color:var(--muted);font-weight:500}
+.repo-sep{color:var(--faint);margin:0 .12rem;font-weight:400}
+.repo-name{color:var(--ink);font-weight:700}
+.entry-repo .entry-title a:hover .repo-name{color:var(--accent-deep)}
+
+.entry-metrics{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  gap:.3rem;
+  flex-shrink:0;
+  padding-top:.1rem;
+}
+.metric{
+  display:inline-flex;
+  align-items:center;
+  gap:.18rem;
+  padding:.08rem .46rem;
+  border-radius:999px;
+  border:1px solid var(--rule);
+  background:var(--paper);
+  color:var(--ink-2);
+  font-size:.76rem;
+  line-height:1.45;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.metric-hot{
+  background:var(--warm-soft);
+  border-color:#ead5be;
+  color:var(--warm);
+}
+.metric-star{
+  background:var(--accent-soft);
+  border-color:#cde0dd;
+  color:var(--accent-deep);
+}
+
+.entry-zh{
+  margin:.28rem 0 0;
+  font-size:.95rem;
+  line-height:1.58;
+  color:var(--ink-2);
+}
+
+.entry-authors{
+  margin:.34rem 0 0;
+  font-size:.84rem;
+  line-height:1.56;
+  color:var(--muted);
+}
+.field-tag{
+  display:inline-block;
+  margin-right:.38rem;
+  padding:0 .34rem;
+  border-radius:2px;
+  background:var(--tint);
+  color:var(--muted);
+  font-size:.74rem;
+  line-height:1.5;
+  vertical-align:1px;
+}
+
+.entry-summary{
+  margin:.48rem 0 0;
+  font-size:.94rem;
+  line-height:1.76;
+  color:var(--ink-2);
+}
+
+.entry-extra{
+  margin:.35rem 0 0;
+  font-size:.86rem;
+  line-height:1.6;
+  color:var(--muted);
+}
+
+.entry-foot{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.4rem .85rem;
+  margin-top:.58rem;
+  font-size:.81rem;
+  line-height:1.45;
+  color:var(--muted);
+}
+.action-link{
+  display:inline-flex;
+  align-items:center;
+  gap:.28rem;
+  text-decoration:none;
+  color:var(--accent);
+  font-weight:500;
+}
+.action-link:hover{
+  color:var(--accent-deep);
+  text-decoration:underline;
+}
+.action-origin{
+  padding:.08rem .52rem;
+  border-radius:3px;
+  background:var(--accent-soft);
+  color:var(--accent-deep);
+}
+.action-origin:hover{
+  background:#dcebe8;
+  text-decoration:none;
+}
+.action-discuss{
+  padding:.08rem .52rem;
+  border-radius:3px;
+  background:var(--tint);
+  color:var(--ink-2);
+}
+.action-discuss:hover{
+  background:#e8e2d7;
+  color:var(--ink);
+  text-decoration:none;
+}
+.link-host{
+  font-family:var(--font-mono);
+  font-size:.76rem;
+  opacity:.88;
+}
+.meta-author{
+  color:var(--muted);
+  font-size:.8rem;
+}
+.foot-sep{color:var(--rule-strong)}
+
+/* Generic Markdown & Fallback Typography */
+.prose{color:var(--ink-2)}
+.prose > :first-child{margin-top:0}
+.prose > :last-child{margin-bottom:0}
+h2{margin:2rem 0 .85rem;font-family:var(--font-serif);color:var(--ink)}
+h3{margin:1.5rem 0 .6rem;font-family:var(--font-serif);color:var(--accent-deep)}
+h4{margin:1.25rem 0 .45rem;font-size:1rem;color:var(--ink)}
+p{margin:.7rem 0}
+ul,ol{margin:.75rem 0;padding-left:1.5rem}
+li{margin:.3rem 0}
+blockquote{
+  margin:1rem 0;
+  padding:.7rem 1.1rem;
+  background:var(--tint);
+  border-left:3px solid var(--accent);
+  color:var(--ink-2);
+  border-radius:0 3px 3px 0;
+}
+blockquote p{margin:.25rem 0}
+code{
+  font-family:var(--font-mono);
+  font-size:.84em;
+  padding:.08em .34em;
+  border-radius:3px;
+  background:var(--tint);
+  color:var(--ink);
+}
+pre{
+  margin:1rem 0;
+  padding:.95rem 1.15rem;
+  overflow:auto;
+  background:var(--tint);
+  border:1px solid var(--rule);
+  border-radius:4px;
+  font-size:.84rem;
+  line-height:1.65;
+}
+pre code{padding:0;background:none;font-size:inherit}
+hr,.soft-rule{
+  border:none;
+  border-top:1px solid var(--rule);
+  margin:1.4rem 0;
+}
+table{
+  display:block;
+  max-width:100%;
+  overflow-x:auto;
+  border-collapse:collapse;
+  margin:1rem 0;
+  font-size:.9rem;
+}
+th,td{
+  border-bottom:1px solid var(--rule);
+  padding:.55rem .7rem;
+  text-align:left;
+  vertical-align:top;
+}
+th{
+  font-weight:600;
+  color:var(--ink);
+  border-top:2px solid var(--rule-strong);
+  border-bottom:1px solid var(--rule-strong);
+  background:var(--paper);
+}
+
+/* Footer */
+.colophon{
+  margin-top:2.25rem;
+  padding-top:1rem;
+  border-top:1px solid var(--rule-strong);
+  display:flex;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:.5rem 1.5rem;
+  font-size:.82rem;
+  color:var(--muted);
+}
+
+/* Mobile Responsive */
+@media(max-width:56rem){
+  .page{padding:1.25rem 1rem 2.75rem}
+  .masthead{margin-bottom:1.25rem}
+  .masthead-inner{padding:1.15rem 0 1rem}
+  .layout{display:block}
+  .toc{
+    position:static;
+    margin-bottom:1.25rem;
+    padding:.9rem 1rem;
+  }
+  .nav-top{display:none}
+  main{padding:1.35rem 1.15rem 1.85rem}
+  .section-head{flex-wrap:wrap;gap:.4rem}
+  .section-head h2{font-size:1.35rem}
+  .entry{
+    grid-template-columns:1.85rem minmax(0,1fr);
+    gap:0 .6rem;
+    padding:.95rem 0;
+  }
+  .entry-head{flex-direction:column;gap:.35rem}
+  .entry-metrics{justify-content:flex-start;padding-top:0}
+}
+@media(max-width:30rem){
+  .entry{grid-template-columns:minmax(0,1fr);gap:.2rem}
+  .entry-rank{font-size:.82rem;color:var(--accent)}
+}
+
+/* Print Layout (A4) */
+@media print{
+  :root{
+    --paper:#ffffff;
+    --sheet:#ffffff;
+    --tint:#f5f5f5;
+    --ink:#111111;
+    --ink-2:#222222;
+    --muted:#555555;
+    --faint:#777777;
+    --accent:#1a5550;
+    --accent-deep:#111111;
+    --accent-soft:#f3f3f3;
+    --warm:#555555;
+    --warm-soft:#f3f3f3;
+    --rule:#d8d8d8;
+    --rule-strong:#999999;
+  }
+  body{background:#fff;font-size:9.8pt;line-height:1.58}
+  .page{max-width:none;padding:0}
+  .masthead{margin-bottom:1rem}
+  .masthead-inner{padding:.65rem 0 .6rem}
+  .masthead-title{font-size:20pt}
+  .layout{display:block}
+  .toc{display:none}
+  main{border:none;padding:0}
+  .brief-section + .brief-section{margin-top:1.4rem;padding-top:1rem}
+  .section-head{margin-bottom:.65rem;padding-bottom:.4rem}
+  .section-head h2{font-size:14pt}
+  .sub-head h3{font-size:11pt}
+  .entry{padding:.55rem 0;break-inside:avoid;page-break-inside:avoid}
+  .section-lead,.sub-lead,blockquote,pre,tr{break-inside:avoid;page-break-inside:avoid}
+  .section-head,.sub-head,h2,h3,h4{break-after:avoid;page-break-after:avoid}
+  .entry-title{font-size:10.5pt}
+  .entry-summary,.entry-zh{font-size:9.5pt}
+  pre{white-space:pre-wrap}
+  table{display:table;width:100%}
+  a{color:inherit;text-decoration:none}
+  .action-origin,.action-discuss,.metric,.issue-pill{border:1px solid #cccccc;background:#ffffff;color:#222222}
+  .colophon{margin-top:1rem;padding-top:.5rem}
+  @page{size:A4;margin:14mm 15mm}
+}
+</style>
+</head>
+<body id="top">
+<div class="page">
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="masthead-top">
+        <span class="masthead-kicker">每日简报 · DAILY DIGEST</span>
+        <span class="masthead-date">2026 年 12 月 8 日 · 星期二</span>
+      </div>
+      <h1 class="masthead-title">今日资讯</h1>
+      <div class="masthead-meta">
+        <span class="issue-summary">本期 4 个栏目 · 收录 166 条</span>
+<a class="issue-pill" href="#section-1">arxiv 今日筛选 <span class="issue-pill-count">96</span></a>
+<a class="issue-pill" href="#section-2">相关系统方向（非面向 LLM 训练） <span class="issue-pill-count">24</span></a>
+<a class="issue-pill" href="#section-3">Hacker News 热榜 <span class="issue-pill-count">30</span></a>
+<a class="issue-pill" href="#section-4">GitHub 每日热榜 <span class="issue-pill-count">16</span></a>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="toc">
+      <nav aria-label="本期目录">
+        <div class="toc-title">本期目录</div>
+        <div class="toc-list">
+        <a class="nav-sec" href="#section-1"><span class="nav-num">01</span><span class="nav-label">arxiv 今日筛选</span><span class="nav-count">96</span></a>
+<a class="nav-sec" href="#section-2"><span class="nav-num">02</span><span class="nav-label">相关系统方向（非面向 LLM 训练）</span><span class="nav-count">24</span></a>
+<a class="nav-sec" href="#section-3"><span class="nav-num">03</span><span class="nav-label">Hacker News 热榜</span><span class="nav-count">30</span></a>
+<a class="nav-sec" href="#section-4"><span class="nav-num">04</span><span class="nav-label">GitHub 每日热榜</span><span class="nav-count">16</span></a>
+        </div>
+        <a class="nav-top" href="#top">↑ 返回页首</a>
+      </nav>
+    </aside>
+
+    <main>
+      <section class="brief-section" id="section-1">
+<div class="section-head"><h2><span class="section-num">01</span>arxiv 今日筛选</h2><span class="section-count">96 条</span></div>
+<div class="section-lead"><p>来源：arXiv RSS（<code>source: rss</code>，rss.arxiv.org）。<br />
+数据日期（<code>feed_date</code>）：Mon, 07 Dec 2026 00:00:00 -0500。抓取于 2026-12-08；本批为 12 月 7 日公告，非 12 月 8 日公告。<br />
+抓取 727 条 → 剔除 replace 类更新后，该公告日新公告 468 篇。抓取成功，脚本未报告失败，未使用 API 回退。<br />
+筛选结果：主列表 96 篇，相关系统方向 24 篇，共 120 篇。</p>
+</div>
+<div class="entry-list">
+<article class="entry is-top"><div class="entry-rank">01</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06330" rel="noopener noreferrer">Level of Detail Attention: Allocating Resolution Instead of Sparsity</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Daniel Goldstein, Masahiro Shimose, Eugene Cheah</p><p class="entry-summary">LoD 注意力不丢弃重要性较低的键和值，而是降低它们的表示分辨率，无需重新训练模型。在 Qwen3.8 的 128K 提示、批量为 8 的测试中，预填充和解码阶段的注意力计算均加速超过 6 倍。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06330" title="https://arxiv.org/abs/2612.06330" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06330</span></a></div></div></article>
+<article class="entry is-top"><div class="entry-rank">02</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06332" rel="noopener noreferrer">CORE-DRAFT: Cost-Reward Modeling for Draft Length Routing in Batched Speculative Decoding</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Zezhen Ding, Zean Han, Ruihan Lin, Jiheng Zhang</p><p class="entry-summary">草稿越长，推测解码每次可能接受的词元越多，但整个批次的验证成本也会增加。CoRe-Draft 为同一批请求联合分配草稿长度；批量为 32 时，相对固定 16 词元草稿，所测模型的吞吐提升为 12.2%–44.6%。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06332" title="https://arxiv.org/abs/2612.06332" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06332</span></a></div></div></article>
+<article class="entry is-top"><div class="entry-rank">03</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06435" rel="noopener noreferrer">Exploiting Learned Routing Patterns for Efficient Mixture-of-Experts Inference</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Deepak Kumar, Divakar Kumar Yadav, Tian Zhao</p><p class="entry-summary">ExpertScaler 在显存预算内复制持续繁忙的专家，尽量让词元在本地完成计算，而不改模型的路由选择。在两台八卡节点上，DeepSeek-V3 的跨节点传输减少 48%–72%；在负载较均衡的单节点 Mixtral 上收益很小。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06435" title="https://arxiv.org/abs/2612.06435" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06435</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">04</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06444" rel="noopener noreferrer">When Continuous Latent Reasoning Fails: A Controlled Study of Representation Collapse</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Khashayar Alavi, Moritz Lange, Rafet Sifa</p><p class="entry-summary">论文区分了连续潜在推理中的四种坍缩模式，包括潜向量丢失输入差异及模型不再使用潜向量。实验表明，向量看起来更相似也可能只是嵌入平均的结果；作者给出无需标签的批内统计诊断。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06444" title="https://arxiv.org/abs/2612.06444" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06444</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">05</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06446" rel="noopener noreferrer">Scaling Parallel Spiking Language Models on WikiText-2: Benchmarking StateLeaky and Two Higher-Order Extensions</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Glenn Grant Richards, Aidan Pinero, Jose Antonio Alvarez</p><p class="entry-summary">作者在 WikiText-2 上固定 4000 万词元预算，比较可作为并行卷积训练的脉冲语言模型、两种高阶变体及等参数基线。脉冲模型估计每词元能耗比 Transformer 低 13%–18%，主要来自较便宜的序列混合运算，而非脉冲稀疏性。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06446" title="https://arxiv.org/abs/2612.06446" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06446</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">06</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06454" rel="noopener noreferrer">Judging chains of thought before they end</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Akshay Balsubramani</p><p class="entry-summary">论文把过程奖励模型对推理步骤的评分视为判断最终答案的累积证据。在评分校准且满足条件独立等假设时，作者推导出置信度与所需步数的关系，用于提前停止、分配推理预算和构造逐步训练奖励。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06454" title="https://arxiv.org/abs/2612.06454" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06454</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">07</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06539" rel="noopener noreferrer">Verbalizable Representations Emerge Before Workspace Functions in Language Models</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Arjun Dabir, Ailun Shen, Michael Chan, Bangzishu Huang, Shanduojiao Jiang, Mohammed Mahfoud</p><p class="entry-summary">作者沿 Pythia 的预训练检查点，分别测试内部信息能否被读出、是否影响输出，以及能否发挥共享工作空间的作用。上下文信息很早就能读出，因果影响较晚出现，而工作空间式功能在所测训练阶段始终较弱。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06539" title="https://arxiv.org/abs/2612.06539" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06539</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">08</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06546" rel="noopener noreferrer">Enhancing Reasoning Reliability in LLMs with Tandem Training: Chess as a Model System</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Zhixiao Fu, Difan Jiao, Ashton Anderson</p><p class="entry-summary">研究让棋类推理模型与自身强化学习前的冻结副本共同生成训练轨迹。相比标准可验证奖励强化学习，推理陈述的事实正确率提高 7.25 个百分点，同时保留了走子准确率。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06546" title="https://arxiv.org/abs/2612.06546" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06546</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">09</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06556" rel="noopener noreferrer">What Does Cross-Source On-Policy Distillation Transfer?</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Cen Lu, Yifei Song, Andrea Cavallaro</p><p class="entry-summary">研究比较数学、代码和聊天提示对 Qwen3 与 Gemma 3 在线策略蒸馏的影响。三种来源都能带来跨域提升，却对格式遵循和回复长度产生不同影响；学生明显落后于教师时，域内提示的优势更突出。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06556" title="https://arxiv.org/abs/2612.06556" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06556</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">10</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06559" rel="noopener noreferrer">Nacra: Toward Large-Scale, Open-Source Infrastructure for Agent Evaluation and RL Environments</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Yuan Gao, Junnan Li, Yongzhe Kindred Yi, TianMing Sha, Yanchuan Tang, Anhao Li, Ziqi Liu, Zhaoting Sun, Zeren Yang</p><p class="entry-summary">Nacra 把智能体评测和强化学习轨迹采集的控制服务与 GPU 推理、训练分开，用追加式事件日志追踪试验状态。压力测试中，单个控制进程每分钟处理 344 次试验，轨迹存储空间缩至原来的约 1/5.6。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06559" title="https://arxiv.org/abs/2612.06559" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06559</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">11</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06578" rel="noopener noreferrer">Embedding Initialization from Pre-trained Language Models: Procrustes-Aligned Embeddings for Improved Training</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>James Conley, David McNamee, Daniel J. Trainer, Evan Schwab, Mike Luk</p><p class="entry-summary">作者用 Procrustes 变换对齐多个已有语言模型的词嵌入空间，再按模型质量加权平均，为新架构初始化嵌入层。这允许复用已有分词器的模型从预训练权重受益，而不必复制整个网络；论文报告的预训练改善幅度较小。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06578" title="https://arxiv.org/abs/2612.06578" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06578</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">12</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06600" rel="noopener noreferrer">Coordination or Conditioning? What Parallel Decoding Loses in Diffusion Language Models</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Jipeng Li, Yanning Shen</p><p class="entry-summary">作者证明，扩散语言模型并行填词相对逐词填充的偏差，可拆为位置之间无法协调和预测未看到新填词两个部分。在 CoDA 与 LLaDA 的实验中，仅第二项就使贪心并行解码的 HumanEval 准确率降低 22.5–27.5 个百分点。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06600" title="https://arxiv.org/abs/2612.06600" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06600</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">13</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06649" rel="noopener noreferrer">High-Probability Generalization Analysis of LoRA Training by SGD</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Cheng Shou, Yunwen Lei</p><p class="entry-summary">论文分析 SGD 同时更新 LoRA 两个低秩因子时的优化与泛化，显式控制因子随训练增长的问题。作者在平滑性、梯度方差等假设下给出高概率界，并说明额外的有界条件如何改善收敛速率。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06649" title="https://arxiv.org/abs/2612.06649" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06649</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">14</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06650" rel="noopener noreferrer">Calibrated Closed-Form Direct Knowledge Editing in Language Models</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Martin Schr\&quot;oder</p><p class="entry-summary">BRaiN 通过逐层最小二乘求解，将指定事实变化写入低秩补丁，同时惩罚对需保留文本的扰动。在 Qwen3-0.6B 上，六个虚构事实均成功写入，但未见过的改写问法成功率为 71%。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06650" title="https://arxiv.org/abs/2612.06650" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06650</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">15</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06664" rel="noopener noreferrer">The Rank-Provenance Gap: Silent Remapping and Its Cost in Distributed LLM Training</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Weicheng Xue</p><p class="entry-summary">论文审计 16 条分布式启动路径，发现启动器可能在作业成功启动的同时，悄悄替换操作者指定的进程编号。部分跨机箱配置的 AllGather 带宽因编号交错而接近减半；作者建议在启动时对照主机清单核验实际映射。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06664" title="https://arxiv.org/abs/2612.06664" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06664</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">16</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06666" rel="noopener noreferrer">Break the Loop with Good Attention: Visual-Attention-Based Probes in GRPO Rewards to Mitigate Repetition Collapse</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Isabella Shapland, Hardy Chen, Cihang Xie, Yuyin Zhou</p><p class="entry-summary">FT-GRPO 只在任务奖励相同的轨迹之间，用冻结的视觉注意力探针区分优劣，避免探针误判压过任务得分。在 Qwen3-VL-8B-Thinking 上，域内准确率提高 3.4 个百分点，四元组重复与截断均减少约三分之一。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06666" title="https://arxiv.org/abs/2612.06666" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06666</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">17</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06690" rel="noopener noreferrer">Bridging the Gap Between Predictiveness and Steerability on Verifiable Tasks</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Ian Li, Loris D&#x27;Antoni, Rose Yu</p><p class="entry-summary">能区分对错答案的激活方向，未必是修改后能提高正确率的方向。作者从已评分回复估计奖励梯度，据此干预时，五种任务与九个模型的 45 个组合准确率点估计均提高，平均增幅为 13.9 个百分点。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06690" title="https://arxiv.org/abs/2612.06690" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06690</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">18</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06691" rel="noopener noreferrer">The Selection Rule Can Reverse LLM Abliteration Tool Comparisons: A Case Study of Heretic 1.x and 2.0 on Qwen2.5</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Richard J. Young</p><p class="entry-summary">研究复核多个开放模型的拒答行为编辑实验，发现搜索后选取哪个模型，会改变不同工具的表面排名。在一项同次搜索的重新导出比较中，改变允许的模型偏离上限便逆转了版本对比；作者建议同时报告选择规则和实际偏离量。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06691" title="https://arxiv.org/abs/2612.06691" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06691</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">19</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06719" rel="noopener noreferrer">KANRoute: Learned Adaptive Expert Routing for Energy-Efficient Mixture-of-Experts Language Models</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Walaa Amer, Fadi Kurdahi</p><p class="entry-summary">KANRoute 在冻结的 MoE 路由器上训练小型校正层，让简单词元少用专家。以 Qwen3-30B-A3B 为例，在困惑度同样上升 5% 时，每词元平均启用 6.15 个专家，而最佳免训练基线为 7.24 个。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06719" title="https://arxiv.org/abs/2612.06719" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06719</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">20</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06726" rel="noopener noreferrer">AWE-bench: Evaluating How Reliably LLM Agents Edit Language Model Weights</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Chi Liu, Xin Chen, Yuchuan Weng, Fangbo Tu, Srinivasan Manoharan</p><p class="entry-summary">AWE-bench 要求充当编辑器的语言模型在不使用梯度的条件下修改另一个模型，并同时通过能力保留检查。12 个编辑器共运行 69 次，只有四次通过全部数值门槛，严格审计后仅一次成功。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06726" title="https://arxiv.org/abs/2612.06726" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06726</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">21</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06732" rel="noopener noreferrer">Unified Continuous Diffusion for Multimodal Modeling</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Jiho Park, Sanghyun Lee, Junwan Kim, Seonghu Jeon, Seungyeon Back, Jungbin Cho, Deva Ramanan, Seungryong Kim</p><p class="entry-summary">作者从头预训练统一连续扩散模型，在相同条件下与自回归、离散扩散语言建模比较。连续扩散在偏重视觉的问答上领先，也较少在长图注中重复；自回归方案在文本生成、短图注和 OCR 上更强。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06732" title="https://arxiv.org/abs/2612.06732" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06732</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">22</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06745" rel="noopener noreferrer">Persona-Conditioned Memory Construction for Long-Term Role-Playing Agents</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Rongsheng Zhang, Ruofan Hu, Weijie Chen, Jiji Tang, Shengyang Xu, Junnan Ren, Tangjie Lv, Tao Jin, Zhou Zhao</p><p class="entry-summary">RoleMemo 检验模型如何从分散在长对话中的事实推断角色自身的理解。DualMem 将事实与角色视角下的推断分别存储并关联，训练后的 40 亿参数模型在事实回忆、推断回忆和角色回复质量上超过所测零样本记忆系统。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06745" title="https://arxiv.org/abs/2612.06745" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06745</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">23</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06756" rel="noopener noreferrer">CoEvo-RSI: A Recursive Self-Improvement Framework for Long-Horizon Model--Harness Co-Evolution</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Junde Wu, Jiayuan Zhu, Minhao Hu, Weixiang Shen, Fenglin Liu, Jiazhen Pan, Qirong Ho, Min Xu</p><p class="entry-summary">CoEvo-RSI 根据上轮改动的实测影响及历次故障归因，决定哪些任务用来更新模型、哪些用于更新其执行框架。在四项基准的 40 轮实验中，相比多个趋于停滞或退化的分配策略，模型与框架联合更新仍能取得进展。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06756" title="https://arxiv.org/abs/2612.06756" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06756</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">24</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06757" rel="noopener noreferrer">Learning at and Beyond the Competence Boundary for On-Policy Post-Training</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Yilei Zhao, Wentao Zhang, Xuan Wang, Lei Xiao, Wei Yang Bryan Lim</p><p class="entry-summary">CASE 保留靠近学生当前能力边界的题目，并让教师针对反复出现的错误生成可验证的中间练习。以 Qwen-3.5-9B 在代码、数学和金融任务上做在线后训练后，域外基准的平均首次答对率比基模提高 7.69 个百分点。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06757" title="https://arxiv.org/abs/2612.06757" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06757</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">25</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06759" rel="noopener noreferrer">Mitigating the Fairness Steering Tax by Complementing Prompting with Adaptive Activation Steering</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Yifan Liu, Yaokun Liu, Ching-Yu Lin, Daniel Yue Zhang, Ruichen Yao, Zelin Li, Gyuseok Lee, Mano Paul, Rahul Gupta, Dong Wang</p><p class="entry-summary">公平性提示可能让模型矫枉过正，连原本正确的事实也答错。PRISM 用探针识别此类表征并选择性校正；在三个基模的实验中，相比只加提示，人口统计事实题准确率最高提高 13.6 个百分点。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06759" title="https://arxiv.org/abs/2612.06759" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06759</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">26</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06768" rel="noopener noreferrer">ReLPO: Resolution-Lifted Policy Optimization for RL Post-Training of Autoregressive--Diffusion Language Models</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Junde Wu, Jiayuan Zhu, Minhao Hu, Weixiang Shen, Fenglin Liu, Jiazhen Pan, Qirong Ho, Min Xu</p><p class="entry-summary">ReLPO 将最终答案奖励沿混合语言模型的生成层级回传，使潜变量细化和自回归输出共享价值信号。作者在数学推理和代码生成上评估，并报告统一协议下六种扩散及混合基模均获改善。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06768" title="https://arxiv.org/abs/2612.06768" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06768</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">27</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06865" rel="noopener noreferrer">Rethinking Parameter Portability in Heterogeneous Model Transfer</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Zijing Niu, Fanghui Sun, Yongzheng Lu, Yan Zou, Junjun Wu, Guoqi Li, Jianguo Wu, Ying Ma</p><p class="entry-summary">论文区分参数本身携带的可迁移信息与通过配对激活、教师行为或目标数据重建出的能力。在受控实验中，只读参数的探针效果较弱，而改变目标回放数据量就能显著提高无源模型的成绩，说明不能仅凭迁移后分数推断参数可移植性。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06865" title="https://arxiv.org/abs/2612.06865" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06865</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">28</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06867" rel="noopener noreferrer">Align-SQL: Aligning Schema and SQL Representations for Small-Model Text2SQL</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Qin Wang, Youhuan Li, Zihui Si, Quanqing Xu, Chuanhui Yang, Peng Peng</p><p class="entry-summary">Align-SQL 在数据库模式和目标 SQL 中都明确列与表的对应关系，再进行监督微调和强化学习。在七个数据集上，这种表示对齐以较少合成训练数据和计算投入取得了优于比较基线的结果。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06867" title="https://arxiv.org/abs/2612.06867" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06867</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">29</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06874" rel="noopener noreferrer">RednoteMT:Technical Report</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Linjuan Wu, Yiwen Qiu, Ye Guo, Xinze Lyu, Dingming Li, Zhongyi Sang, Hui Yao, Xing Yue, Zhe Xue, Fei Zhao, Mu Chuan, Yao Hu, Xiaobo Wang, Weiming Lu, Jun Xiao, Yongliang Shen</p><p class="entry-summary">RednoteMT 系列针对社交媒体翻译训练，关注字面正确之外的文化含义、语气与表达意图。人评的 980 个 CUE-MT 示例中，专业版文化表达失效率为 4.49%，27B 模型不展开推理时为 5.82%。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06874" title="https://arxiv.org/abs/2612.06874" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06874</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">30</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06913" rel="noopener noreferrer">Lie Generation and Optimal-Depth Representation for Unnormalized Linear Attention</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Kuo Gai, Xiayang Li, Shihua Zhang</p><p class="entry-summary">论文从代数角度研究堆叠非归一化线性注意力头能表示哪些高阶交互。作者给出精确构造，并从多项式次数增长推导匹配的深度下界，刻画此类注意力的表达能力。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06913" title="https://arxiv.org/abs/2612.06913" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06913</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">31</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06917" rel="noopener noreferrer">RSR-Edit: Suppressing Contextual Knowledge Rollback via Stage-Specific Refinement</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Keli He, Xiaopeng Li, Shasha Li, Jintao Tang, Puzhen Su, Chunxi Guo, Chen Xu, Ting Wang</p><p class="entry-summary">编辑后的语言模型在干净提示下能答出新事实，但遇到提及旧事实的上下文时可能回退。RSR-Edit 将事实回忆分阶段施加约束，在五种编辑方法与三个基模上通常能减少这种回退。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06917" title="https://arxiv.org/abs/2612.06917" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06917</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">32</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06928" rel="noopener noreferrer">Fast and Slow Thinking in AI</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>GuangYang Wu</p><p class="entry-summary">作者以 50 次完整训练比较 19 种自适应计算架构，发现短程训练中优于标准 MoE 的设计未必在长程仍领先。Fast-Slow Loop-MoE 把整块循环与跳过计算结合，在相同算力下多训练 22.4% 的词元，并在三次种子实验中取得最低验证损失。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06928" title="https://arxiv.org/abs/2612.06928" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06928</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">33</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06943" rel="noopener noreferrer">DoubtMem: Operation-Level Faithfulness Rewards for Hallucination-Resistant Memory Extraction</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Zepeng Bao, Tao Ruan, Sheng Yan, Luowen Liu, Kun Huang, Qianlong Xie, Xingxing Wang, Tieyun Qian</p><p class="entry-summary">DoubtMem 不只按最后问答是否正确给奖励，而在每次写入或改动记忆时检查该操作有没有原文依据。在 HaluMem 上，该方法的问答准确率为 68.00%，记忆幻觉率为 11.83%。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06943" title="https://arxiv.org/abs/2612.06943" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06943</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">34</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06971" rel="noopener noreferrer">Natural in form, artificial in meaning: AI writing at book scale</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Sarin Nhek, Alessandra Biancolillo, Nicol\`o Defenu</p><p class="entry-summary">作者用迭代自条件生成百万词元文本，与一万本人类书籍按长度配对比较。机器生成文本能复现部分长程统计规律，但词汇更窄、用词重复更规律，也更常重访旧想法而非引入新材料。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06971" title="https://arxiv.org/abs/2612.06971" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06971</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">35</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06988" rel="noopener noreferrer">Action-Contrast DPO: Agent Calibration with Competing Actions</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Yanlong Song, Xiaofei Zhou, Jizheng Ma, Yu Wang, Geyuan Zhang, Gaopeng Gou, Gang Xiong</p><p class="entry-summary">AC-DPO 在同一个决策状态下比较直接回答、澄清或拒绝等竞争动作，用离线教师评价动作内容，再学习局部偏好。在六个数据集上，这比所测模仿和置信度路由基线更能选择合适动作，并减少过度拒答。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06988" title="https://arxiv.org/abs/2612.06988" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06988</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">36</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07005" rel="noopener noreferrer">CED-Loop: Depth Looping for Memory-Bound Decoder Inference</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Xinyu Nan, Zinan Wang, He Huang, Zhiyuan Lin, Zhenzhe Sun, Peng Geng</p><p class="entry-summary">CED-Loop 将因果编码器—解码器与深度循环结合，使多个解码块复用权重以及同一份全局键值投影。这样，增加循环次数不再增加全局 KV 缓存；论文报告训练收敛和评测质量与对照模型相当。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07005" title="https://arxiv.org/abs/2612.07005" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07005</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">37</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07023" rel="noopener noreferrer">Assess, Then Answer: Limiting Over-Refusal in Multilingual Safety Self-Distillation</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Maxim Iziumov, Rinat Mullakhmetov, Valentin Malykh, Ivan Titov</p><p class="entry-summary">ATA 将多语言安全自蒸馏分为评估请求和生成回答两步，教师可借助英文译文判断哪些内容应当回答。与译文监督微调和 DPO 相比，实验中的 Qwen3.5 与 Ministral 同时减少有害服从和无害请求误拒。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07023" title="https://arxiv.org/abs/2612.07023" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07023</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">38</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07026" rel="noopener noreferrer">Learning Token-Population Geometry for Sparse Mixture-of-Experts</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Yiyang Guo, Rui-Jie Zhu, Jing Qiao, Zhongzhu Zhou, Hao Ye</p><p class="entry-summary">GGLR 跟踪分配给各专家的词元表征均值，在相对坐标系下学习路由方向，并将其与流量均衡分开处理。在八种路由方案的比较中，作者报告该方法相对所比无损均衡基线将全局最大负载偏差降低 23.1%，同时降低困惑度。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07026" title="https://arxiv.org/abs/2612.07026" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07026</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">39</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07027" rel="noopener noreferrer">Right Answer, Wrong Chain: Aligning Scientific Inference in Document Visual Question Answering</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Seunghwan Bang, Jisu Shin, Taewon Yun, Kyungmin Choi, Sundong Kim, Xiaoxiao Li, Hwanjun Song</p><p class="entry-summary">SciGround 要求模型先定位科学文档中的证据区域，再给出推理和结论；引用区域不正确，后续两步就不能获得奖励。在三项文档视觉问答基准上，9B 模型整链平均准确率为 47.5%，高于所测最佳专有模型的 42.1%。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07027" title="https://arxiv.org/abs/2612.07027" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07027</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">40</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07046" rel="noopener noreferrer">TraceDx: Criticality-Weighted Atomic Facts as a Training Signal for Sequential Clinical Diagnosis</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Jiayi Li, Sunny Chung, Don Chamil Codipilly, George Marek, Varan Perananthan, Dennis L. Shung, Bradly C. Stadie</p><p class="entry-summary">TraceDx 把诊断证据拆成原子事实，并按每条事实对鉴别诊断的重要性分配强化学习反馈，而非只奖励最终诊断。在两套病例数据上，所训开放模型超过多个基线；病例级分析中，找回关键证据比单纯收集更多材料更能预测成功。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07046" title="https://arxiv.org/abs/2612.07046" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07046</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">41</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07057" rel="noopener noreferrer">Whispers of the One Ring: Backdooring LLMs through Hidden Token Distributions</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Chen Chen, Jiaxin Gao, Yuxuan Huang, Xueluan Gong, Qian Wang, Kwok-Yan Lam</p><p class="entry-summary">论文研究语言模型权重或外部微调环节被污染时，常规文本触发检查可能遗漏的风险。其结果提示，部署方不能仅凭表面语言流畅或少数测试输入上的正常行为判断模型安全。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07057" title="https://arxiv.org/abs/2612.07057" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07057</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">42</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07066" rel="noopener noreferrer">PaRe: Pareto Frontier Snapshot-Based Resampling for Efficient Agent RL</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Xi Chen, Shuai Yang, Renxi Liu, Chen Tang, Zhaomou Song, Xian Wang, Xing Li, Xiaoguang Li, Weizhe Lin, Yaoyuan Wang</p><p class="entry-summary">PaRe 从智能体轨迹中保存工作区快照，按评价条件的剩余缺口与不确定度选择值得继续探索的节点。ClawGym 上训练 Qwen3-4B 时，它比 GRPO 用时少 8.3%、训练词元少 12.5%，同时改进三次采样指标。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07066" title="https://arxiv.org/abs/2612.07066" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07066</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">43</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07094" rel="noopener noreferrer">Accept, Repair, or Restart: Step-Level Risk-Aware SLM-LLM Collaboration</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Hongyi Yang, Ke Ma, Yanshan Li, Linhui Dai, Yangxue Li, Lizheng Zu, Pan Zhou</p><p class="entry-summary">RADA 在推理的每一步判定应接受当前结果、进行局部修正，还是请更强模型重新生成，而非整条回答只用一个升级阈值。跨多种大小模型组合，数学推理平均准确率相对最佳协作基线最高提高 4.33 个百分点。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07094" title="https://arxiv.org/abs/2612.07094" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07094</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">44</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07110" rel="noopener noreferrer">Critical Batch Size for LLM Policy Optimization</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Rachit Bansal, Clara Mohri, Natalie Abreu, David Alvarez-Melis, Sham Kakade</p><p class="entry-summary">研究区分扩大 GRPO 批量的两种方式：增加不同提示，或给同一提示生成更多回答。低于临界批量时，达到目标表现所需的更新步数近似与批量成反比；增加不同提示能把这一高效区间延伸到更大批量。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07110" title="https://arxiv.org/abs/2612.07110" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07110</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">45</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07134" rel="noopener noreferrer">CompactSkills: From Textual Skills to Latent Steering for LLM Agents</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Weixuan Wang, Minghao Wu, Wei Wu</p><p class="entry-summary">CompactSkills 将技能说明压缩为连续向量，通过交叉注意力注入冻结模型，并以读取完整说明时的回复训练压缩模块。每项技能用 32 个向量时平均约压缩 50 倍，首词延迟与词元消耗下降，代价是平均准确率略低于使用全文。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07134" title="https://arxiv.org/abs/2612.07134" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07134</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">46</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07143" rel="noopener noreferrer">GaNsZO: Gauss-Newton Step-sized Zeroth-Order Optimization for Memory-Efficient LLM Fine-Tuning</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Xuanlin Yang, Zhoutong Wu, Pengyun Yue, Kun Yuan, Zhouchen Lin</p><p class="entry-summary">GaNsZO 为只需前向计算的零阶微调引入高斯—牛顿型步长，避免为每个参数保留曲率估计。相比 HiZOO，显存开销最高减少 43%；在部分设置中达到可比损失的端到端速度最高提高 6 倍。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07143" title="https://arxiv.org/abs/2612.07143" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07143</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">47</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07148" rel="noopener noreferrer">FinJev: A System One Model for Multi-Task Financial Risk Scoring</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Yaodong Yang, Hongyao Tang, Yi Ma, Xingyu Fan, Li Huang, Weixun Wang, Jinpeng Li, Yang Yu, Tianpei Yang</p><p class="entry-summary">FinJev 将金融风险任务统一为输出事件概率，供有限复核预算下的案件排序使用。作者构建了覆盖 31 项任务的 JevFinBench；相对分任务训练的 XGBoost，FinJev 的宏平均 ROC-AUC 高 2.98 个百分点。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07148" title="https://arxiv.org/abs/2612.07148" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07148</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">48</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07153" rel="noopener noreferrer">Twinkle: A Composable Training-as-a-Service Infrastructure for Multi-Tenant Post-Training</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Yuze Zhao, Peixiang Tan, Yunlin Mao, Kaiwen Wei, Jinghan Hu, Jialin Li, Lingchen Cai, Yingda Chen, Meiqing Zhang</p><p class="entry-summary">Twinkle 让多个租户共用常驻基模，只隔离各自的适配器与训练状态，并将训练操作暴露给客户端组合。在 32 张 NPU 上三个租户共享 284B 模型，设备内存用量减少 65.9%，更新耗时增加 4.9%。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07153" title="https://arxiv.org/abs/2612.07153" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07153</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">49</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07240" rel="noopener noreferrer">GraphGram: Compressing LLM Input Embeddings with Shared Spelling Graphs</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Chenyang Zhao</p><p class="entry-summary">GraphGram 保留分词器和解码器，借助共享拼写子图重建部分输入嵌入。在 Qwen3.8-27B 的指定拉丁字母及 ASCII 词表行上，原始存储是图表示的 35.5 倍，代价是 WikiText-103 困惑度平均上升 7.0%。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07240" title="https://arxiv.org/abs/2612.07240" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07240</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">50</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07244" rel="noopener noreferrer">AraCuisine: Culturally Grounded Instruction-Tuning and Benchmarking for Arabic Culinary Reasoning</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Abed Alhakim Freihat, Younes Samih, Sarfraz Ahmad, Mostafa Awad, Mohamed Anwar, Farah Atif, Momina Ahsan, George Ibrahim, Fajri Koto, Preslav Nakov</p><p class="entry-summary">AraCuisine 将 6.5 万条阿拉伯语食谱规范化并检查约束，用来构造指令微调数据，另以 1532 道人工验证问题评测。五种模型微调后，在食材、地域及饮食约束等推理上的准确率提升 2.43–9.22 个百分点。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07244" title="https://arxiv.org/abs/2612.07244" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07244</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">51</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07274" rel="noopener noreferrer">Compatible Constraint Pools Direct Unseen Capability Formation</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Mian Wang</p><p class="entry-summary">作者比较两组训练约束同时呈现和分阶段呈现是否会诱导相同的未见能力。在模乘实验中，两组数据单独训练均不能解决新目标，同时训练五次均全部答对；相同样本量和更新次数的分阶段对照仍为零。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07274" title="https://arxiv.org/abs/2612.07274" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07274</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">52</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07331" rel="noopener noreferrer">Suspicion of the user outlasts a refused jailbreak through a neural circuit in language models</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Keuntae Kim, Yong Suk Choi</p><p class="entry-summary">八个开放权重模型的实验表明，一次有害请求被拒后，同一用户后来的无害提问也更易被拒。干预实验将其与读取历史轮次的内部回路相联系；在部分模型上，同一信号也有助于识别分散在多轮中的有害意图。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07331" title="https://arxiv.org/abs/2612.07331" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07331</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">53</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07339" rel="noopener noreferrer">Equal Predictive Information, Unequal Context Utilization: Evidence Structure in Long-Context Language Models</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Shu Zhou, Jinman Leng, Yufei Song, Xin Wang, Tao Fan, Hao Wang</p><p class="entry-summary">等长上下文即使包含相同数量的预测信息，模型也未必能利用到同等程度。研究分离可用信息与实际利用缺口；结合证据结构的预测器相对只用长度预测，将留出集误差的均方根降低 63%。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07339" title="https://arxiv.org/abs/2612.07339" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07339</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">54</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07364" rel="noopener noreferrer">Autoregressive-to-Block-Diffusion Transfer Needs Its Anchor</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Haibo Feng, Ruiqi Liang, Dongyang Jin, Huanyu Wang, Jianguo Li, Hanyang Peng, Shiqi Yu</p><p class="entry-summary">从自回归检查点转为分块扩散时，新的注意力掩码可能破坏首词元原本承担的锚点作用。ReAnchor 在首个去噪块保留一个只能关注自身的位置，在六项下游基准上均超过标准分块扩散迁移。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07364" title="https://arxiv.org/abs/2612.07364" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07364</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">55</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07395" rel="noopener noreferrer">MiniMax Sparse Attention 2: Hardware-Efficient Long-Context Modeling at Frontier Scale</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Xunhao Lai, Vito Zhang, Yufeng Yang, Weiqi Xu, Xiaoyu He, Xiaolong Li, Yanxi Wu, Haichao Zhu, Qingliang Zhang, Da Chen, Zihang Ma, Xingyi Han, Yulong Ao, Songquan Zhu, Jinkai Hu, Zhaowu Pan, Zekun Li, Jiayao Li, Ziyao Ren, Simin Xiong, Jingkai Zhou, Haohai Sun, Pengyu Zhao</p><p class="entry-summary">MiniMax Sparse Attention 2 联合设计共享 KV、稀疏块索引与 GPU 内核，配套的 MagiSparse 系统让上下文并行通信与计算重叠。部署到 MiniMax-M4 后，每层每词元 KV 缓存为 M3 的四分之一；相较旧版稀疏注意力，FP8 预填充和解码的注意力吞吐分别为 4.48 倍与 8.00 倍。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07395" title="https://arxiv.org/abs/2612.07395" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07395</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">56</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07486" rel="noopener noreferrer">Rate, class, and the missing conserved quantity in language models</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Ron Yellin Bergovoy, Yaniv David, Doron Gower</p><p class="entry-summary">作者区分残差网络随深度增长的类型与同一类型内的增长速率，并考察一次上下文承诺能跨越多少次窗口。在所测语言模型中，经过十次窗口传递后，对此前承诺的保持已接近随机水平；作者据此提出应研究如何保存承诺而非只降低单步误差。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07486" title="https://arxiv.org/abs/2612.07486" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07486</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">57</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07530" rel="noopener noreferrer">UrbanAtlas: An Agentic Vision-Language Model for Spatio-Temporal Reasoning in Dynamic Urban Sensing</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Tianhui Liu, Hetian Pang, Xin Zhang, Hongyuan Su, Jie Feng, Yong Li, Pan Hui</p><p class="entry-summary">UrbanAtlas 在卫星、街景和跨视角数据上训练 8B 视觉语言智能体，把反馈分给不同证据和推理步骤。在 12 种城市时空推理设置中准确率为 0.608，较 Qwen3-VL-8B 基模相对提高 35.9%，并能迁移到未见城市。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07530" title="https://arxiv.org/abs/2612.07530" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07530</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">58</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07534" rel="noopener noreferrer">VISTA: Efficient Multi-Teacher On-Policy Distillation for Large Language Models via Routing-Preserving Importance Sampling</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Lingyuan Liu, Mengxiang Zhang</p><p class="entry-summary">VISTA 保留主专家教师，同时用重要性采样选择性查询其他教师，以免每条轨迹都运行整个教师池。在 Qwen2.5 上，平均每条轨迹调用 1.5 次教师而非 3 次，取得完整教师池平均恢复效果的 97.3%。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07534" title="https://arxiv.org/abs/2612.07534" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07534</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">59</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07552" rel="noopener noreferrer">When Can You Trust a Jev Probability? Typed Decision Models as Measurements</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Rafet Sifa, Rajkumar Ramamurthy, Tobias Deu{\ss}er, David Berghaus</p><p class="entry-summary">论文检验限制下一词元候选集得到的概率，何时可当作可信的事件测量值。作者比较监督微调与强化学习目标，发现单标签训练的模型对人类意见分歧样本仍很自信，且移除证据后置信度未必随之降低。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07552" title="https://arxiv.org/abs/2612.07552" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07552</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">60</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07560" rel="noopener noreferrer">Learning an Independent Repair Agent from Counterfactual Rollouts</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Yancheng Li, Chengzhuo Tong, Xinyang Jiang, Zhipeng Xu, Mingkun Chang, Yushuo Guan, Yuanxing Zhang, Dongsheng Li, Zhengzhou Zhu, De Cheng, Nannan Wang</p><p class="entry-summary">CORA 对比干预和不干预同一智能体轨迹的后果，单独训练修复模型，再将验证有效的修复蒸馏给执行模型。在 AppWorld、BFCL、WebArena 和 OSWorld 上，作者评估了选择性干预及由此获得的策略改善。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07560" title="https://arxiv.org/abs/2612.07560" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07560</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">61</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07568" rel="noopener noreferrer">Theory of Adaptation and Retention</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Ali Zindari, Rotem Mulayoff, Bruno Loureiro, Sebastian U. Stich</p><p class="entry-summary">论文在线性预测设定中分析微调对新任务适应和保留预训练知识之间的冲突，即使可访问两类数据，线性更新也不一定能兼顾二者。由最小均方误差预测器启发的输入依赖修正在一定高斯分离条件下能控制遗忘，无需重放预训练样本。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07568" title="https://arxiv.org/abs/2612.07568" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07568</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">62</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07578" rel="noopener noreferrer">Known in Latent, Lost in Decoding: The Representation--Execution Gap in Full-Duplex Speech</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Haoyu Zhang, Jiajun Deng, Zongxian Yang, Yulong Chen, Zinco J, Yifan Zhang</p><p class="entry-summary">作者在四种全双工语音模型中发现，冻结隐状态已能区分真正换人与背景干扰，但解码器仍会错误地抢话或沉默。BRIDGE 学习两个轻量门控，将这些信号映射成说或听的动作，在四种模型上均改进轮次交接表现。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07578" title="https://arxiv.org/abs/2612.07578" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07578</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">63</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07596" rel="noopener noreferrer">MOST: Model Merging via Orthogonal Space Transformation</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Hongbo Chen, Zhekai Du, Zhifei Liao, Fengling Li, Jingjing Li</p><p class="entry-summary">MOST 在合并参数高效微调的任务更新前，先求正交变换，尽量让不同任务的更新落在不同坐标上。然后在该空间稀疏化、合并并逆变换，作者报告多基准综合表现优于既有合并方法。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07596" title="https://arxiv.org/abs/2612.07596" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07596</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">64</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07614" rel="noopener noreferrer">Simple Training Data Modifications Improve AI Backdoor Persistence</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Will Knottenbelt, Felix Tudose, Divya Agarwal</p><p class="entry-summary">论文评估引入语言模型的后门能否被后续干净训练清除，发现后训练并不必然消除已有异常行为。实验尚未覆盖完整前沿模型训练流程；作者建议将训练链条中的持续性纳入规模化安全验证。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07614" title="https://arxiv.org/abs/2612.07614" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07614</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">65</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07618" rel="noopener noreferrer">Transition-Regularized Unit Attention: Goal-Conditioned Selection for Multi-Step Reasoning over Text</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Yao Wang, Katsumi Inoue, Weiqun Wang, Kun Gao</p><p class="entry-summary">TRUA 给预训练文本编码器增加受目标约束的中间证据选择，使其学习从当前事实转到下一条相关事实。实体路径和命题推理测试中，它比匹配的内容注意力更常找齐多步证明所需的全部前提，也更能泛化到长链。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07618" title="https://arxiv.org/abs/2612.07618" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07618</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">66</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07676" rel="noopener noreferrer">Minimalist Recursive Self-Improvement: Autonomous Strategy Evolution and Its Stability Limits</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Yuxiang Lu, Dongjie Wang, Yanjie Fu, Yanyong Huang, Dong Han, Wei Fan</p><p class="entry-summary">作者在固定数学语料上比较带外部脚手架的自训练与仅靠答案验证的在线强化学习。1.5B 模型在三个种子上用约十分之一的原报告加速器时数达到前者的平均最终准确率，但继续增加工具调用并不保证推理继续改善。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07676" title="https://arxiv.org/abs/2612.07676" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07676</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">67</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07682" rel="noopener noreferrer">Loop2Vec: Depth-Recurrent LLMs as Reasoning Retrievers</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Jakob Sturm, Altin Azizi, Andre Luckow, Georg Groh</p><p class="entry-summary">Loop2Vec 将深度循环语言模型改造成检索器，把检索前的思考从额外生成词元转为共享层的反复计算。在 BRIGHT 上，1.4B 模型达到所比 4B 和 8B 检索器的相近水平，GPU 内存需求少约 3.70–5.34 倍，但吞吐降低 8%–33%。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07682" title="https://arxiv.org/abs/2612.07682" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07682</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">68</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07712" rel="noopener noreferrer">When Teachers Follow Student Errors: Restoring Action-Level Self-Distillation</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Lei Ye, Hao Chen, Yichen Zhang, Yonggang Qi</p><p class="entry-summary">在线自蒸馏中，学生先写出的错误推理也可能误导有额外信息的教师。ReActOPSD 专门训练智能体判断何时应重新考虑下一步动作，而不要求抛弃已有推理；在 WebShop 上报告 71.43% 的成功率。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07712" title="https://arxiv.org/abs/2612.07712" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07712</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">69</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07718" rel="noopener noreferrer">The Style of Thinking: Linguistic Fingerprints of Reasoning Traces</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Alessio Miaschi, Cristiano Ciaccio, Felice Dell&#x27;Orletta, Giulia Venturi</p><p class="entry-summary">作者在三个模型家族、四种基准上比较七个推理模型生成的思维链，分析词汇、句法和篇章标记。成功和失败轨迹在措辞上的差别以推理开头和结尾最明显，但这些关联本身不能证明改变措辞就会改善推理。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07718" title="https://arxiv.org/abs/2612.07718" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07718</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">70</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07723" rel="noopener noreferrer">Separating Rate from Signal in Per-Token Masking Schedules in Diffusion Language Models</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>\&quot;Ovg\&quot;u \&quot;Ozdemir, Erdem Akag\&quot;und\&quot;uz</p><p class="entry-summary">研究将扩散语言模型逐词元掩码策略的效果拆成平均掩码率、权重分散度和权重分配对象三个因素。匹配前两项后，主题相关性信号未胜过相似度信号，而语料词频权重反倒不及将同一组权重随机置换。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07723" title="https://arxiv.org/abs/2612.07723" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07723</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">71</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07748" rel="noopener noreferrer">Distillation Without Completion: Decoupling On-Policy Distillation from Full Vocabularies and Full Rollouts</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Yuyang Zhang, Yuxin Li</p><p class="entry-summary">DWC 从候选词元子集估计教师监督，并允许按已生成前缀更新学生，不再等待整条轨迹结束。在数学推理蒸馏实验中，训练从 5.36 小时降至 3.32 小时，六项基准宏平均准确率由 53.41% 升至 55.02%。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07748" title="https://arxiv.org/abs/2612.07748" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07748</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">72</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07814" rel="noopener noreferrer">Feynman-0 Flash: First Steps Toward Scalable RL on Science Tasks</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Xiangyi Li, Bingran You, Bo Liu, Wenjun Ke, Shuyi Wang, Felix Schwarzfischer, Ria Rosenauer, Min Chen, Carrie Chen, Patrick Butler, Binxu Li, Wenbo Chen, Hanchung Lee</p><p class="entry-summary">Feynman-0 Flash 从 GLM-5.3-Flash 出发，只在物理学家编写的研究任务上做智能体强化学习，以程序化测试给奖励。训练后在所测五项基准上均高于起点，其中包括不属于物理训练域的编程任务。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07814" title="https://arxiv.org/abs/2612.07814" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07814</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">73</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07885" rel="noopener noreferrer">No Silver Bullets for Top-Ranked ARC-AGI-2 &amp; 3 Agents</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Yi-Chia Chen, Simon Frieder</p><p class="entry-summary">作者描述如何在硬件与时间受限、无法联网的条件下运行开放权重 ARC 智能体，采用专家裁剪、量化感知蒸馏和跨工具调用的状态复用。该研究将模型压缩与执行系统的优化放在同一套任务预算下考察。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07885" title="https://arxiv.org/abs/2612.07885" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07885</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">74</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07921" rel="noopener noreferrer">Formatting Instructions For Workshop on Neural Network Artifacts as a New Data Modality</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Amartya Hatua</p><p class="entry-summary">论文训练轻量适配器，要求语言模型报告被干预的内部概念，并用与内部状态冲突的提示区分真正读出与输入猜测。常规训练中近乎满分的报告在去相关测试中会失效，表明单看报告准确率不足以证明模型能内省。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07921" title="https://arxiv.org/abs/2612.07921" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07921</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">75</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06478" rel="noopener noreferrer">O-JAT: Object-centric Reasoning-Action-Observation Joint Agentic Training for Video Understanding</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Qi Long, Ziyi Rong, Mei Yuan, Yizhou Zhao, Lei Wang, Yang Liu, Min Xu</p><p class="entry-summary">O-JAT 围绕视频中的对象组织视觉工具，将推理、操作和观察放在三阶段智能体训练中联合优化。以 Qwen3-VL-8B 为协调模型的系统在物理异常检测和人机物体交互问答两类任务中超过所测较大模型和智能体基线。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06478" title="https://arxiv.org/abs/2612.06478" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06478</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">76</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06584" rel="noopener noreferrer">Cross-Modal Repair: Words Alone Reduce Measured Misalignment on Images in a Vision-Language Model</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Alan Wenzhuo Xue, Guancheng Chen, Yifei Qian, Tianle Duan, Kai Zang</p><p class="entry-summary">作者用纯文字描述继续训练带有失准适配器的视觉语言模型，发现图像问题上的评判失准率也明显下降。但无关文字训练已解释大部分改善，且修复后容易复发；结果局限于一个 8B 模型和一种诱导任务。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06584" title="https://arxiv.org/abs/2612.06584" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06584</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">77</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06623" rel="noopener noreferrer">FAR-1: a robotics-native omni-model</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>FAR Technical Staff</p><p class="entry-summary">FAR-1 是统一处理文本、图像、深度图、分割掩码和机器人动作的自回归多模态基模。在论文所测多项感知任务上，它超过部分专用模型，也能进行视觉生成而未见对感知结果的明显损害。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06623" title="https://arxiv.org/abs/2612.06623" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06623</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">78</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06627" rel="noopener noreferrer">Low-Cost Post-Training for Faster Pointing in Generalist VLMs</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Nikolaj Hindsbo, Tony Lei, Sina Ehsani, Bhanu Pallakonda, Dakshi Goel, Prag Mishra</p><p class="entry-summary">作者用 5 万个公共样例和低秩适配器，让通用视觉语言模型只用两个专用坐标词元输出一个点。四个模型的 PointArena 准确率提升 4.5–18.4 个百分点，回放模型原有回答可恢复仅训练定位时损失的大部分通用能力。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06627" title="https://arxiv.org/abs/2612.06627" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06627</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">79</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06638" rel="noopener noreferrer">Too Many Paths to Forget: Adaptive Layer Skipping Defeats Unlearning in Vision-Language Models</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Nima Naderloui, Shenao Yan, Binghui Wang, Yuan Hong</p><p class="entry-summary">论文考察开放视觉语言模型经过遗忘训练后，常规解码不再输出的信息是否确实已被消除。结果表明，固定推理路径下的成功遗忘并不保证其他计算路径也安全，因此评测需要覆盖模型内部执行方式的变化。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06638" title="https://arxiv.org/abs/2612.06638" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06638</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">80</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06673" rel="noopener noreferrer">Shall I Uncensor Thee Now or Later? A Tale of Abliteration and Quantization</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Richard J. Young</p><p class="entry-summary">论文检验量化能否恢复被权重编辑削弱的拒答行为。在三个开放模型家族的对照中，量化不是可靠的安全保障；只统计拒答率也会遗漏编辑和量化对其他行为的影响。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06673" title="https://arxiv.org/abs/2612.06673" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06673</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">81</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06681" rel="noopener noreferrer">NeuronSpark-Vision: Parameter-Matched Spiking Visual Towers for Frozen Multimodal Models</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Zhengzheng Tang, Hao Zhu, Zhewei Chen, Tao Dajiang</p><p class="entry-summary">NeuronSpark-Vision 在接收端、词元接口和参数预算不变的条件下，用脉冲循环网络替换冻结多模态模型的视觉塔。在五个图像基准上保留原编码器平均任务表现的 95.7%，作者还通过 FPGA 实例检查实际可用的事件运算。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06681" title="https://arxiv.org/abs/2612.06681" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06681</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">82</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06700" rel="noopener noreferrer">Seeing is Not Necessary: Rethinking the Limitation of Visual Grounding in Multimodal Reinforcement Learning with Verifiable Rewards</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Quanlin Chen, Kun Xiang, Terry Jingchen Zhang, Bokai Zhou, Xiuwei Chen, Chunjin Ye, Haijun Wu, Weijie Huang, Shunlin Rong, Xianming Liu, Xiaodan Liang</p><p class="entry-summary">Blind RL 在多模态强化学习时移除图像，只在测试时恢复。即便任务实际需要视觉，得分也常有提升；受控实验将其主要归因于减少推理不收敛和改善答题模式，说明涨分本身不足以证明视觉定位能力增强。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06700" title="https://arxiv.org/abs/2612.06700" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06700</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">83</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06721" rel="noopener noreferrer">Rethinking Text-First Pretraining for Audio Language Models</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Joosung Lee, Shukjae Choi, Cheonbok Park, Shinyoung Joo, Hwiyeol Jo, Soyoon Kim, Joonsuk Park, Jeonghoon Kim</p><p class="entry-summary">作者固定预训练预算，比较先训练文本再加入音频，与从头联合学习文本和音频两种路线。联合训练取得了更好的能力平衡，这一趋势也见于 MoE、语音生成和后续语音问答微调，并非简单的跨模态正迁移就能解释。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06721" title="https://arxiv.org/abs/2612.06721" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06721</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">84</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06841" rel="noopener noreferrer">CARPO: Calibrated Affective Reasoning Policy Optimization for Multimodal Emotion Recognition</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Haobo Liang, Changsheng Ma, Jiajie Jing, Baozhen An, Kai Li, Bin Hu, Minqiang Yang</p><p class="entry-summary">CARPO 用预测正确性调节多模态情绪识别中的推理一致性奖励，防止逻辑连贯但读错情绪的回答被强化。该方法还抑制过尖的置信分布；作者报告在多项基准上改善情绪识别，并以消融实验区分两项机制的作用。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06841" title="https://arxiv.org/abs/2612.06841" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06841</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">85</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06846" rel="noopener noreferrer">SMVP: Multi-View Visual Token Pruning for Accelerating Vision-Language Spatial Understanding</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Yunfeng Fan, Zien Wang, Jinqiang Cui, Wenchao Xu, Jiankun Yang</p><p class="entry-summary">SMVP 在多个视角之间联合裁剪视觉词元，保留支持空间判断的位置证据，去除重复内容。在三项基准上只保留 10% 视觉词元时，两种模型分别保持完整输入表现的 98.4% 和 95.1%，语言模型部分仅需约 13% 的计算量。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06846" title="https://arxiv.org/abs/2612.06846" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06846</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">86</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06875" rel="noopener noreferrer">Unifying Expert Distillation for Multimodal Understanding and Generation</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Quanfeng Lu, Yike Wang, Yuheng Lei, Haotian Liang, Jiayuan Guo, Sijun He, Ping Luo</p><p class="entry-summary">IRIS-OPD 在同一学生当前访问的状态上，分别用专长教师监督文本理解的下一词元分布及图像生成、编辑的流速度。在 22 项基准中，统一学生 BAGEL 的理解、生成与编辑三类任务平均表现均有提高。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06875" title="https://arxiv.org/abs/2612.06875" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06875</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">87</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07010" rel="noopener noreferrer">RV-WSP: Forward-Only Weight Editing for Ten-Class Visual Recognition</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Haonan Tong, Zheng Pan</p><p class="entry-summary">研究只更新视觉语言模型词表中对应十个类别的输出行，利用缓存激活实现无需反向传播的识别适配。在一项 Qwen 的 MNIST 对比中，单视图编辑仅占 22 KB，而 LoRA 为 5.42 MB；构建耗时的优势依赖缓存复用。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07010" title="https://arxiv.org/abs/2612.07010" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07010</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">88</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07018" rel="noopener noreferrer">Advancing Multimodal Large Language Models for Oracle Bone Inscription Interpretation via Grounded Chain-of-Thought</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Zijian Chen, Wenjie Hua, Tingzhu Chen, Wenjun Zhang, Guangtao Zhai</p><p class="entry-summary">作者整理 17491 张甲骨拓片和超过 18.1 万条字级标注，让视觉语言模型学习字形区域及其阅读顺序。OBIVR 分阶段训练模型定位、重排并解读这些区域，在多个甲骨文任务上超过所测基线。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07018" title="https://arxiv.org/abs/2612.07018" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07018</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">89</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07060" rel="noopener noreferrer">Reason Slowly, Drive Fast: Distilling Explicit Reasoning into Latent Tokens for End-to-End Driving</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Yifeng Xiong, Chenxi Lin, Feng Qiao, Wei Liu, Yikai Wang, Xiaohui Xie, Xianming Liu, Hang Zhang</p><p class="entry-summary">RIDE 先用显式推理学习驾驶规划，再把推理蒸馏到潜在决策词元，使部署时不必逐词生成理由。在 WOD-E2E 上，2B 模型的测试评分为 8.0163，同时降低了相对显式推理的推理时延。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07060" title="https://arxiv.org/abs/2612.07060" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07060</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">90</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07106" rel="noopener noreferrer">ShiftShield: Detecting Jailbreak Attacks against Large Vision-Language Models via Monitoring Perception-to-Decision Safety Dynamics</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Hongyi Li, Chu Wang, Yang Yang, Chengxuan Zhou, Yufei Wang, Xinrui Yang, Jiawei Ye, Jie Wu</p><p class="entry-summary">ShiftShield 监测视觉语言模型从视觉感知到输出决策的内部安全信号，以检测异常而不依赖改写最终答案。在多类安全测试中，该方法将平均攻击成功率降低 18.8–36.9 个百分点，并维持正常请求上的效用。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07106" title="https://arxiv.org/abs/2612.07106" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07106</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">91</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07173" rel="noopener noreferrer">Fused Multi-Latent Reasoning: Unified Multimodal Reasoning in Latent Space</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Tianrun Xu, Qixun Wang, Yue Sun, Yuan Wang, Fengyun Rao, Jing Lyu, Yifan Sun, Jing Liu, Feng Chen</p><p class="entry-summary">FMLR 用逐步融合的视觉与文本表征监督潜在推理单元，再用强化学习同时奖励答对、足够早地停止和较低潜变量开销。相较显式输出推理过程的基线，所测视觉语言任务上准确率提升，输出词元更少。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07173" title="https://arxiv.org/abs/2612.07173" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07173</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">92</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07248" rel="noopener noreferrer">Tracing What LoRA Learns in Continual Biomedical Vision-Language Adaptation</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Zhengshan Wang, Yingxu Wang, Yang Zhang, Xinxin Wang, Yuchao Hou</p><p class="entry-summary">LRM 保存历史视觉激活及其对应的 LoRA 修正量，让同一固定大小的适配器连续学习多个生物医学视觉语言域。该方法无需保存旧图像或旧模型，在五种 QuiltNet 任务顺序上均取得所比较持续学习方法中的最高最终准确率。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07248" title="https://arxiv.org/abs/2612.07248" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07248</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">93</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07483" rel="noopener noreferrer">GroundTeX: From Tagged PDF Compilation to Faithful Training Data for Document Parsing</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Pius Horn, Janis Keuper</p><p class="entry-summary">GroundTeX 直接利用带标签 PDF 的结构树构建文档解析训练数据，减少从 LaTeX 间接推导标签造成的阅读顺序等错误。仅用 5 万页微调的视觉语言模型，在所测科学文档上已胜过用其他管线 25 万页训练的版本。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07483" title="https://arxiv.org/abs/2612.07483" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07483</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">94</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07659" rel="noopener noreferrer">Tokenization Renormalization Group</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Roberto Avalos, Tankut Can</p><p class="entry-summary">论文将字节对编码不断合并高频相邻词元的过程写成重整化群流，并追踪单词元和相邻词对的频率分布。近似方程的数值解与包括英语在内的多种序列实验吻合，作者据此报告不依赖来源的标度规律。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07659" title="https://arxiv.org/abs/2612.07659" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07659</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">95</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07680" rel="noopener noreferrer">Rider: Effective Acceleration of Rollback-Capable Diffusion Language Models</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Xuning He, Qingyuan Shi, Binghuan Wang, Yu Wu, Xue Jiang, Yihong Dong</p><p class="entry-summary">Rider 在支持回滚的扩散语言模型中识别连续重算时预测稳定的位置，复用其 KV 状态，避免一次局部修订触发整段重算。在所测模型与基准上，相对原生解码最高加速 7.50 倍，长提示设置下最高为 7.72 倍。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07680" title="https://arxiv.org/abs/2612.07680" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07680</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">96</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07869" rel="noopener noreferrer">PathoVERA: Learning and Using Visual Evidence for Generalizable Pathology Reasoning</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Sameer Ambekar, Gexin Huang, Myeongkyun Kang, Beidi Zhao, Zu-hua Gao, Daniel M. Lang, Julia A. Schnabel, Xiaoxiao Li</p><p class="entry-summary">PathoVERA 通过文本所指组织区域的定位与细粒度形态问答，区分模型真正利用图像证据和仅凭问题猜答案。实验显示，强化视觉编码器比单纯扩大解码器更能改善定位，收益也能迁移到分布外病理数据。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07869" title="https://arxiv.org/abs/2612.07869" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07869</span></a></div></div></article>
+</div>
+</section>
+<section class="brief-section" id="section-2">
+<div class="section-head"><h2><span class="section-num">02</span>相关系统方向（非面向 LLM 训练）</h2><span class="section-count">24 条</span></div>
+<div class="entry-list">
+<article class="entry is-top"><div class="entry-rank">01</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06331" rel="noopener noreferrer">FedRACE-P: Risk-Calibrated Personalized Federated Learning for Credit Risk under Heterogeneous Bank Portfolios</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Zhaoen Qu, Lei Zhang</p><p class="entry-summary">FedRACE-P 面向各家银行违约率和信贷敞口不同的联邦学习场景，在聚合与个性化环节兼顾概率校准和高敞口损失。在 15 万名借款人的 GMSC 数据上，相比 FedAvg，校准误差由 0.119 降至 0.017。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06331" title="https://arxiv.org/abs/2612.06331" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06331</span></a></div></div></article>
+<article class="entry is-top"><div class="entry-rank">02</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06640" rel="noopener noreferrer">Differentiation-Fourier Duality:Frequency-Resident Training for Fourier Neural Operators</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Xinyang Wen</p><p class="entry-summary">DFD 观察到截断频谱层反传时仍可在截断频域内计算，据此融合 GPU 内核并减少全分辨率激活读写。训练完整傅里叶神经算子时，相对 FP32 基线提速 2.3–3.3 倍，内存需求降至约 1/3.5–1/3.8。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06640" title="https://arxiv.org/abs/2612.06640" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06640</span></a></div></div></article>
+<article class="entry is-top"><div class="entry-rank">03</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06699" rel="noopener noreferrer">Vector Joins in a GPU SQL Engine</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Dinh Huu Duc Nguyen, Yayen Lin, Corey Nolet, Xiangyao Yu</p><p class="entry-summary">作者在 GPU 原生 SQL 引擎 Sirius 中实现精确与近似向量连接，让两列向量的批量匹配不必拆成大量单次检索。在包含向量连接的复杂查询上，系统较 DuckDB 加速 48–2600 倍，具体取决于工作负载。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06699" title="https://arxiv.org/abs/2612.06699" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06699</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">04</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06704" rel="noopener noreferrer">Alleviating Storage Bottlenecks in Cosmological Simulations via Science-Preserving Lossy Compression</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Chenwei Hou, Bing Lu, Fantao Zhu, Qiao Wang, Jinyang Liu, Dingwen Tao, Guangming Tan, Minyi Guo</p><p class="entry-summary">APZ 利用宇宙学模拟粒子的位置、速度及标识符结构，在控制误差的同时压缩大规模输出。集成到 HyperMillennium 工作流后，作者观察到显著存储节省，而对端到端性能和后续科学分析影响很小。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06704" title="https://arxiv.org/abs/2612.06704" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06704</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">05</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06748" rel="noopener noreferrer">HeatFlow: A Non-Autoregressive Solution to the Cloud Workflow Scheduling Problem</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Vivek Anand Rajopanth, Rakesh Nagi, Asser Tantawi</p><p class="entry-summary">HeatFlow 用图神经网络预测云工作流操作的顺序和资源分配，再以轻量启发式解码为可执行排程。在模拟 Kubernetes 集群中，即使容器生命周期存在不确定性，调度指标平均仍优于启发式基线约 8%–11%。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06748" title="https://arxiv.org/abs/2612.06748" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06748</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">06</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06990" rel="noopener noreferrer">WeaveProfiler: Automated Intra-Kernel GPU Profiling for Modern AI Workloads</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Ziyu Huang, Antian Liang, Tianwei Qiao, Sicheng He, Hongzhe Yan, Weihan Zeng, Xinhao Luo, Zihan Liu, Minyi Guo, Shixuan Sun, Xuefeng Liu, Chao Jiang, Limin Xiao, Weifeng Zhang, Qingyun Chen, Jingwen Leng</p><p class="entry-summary">WeaveProfiler 自动为 GPU 内核插入探针，把异步操作与实际完成等待关联起来，并检验时间线是否有效。15 个 CUDA、HIP 等内核的分析开销中位数为 2.9%；其时间线帮助一项八卡 MoE 内核优化实现 1.47 倍加速。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06990" title="https://arxiv.org/abs/2612.06990" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06990</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">07</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07221" rel="noopener noreferrer">DepthPivot: Moving the Prefill-Decode Boundary in LLM Serving</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Hao Zhou, Long Zhou, M\&quot;em\&quot;edhe Ibrahimi, Sebastiano Miano, Xin Zhang, Zheng Zhang, Francesco Musumeci, Massimo Tornatore</p><p class="entry-summary">DepthPivot 不再把预填充固定放在单一 GPU 池，而按负载在中间层交接，让解码池帮助完成剩余层。基于 vLLM 的 19 种配置中，其服务目标达成率相对最佳基线的提升中位数为 23 个百分点。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07221" title="https://arxiv.org/abs/2612.07221" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07221</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">08</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07373" rel="noopener noreferrer">Demo: Intent-Driven Conversational Root Cause Analysis in Kubernetes Using LLMs and Dependency Graphs</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Pedro R. Tomas, Tom\&#x27;as Dias, Marco Neto, Luis Rosa, Jorge Proen\c{c}a, Tiago Cruz</p><p class="entry-summary">这套 Kubernetes 根因分析演示将实时日志、依赖图关联和异常信号结合，给出故障原因排序。运维人员可以通过对话界面检查拓扑与容器日志；论文展示的是测试集群工作流，而非大模型训练系统。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07373" title="https://arxiv.org/abs/2612.07373" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07373</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">09</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07439" rel="noopener noreferrer">urgap - unified resource governance and data provenance</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Christian Fufezan, Tristan Ranff, Valentin Petzold, Manuel K\&quot;osters, Artyom Vlasov, Sebastian A. Leidel</p><p class="entry-summary">urgap 为云端文件工作流提供独立于存储位置的文件标识，并把处理过程的来源记录写成可复用定义。其目的是让跨平台研究流程辨认已处理的文件，避免重复计算并保留数据谱系。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07439" title="https://arxiv.org/abs/2612.07439" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07439</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">10</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07442" rel="noopener noreferrer">Minority Dynamics with Small Samples</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>George Giakkoupis, Dimitrios Los, Thomas Sauerwald, Isabella Ziccardi</p><p class="entry-summary">作者研究分布式节点每轮随机抽样并采纳少数意见时，二元共识需要多少轮。分析给出接近匹配的收敛上下界，也识别出固定意见源或过小采样量可能导致极慢收敛的条件。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07442" title="https://arxiv.org/abs/2612.07442" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07442</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">11</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07445" rel="noopener noreferrer">Repo2Reproduce: An Agentic System Guided by Skills and Tools for Reproducing ML Research on AMD ROCm</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Chaitanya Manem, Pretam Ray, Gaurav Sarkar, Umang Pandey, Pratik Prabhanjan Brahma, Emad Barsoum</p><p class="entry-summary">Repo2Reproduce 在 AMD ROCm 上按原论文协议分阶段复现机器学习结果，专门检查仓库默认参数和硬件移植引入的差异。与通用编码智能体相比，它复现到论文所报告结果的比例从 52% 提高至 84%。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07445" title="https://arxiv.org/abs/2612.07445" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07445</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">12</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07453" rel="noopener noreferrer">CM-FTL: Federated Transfer Learning for Cross-Metric Trajectory Similarity Computation in Road Networks</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Zhehao Dai, Peilun Yang, Hanchen Wang, Xiao Han, Wenjie Zhang, Ying Zhang</p><p class="entry-summary">CM-FTL 在边缘数据分散、地区间评价指标不同的情况下，联邦训练共享轨迹编码器，再用源区域的任务头指导新区域适配。两套真实轨迹数据上的实验显示，该设计可改善跨度量和跨地区的知识迁移。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07453" title="https://arxiv.org/abs/2612.07453" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07453</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">13</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07503" rel="noopener noreferrer">CORE-MAS: Counterfactual, Task-Aware Recoverable Memory for Collaborative LLM Agents</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Qun Xu, Wenhao Liu</p><p class="entry-summary">CORE-MAS 把多智能体共享记忆的容错目标定义为：部分存储不可用后，剩余证据是否仍足以完成任务。系统按证据组合而非单条记录频率分配副本，并在初次检索不完整时进行定向恢复；受控采购任务验证了其效果。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07503" title="https://arxiv.org/abs/2612.07503" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07503</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">14</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07583" rel="noopener noreferrer">Self-Adaptive Online Continual Learning with Certified Timeliness on Embedded GPUs</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Zexin Li, Nikil Dutt, Jun Sheng, Arvind Easwaran, Cong Liu</p><p class="entry-summary">AOCL 在一张嵌入式 GPU 上同时调度在线训练和有实时要求的推理，并在明示的服务假设下给出时延界。在两款 Jetson 上，相对最强串行或交替执行基线，平均训练吞吐为 5.15 倍，15 项测量中有 13 项的超时率最低或并列最低。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07583" title="https://arxiv.org/abs/2612.07583" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07583</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">15</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07603" rel="noopener noreferrer">Run Exact, Rest Compressed: Slot-Efficient Recurrent State Caching for Hybrid LLM Serving</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Runguo Li (University of Illinois Urbana-Champaign, Urbana, IL, USA), Dezhen Lu (University of T\&quot;ubingen, T\&quot;ubingen, Germany), Lingxiang Gao (Swan College, Central South University of Forestry,Technology, China)</p><p class="entry-summary">StateTier 对混合语言模型的活跃循环状态保留 FP32，对闲置副本按需建立 INT8 检查点，并与 KV 缓存共享弹性内存池。在两个架构家族的服务测试中，它保留 FP32 准确率，吞吐最高达 SGLang 最佳精确配置的 2.2 倍。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07603" title="https://arxiv.org/abs/2612.07603" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07603</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">16</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07691" rel="noopener noreferrer">A multi-trajectory feasibility pump with shared-matrix batched PDLP on Ascend neural processing units</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Longfei Wang, Junyan Liu, Fan Zhang, Xianfei Jin, Zhuo Liu, Yuan Wang, Jie Sun, Xiaodong Luo</p><p class="entry-summary">MT-FP 将多个整数规划搜索轨迹共享的约束矩阵做批量乘法，在昇腾 NPU 上并行求解各轨迹的投影子问题。八轨迹消融中，稀疏矩阵—稠密矩阵乘法使完成的搜索轮次翻倍，比对照平均提前 23.99 秒找到首个可行解。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07691" title="https://arxiv.org/abs/2612.07691" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07691</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">17</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07696" rel="noopener noreferrer">Short Signature-Free Transactions in Byzantine Consensus</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Patrick O&#x27;Grady, Guru-Vamsi Policharla</p><p class="entry-summary">研究拜占庭共识中如何降低每个验证者收到的交易认证数据量，用短标签取代对所有参与者广播的长签名。作者将方案集成到 Simplex，给出适用的节点容错比例，且无需新增通信轮次。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07696" title="https://arxiv.org/abs/2612.07696" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07696</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">18</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07778" rel="noopener noreferrer">What a KV-Cache Trace Must Preserve for Replay</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Zixin Jia, Chengzhu Zhang, Siwei Chen, Qianyi Zhou, Huixuan Liang</p><p class="entry-summary">论文研究如何在不保留提示全文的情况下重放多请求共享 KV 缓存的行为，给出每个请求保留父引用和新增块数的条件。六份公共轨迹的串行模拟结果支持该表示，同时显示并发接纳的顺序会影响命中率统计。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07778" title="https://arxiv.org/abs/2612.07778" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07778</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">19</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07902" rel="noopener noreferrer">CENT$: Cost-Efficient Token Serving at Scale</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Hakbeom Jang, Inho Song, Younghun Min, Junki Park, Hoshik Kim, Sam H. Noh, Jongryool Kim</p><p class="entry-summary">CENTS 协同设计 CXL 混合内存和远程缓存服务，以少量 DRAM 支撑 TB 级共享 KV 池。在三种推理负载上，它保留纯 DRAM 缓存 75.5%–95.2% 的吞吐，在聊天负载上快于两种结合 SSD 的对照。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07902" title="https://arxiv.org/abs/2612.07902" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07902</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">20</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07910" rel="noopener noreferrer">A Complexity Trichotomy for Distributed Testing of Minor-Closed Properties in Bounded-Degree Networks</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Yi-Jun Chang, Yi-Xuan Lee</p><p class="entry-summary">论文在有界度网络的受限通信模型中，研究节点合作检验整个图是否满足给定性质所需的轮数。作者给出可判定的复杂度三分法，并把此前针对平面图的对数轮次结论推广到固定闭曲面上的可嵌入图。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07910" title="https://arxiv.org/abs/2612.07910" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07910</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">21</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06739" rel="noopener noreferrer">Stochastic threshold sampling of exponential family activations and their gradients for efficient in-memory computing and learning</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Vikrant Jaltare (Department of Bioengineering, University of California San Diego, Institute for Neural Computation, University of California San Diego), Johannes Leugering (Neuromorphic Compute Nodes), Gert Cauwenberghs (Department of Bioengineering, University of California San Diego, Institute for Neural Computation, University of California San Diego)</p><p class="entry-summary">作者利用混合信号电路的噪声阈值抽样来估计非线性激活及其梯度，使层间计算与通信可使用二元操作。研究给出这种存内学习方法的统计依据，并讨论利用器件热噪声降低边缘训练成本的可能性。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06739" title="https://arxiv.org/abs/2612.06739" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06739</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">22</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06798" rel="noopener noreferrer">Correct but Unsafe: Memory- and Thread-Safety Violations in LLM-Generated CUDA Kernels</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Mohamed Tarek Ibn Ziad, Bodhisatwa Chatterjee, Siva Kumar Sastry Hari, Rajan Yadav, Humphrey Shi, Christos Kozyrakis</p><p class="entry-summary">研究检查通过功能测试的模型生成 CUDA 内核，发现约每 17 个中仍有一个存在内存或线程安全问题，且约半数违规发生在未测试输入上。将安全检查纳入每轮优化后，一组 157 个最终内核中的不安全数量从 17 个降至 2 个。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06798" title="https://arxiv.org/abs/2612.06798" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06798</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">23</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.06804" rel="noopener noreferrer">Faster Mask-Aware Label Assignment for YOLO Instance Segmentation without Changing a Single Bit</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Hao-Ting Lee</p><p class="entry-summary">论文优化 YOLO 实例分割训练中掩码标签分配的大型临时张量，在规定输入域内保持与原实现逐位一致。SpaceNet 7 的独立实现回放耗时由 7.59 毫秒降至 3.12 毫秒，但小输入启用混合精度时可能反而变慢。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.06804" title="https://arxiv.org/abs/2612.06804" rel="noopener noreferrer">arXiv · <span class="link-host">2612.06804</span></a></div></div></article>
+<article class="entry"><div class="entry-rank">24</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2612.07459" rel="noopener noreferrer">SKS: Speculative Kernel Search with Budget-Aware Backup Valuation</a></h4></div><p class="entry-authors"><span class="field-tag">作者</span>Yifan Wu, Yufeng Zhang, Kenli Li</p><p class="entry-summary">SKS 在 GPU 内核优化搜索中同时保留主实现和可独立测试的备用子改动，以免组合修改失败就丢弃有效部分。在 133 个受测备用实现中，11 个改善了当时最优结果，四项任务首次通过备用实现达到目标。</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2612.07459" title="https://arxiv.org/abs/2612.07459" rel="noopener noreferrer">arXiv · <span class="link-host">2612.07459</span></a></div></div></article>
+</div>
+</section>
+<section class="brief-section" id="section-3">
+<div class="section-head"><h2><span class="section-num">03</span>Hacker News 热榜</h2><span class="section-count">30 条</span></div>
+<div class="section-lead"><p>来源：Hacker News 官方 API；成功抓取 30 条，失败 0 条。</p>
+</div>
+<div class="entry-list">
+<article class="entry is-top"><div class="entry-rank">01</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title">Unprivileged users can hijack TCP ports on Linux kernels since 4.11</h4><div class="entry-metrics"><span class="metric">💬 101</span><span class="metric metric-hot">🔥 442</span></div></div><p class="entry-zh">从 Linux 4.11 起，非特权用户可以劫持 TCP 端口</p><div class="entry-foot"><span class="meta-author">链接：未附漏洞技术细节或自主红队工具直链。</span><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50800677" title="https://news.ycombinator.com/item?id=50800677" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry is-top"><div class="entry-rank">02</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://news.ycombinator.com/item?id=50798828" rel="noopener noreferrer">Thank You HN: Six Years of Mathematics</a></h4><div class="entry-metrics"><span class="metric">💬 84</span><span class="metric metric-hot">🔥 738</span></div></div><p class="entry-zh">谢谢 HN：我的六年数学之旅</p><div class="entry-foot"><a class="action-link action-origin" href="https://news.ycombinator.com/item?id=50798828" title="https://news.ycombinator.com/item?id=50798828" rel="noopener noreferrer">原文 · <span class="link-host">news.ycombinator.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50798828" title="https://news.ycombinator.com/item?id=50798828" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry is-top"><div class="entry-rank">03</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://techcrunch.com/2026/12/07/allstate-ceo-says-widespread-tech-outage-was-necessary-and-done-intentionally/" rel="noopener noreferrer">Allstate CEO: widespread tech outage was &#x27;necessary&#x27; and done &#x27;intentionally&#x27;</a></h4><div class="entry-metrics"><span class="metric">💬 34</span><span class="metric metric-hot">🔥 67</span></div></div><p class="entry-zh">Allstate 首席执行官：大范围系统中断是“必要的”，也是“有意为之”</p><div class="entry-foot"><a class="action-link action-origin" href="https://techcrunch.com/2026/12/07/allstate-ceo-says-widespread-tech-outage-was-necessary-and-done-intentionally/" title="https://techcrunch.com/2026/12/07/allstate-ceo-says-widespread-tech-outage-was-necessary-and-done-intentionally/" rel="noopener noreferrer">原文 · <span class="link-host">techcrunch.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50803268" title="https://news.ycombinator.com/item?id=50803268" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">04</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://zhoujingyu.com/nedo/" rel="noopener noreferrer">Neural Deformable Optimizer: a learned iterative solver for cloth simulation</a></h4><div class="entry-metrics"><span class="metric">💬 2</span><span class="metric metric-hot">🔥 36</span></div></div><p class="entry-zh">神经形变优化器：用于布料模拟的学习型迭代求解器</p><div class="entry-foot"><a class="action-link action-origin" href="https://zhoujingyu.com/nedo/" title="https://zhoujingyu.com/nedo/" rel="noopener noreferrer">原文 · <span class="link-host">zhoujingyu.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50803387" title="https://news.ycombinator.com/item?id=50803387" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">05</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title">21-year-old Linux kernel flaw enables firewall bypass via crafted IPv6 packets</h4><div class="entry-metrics"><span class="metric">💬 53</span><span class="metric metric-hot">🔥 186</span></div></div><p class="entry-zh">存在 21 年的 Linux 内核漏洞可让特制 IPv6 数据包绕过防火墙</p><div class="entry-foot"><span class="meta-author">链接：未附漏洞技术细节或自主红队工具直链。</span><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50800830" title="https://news.ycombinator.com/item?id=50800830" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">06</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://news.ycombinator.com/item?id=50797973" rel="noopener noreferrer">Ask HN: Is Learning a Waste of Time?</a></h4><div class="entry-metrics"><span class="metric">💬 391</span><span class="metric metric-hot">🔥 419</span></div></div><p class="entry-zh">问 HN：学习是在浪费时间吗？</p><div class="entry-foot"><a class="action-link action-origin" href="https://news.ycombinator.com/item?id=50797973" title="https://news.ycombinator.com/item?id=50797973" rel="noopener noreferrer">原文 · <span class="link-host">news.ycombinator.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50797973" title="https://news.ycombinator.com/item?id=50797973" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">07</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://cohere.com/blog/transcribe-2" rel="noopener noreferrer">Cohere Transcribe 2: Open-Weight Speech Recognition</a></h4><div class="entry-metrics"><span class="metric">💬 96</span><span class="metric metric-hot">🔥 283</span></div></div><p class="entry-zh">Cohere Transcribe 2：开放权重的语音识别模型</p><div class="entry-foot"><a class="action-link action-origin" href="https://cohere.com/blog/transcribe-2" title="https://cohere.com/blog/transcribe-2" rel="noopener noreferrer">原文 · <span class="link-host">cohere.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50799662" title="https://news.ycombinator.com/item?id=50799662" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">08</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://fig.blue/posts/they-are-vibecoding-in-the-field/" rel="noopener noreferrer">They are vibecoding in the field</a></h4><div class="entry-metrics"><span class="metric">💬 270</span><span class="metric metric-hot">🔥 475</span></div></div><p class="entry-zh">他们在现场靠自然语言提示写代码</p><div class="entry-foot"><a class="action-link action-origin" href="https://fig.blue/posts/they-are-vibecoding-in-the-field/" title="https://fig.blue/posts/they-are-vibecoding-in-the-field/" rel="noopener noreferrer">原文 · <span class="link-host">fig.blue</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50797510" title="https://news.ycombinator.com/item?id=50797510" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">09</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://blog.tiltastech.com/projects/looped-qwen4-35b-recurrent-depth/" rel="noopener noreferrer">Qwen 4 Is Looped, 18.3 pts on LiveCodeBench, 6.7 pts on AIME, Zero Regressions</a></h4><div class="entry-metrics"><span class="metric">💬 6</span><span class="metric metric-hot">🔥 22</span></div></div><p class="entry-zh">为 Qwen 4 引入循环计算：LiveCodeBench 提升 18.3 分，AIME 提升 6.7 分，各项成绩均未下降</p><div class="entry-foot"><a class="action-link action-origin" href="https://blog.tiltastech.com/projects/looped-qwen4-35b-recurrent-depth/" title="https://blog.tiltastech.com/projects/looped-qwen4-35b-recurrent-depth/" rel="noopener noreferrer">原文 · <span class="link-host">blog.tiltastech.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50770858" title="https://news.ycombinator.com/item?id=50770858" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">10</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://news.ycombinator.com/item?id=50796504" rel="noopener noreferrer">Ask HN: Is AI &quot;Skill&quot; Irrelevant?</a></h4><div class="entry-metrics"><span class="metric">💬 205</span><span class="metric metric-hot">🔥 213</span></div></div><p class="entry-zh">问 HN：使用 AI 的“技巧”无关紧要吗？</p><div class="entry-foot"><a class="action-link action-origin" href="https://news.ycombinator.com/item?id=50796504" title="https://news.ycombinator.com/item?id=50796504" rel="noopener noreferrer">原文 · <span class="link-host">news.ycombinator.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50796504" title="https://news.ycombinator.com/item?id=50796504" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">11</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://davidbessis.substack.com/p/beyond-the-theorem-economy" rel="noopener noreferrer">Beyond the Theorem Economy</a></h4><div class="entry-metrics"><span class="metric">💬 15</span><span class="metric metric-hot">🔥 64</span></div></div><p class="entry-zh">走出“定理经济”</p><div class="entry-foot"><a class="action-link action-origin" href="https://davidbessis.substack.com/p/beyond-the-theorem-economy" title="https://davidbessis.substack.com/p/beyond-the-theorem-economy" rel="noopener noreferrer">原文 · <span class="link-host">davidbessis.substack.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50802424" title="https://news.ycombinator.com/item?id=50802424" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">12</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://www.cbc.ca/lite/story/9.7447059" rel="noopener noreferrer">First footage of an anglerfish sucking prey into its toothed maw</a></h4><div class="entry-metrics"><span class="metric">💬 15</span><span class="metric metric-hot">🔥 55</span></div></div><p class="entry-zh">首次拍到鮟鱇鱼将猎物吸进布满尖牙的大口</p><div class="entry-foot"><a class="action-link action-origin" href="https://www.cbc.ca/lite/story/9.7447059" title="https://www.cbc.ca/lite/story/9.7447059" rel="noopener noreferrer">原文 · <span class="link-host">cbc.ca</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50780079" title="https://news.ycombinator.com/item?id=50780079" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">13</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://www.vox.com/even-better/23670005/small-acts-kindness-matter-liking-gap" rel="noopener noreferrer">Small acts of kindness matter more than you think (2023)</a></h4><div class="entry-metrics"><span class="metric">💬 183</span><span class="metric metric-hot">🔥 304</span></div></div><p class="entry-zh">小小的善举比你想象的更重要（2023 年）</p><div class="entry-foot"><a class="action-link action-origin" href="https://www.vox.com/even-better/23670005/small-acts-kindness-matter-liking-gap" title="https://www.vox.com/even-better/23670005/small-acts-kindness-matter-liking-gap" rel="noopener noreferrer">原文 · <span class="link-host">vox.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50797321" title="https://news.ycombinator.com/item?id=50797321" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">14</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/FrickHazard/typescript-riemann-hypothesis" rel="noopener noreferrer">Building a theorem prover in pure TypeScript Types and proving Riemann with it</a></h4><div class="entry-metrics"><span class="metric">💬 16</span><span class="metric metric-hot">🔥 37</span></div></div><p class="entry-zh">只用 TypeScript 类型构建定理证明器，并用它证明黎曼猜想</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/FrickHazard/typescript-riemann-hypothesis" title="https://github.com/FrickHazard/typescript-riemann-hypothesis" rel="noopener noreferrer">原文 · <span class="link-host">github.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50802686" title="https://news.ycombinator.com/item?id=50802686" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">15</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/" rel="noopener noreferrer">Critical Vulnerability Chain in TeamViewer Clients</a></h4><div class="entry-metrics"><span class="metric">💬 144</span><span class="metric metric-hot">🔥 530</span></div></div><p class="entry-zh">TeamViewer 客户端存在严重漏洞链</p><div class="entry-foot"><a class="action-link action-origin" href="https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/" title="https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/" rel="noopener noreferrer">原文 · <span class="link-host">teamviewer.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50793983" title="https://news.ycombinator.com/item?id=50793983" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">16</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://postbirdapp.com/" rel="noopener noreferrer">Show HN: Postbird – Lightweight Postgres GUI for Mac, Linux and Windows</a></h4><div class="entry-metrics"><span class="metric">💬 3</span><span class="metric metric-hot">🔥 17</span></div></div><p class="entry-zh">HN 展示：Postbird，适用于 Mac、Linux 和 Windows 的轻量级 Postgres 图形客户端</p><div class="entry-foot"><a class="action-link action-origin" href="https://postbirdapp.com/" title="https://postbirdapp.com/" rel="noopener noreferrer">原文 · <span class="link-host">postbirdapp.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50803342" title="https://news.ycombinator.com/item?id=50803342" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">17</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://defyallchallenges.com/" rel="noopener noreferrer">Show HN: I found a dead Microsoft URL on a $3 shirt and registered it</a></h4><div class="entry-metrics"><span class="metric">💬 43</span><span class="metric metric-hot">🔥 186</span></div></div><p class="entry-zh">HN 展示：我在一件 3 美元的衬衫上看到一个失效的微软网址，就注册了那个域名</p><div class="entry-foot"><a class="action-link action-origin" href="https://defyallchallenges.com/" title="https://defyallchallenges.com/" rel="noopener noreferrer">原文 · <span class="link-host">defyallchallenges.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50799160" title="https://news.ycombinator.com/item?id=50799160" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">18</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title">Finding a zero-day RCE in Zoom&#x27;s custom video codec</h4><div class="entry-metrics"><span class="metric">💬 0</span><span class="metric metric-hot">🔥 13</span></div></div><p class="entry-zh">在 Zoom 自研的视频编解码器中发现远程代码执行零日漏洞</p><div class="entry-foot"><span class="meta-author">链接：未附漏洞技术细节或自主红队工具直链。</span><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50803168" title="https://news.ycombinator.com/item?id=50803168" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">19</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://bsky.app/profile/emollick.bsky.social/post/3n3wtotp3ps2d" rel="noopener noreferrer">OpenRouter has GPT-4 and GPT-3.5 endpoints but they go to GPT-4.1 mini/4o</a></h4><div class="entry-metrics"><span class="metric">💬 49</span><span class="metric metric-hot">🔥 112</span></div></div><p class="entry-zh">OpenRouter 提供 GPT-4 和 GPT-3.5 接口，但请求实际被转给了 GPT-4.1 mini 或 GPT-4o</p><div class="entry-foot"><a class="action-link action-origin" href="https://bsky.app/profile/emollick.bsky.social/post/3n3wtotp3ps2d" title="https://bsky.app/profile/emollick.bsky.social/post/3n3wtotp3ps2d" rel="noopener noreferrer">原文 · <span class="link-host">bsky.app</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50779738" title="https://news.ycombinator.com/item?id=50779738" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">20</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://blog.coredump.cx/p/lets-make-a-theremin" rel="noopener noreferrer">Let&#x27;s Make a Theremin</a></h4><div class="entry-metrics"><span class="metric">💬 1</span><span class="metric metric-hot">🔥 11</span></div></div><p class="entry-zh">一起来做一台特雷门琴</p><div class="entry-foot"><a class="action-link action-origin" href="https://blog.coredump.cx/p/lets-make-a-theremin" title="https://blog.coredump.cx/p/lets-make-a-theremin" rel="noopener noreferrer">原文 · <span class="link-host">blog.coredump.cx</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50802312" title="https://news.ycombinator.com/item?id=50802312" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">21</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/xbox/cli/blob/main/docs/README.md" rel="noopener noreferrer">Xbox partners CLI</a></h4><div class="entry-metrics"><span class="metric">💬 80</span><span class="metric metric-hot">🔥 180</span></div></div><p class="entry-zh">面向 Xbox 合作伙伴的命令行工具</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/xbox/cli/blob/main/docs/README.md" title="https://github.com/xbox/cli/blob/main/docs/README.md" rel="noopener noreferrer">原文 · <span class="link-host">github.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50744488" title="https://news.ycombinator.com/item?id=50744488" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">22</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://www.psu.edu/news/research/story/dehydrated-water-bears-may-be-able-survive-millennium-mars" rel="noopener noreferrer">Dehydrated tardigrades may be able to survive a millennium on Mars</a></h4><div class="entry-metrics"><span class="metric">💬 22</span><span class="metric metric-hot">🔥 62</span></div></div><p class="entry-zh">脱水的缓步动物或许能在火星上存活一千年</p><div class="entry-foot"><a class="action-link action-origin" href="https://www.psu.edu/news/research/story/dehydrated-water-bears-may-be-able-survive-millennium-mars" title="https://www.psu.edu/news/research/story/dehydrated-water-bears-may-be-able-survive-millennium-mars" rel="noopener noreferrer">原文 · <span class="link-host">psu.edu</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50762214" title="https://news.ycombinator.com/item?id=50762214" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">23</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://www.sidewalkarchive.com" rel="noopener noreferrer">Sidewalk Archive: How has ordinary life changed since the earliest films?</a></h4><div class="entry-metrics"><span class="metric">💬 3</span><span class="metric metric-hot">🔥 16</span></div></div><p class="entry-zh">人行道影像档案：从最早的电影至今，日常生活发生了哪些变化？</p><div class="entry-foot"><a class="action-link action-origin" href="https://www.sidewalkarchive.com" title="https://www.sidewalkarchive.com" rel="noopener noreferrer">原文 · <span class="link-host">sidewalkarchive.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50802780" title="https://news.ycombinator.com/item?id=50802780" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">24</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://www.jakobmaier.at/posts/off-grid-lora-in-the-alps/" rel="noopener noreferrer">No Internet, No Problem: LoRa for an Off-Grid Alpine Hut</a></h4><div class="entry-metrics"><span class="metric">💬 169</span><span class="metric metric-hot">🔥 518</span></div></div><p class="entry-zh">没有互联网也没关系：用 LoRa 为阿尔卑斯山的离网小屋通信</p><div class="entry-foot"><a class="action-link action-origin" href="https://www.jakobmaier.at/posts/off-grid-lora-in-the-alps/" title="https://www.jakobmaier.at/posts/off-grid-lora-in-the-alps/" rel="noopener noreferrer">原文 · <span class="link-host">jakobmaier.at</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50793627" title="https://news.ycombinator.com/item?id=50793627" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">25</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://krebsonsecurity.com/2026/12/lawmakers-probe-data-security-at-id-verification-firms/" rel="noopener noreferrer">Lawmakers Probe Data Security at ID Verification Firms</a></h4><div class="entry-metrics"><span class="metric">💬 68</span><span class="metric metric-hot">🔥 186</span></div></div><p class="entry-zh">立法者调查身份验证公司的数据安全状况</p><div class="entry-foot"><a class="action-link action-origin" href="https://krebsonsecurity.com/2026/12/lawmakers-probe-data-security-at-id-verification-firms/" title="https://krebsonsecurity.com/2026/12/lawmakers-probe-data-security-at-id-verification-firms/" rel="noopener noreferrer">原文 · <span class="link-host">krebsonsecurity.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50796259" title="https://news.ycombinator.com/item?id=50796259" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">26</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://blog.yossarian.net/2026/12/07/github-needs-collective-moderation-primitives" rel="noopener noreferrer">GitHub needs collective moderation primitives</a></h4><div class="entry-metrics"><span class="metric">💬 96</span><span class="metric metric-hot">🔥 186</span></div></div><p class="entry-zh">GitHub 需要支持社区共同治理的基础工具</p><div class="entry-foot"><a class="action-link action-origin" href="https://blog.yossarian.net/2026/12/07/github-needs-collective-moderation-primitives" title="https://blog.yossarian.net/2026/12/07/github-needs-collective-moderation-primitives" rel="noopener noreferrer">原文 · <span class="link-host">blog.yossarian.net</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50797440" title="https://news.ycombinator.com/item?id=50797440" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">27</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://www.runconverge.com/careers/product-engineer" rel="noopener noreferrer">Converge (YC S23) is hiring a product engineer (NYC)</a></h4><div class="entry-metrics"><span class="metric">💬 未提供</span><span class="metric metric-hot">🔥 1</span></div></div><p class="entry-zh">Converge（YC 2023 年夏季批次）在纽约市招聘产品工程师</p><div class="entry-foot"><a class="action-link action-origin" href="https://www.runconverge.com/careers/product-engineer" title="https://www.runconverge.com/careers/product-engineer" rel="noopener noreferrer">原文 · <span class="link-host">runconverge.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50797518" title="https://news.ycombinator.com/item?id=50797518" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">28</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://www.ft.com/content/28e30186-b30d-43b6-bb07-c03611ba39b2" rel="noopener noreferrer">Tesla and SpaceX end talks over merger</a></h4><div class="entry-metrics"><span class="metric">💬 535</span><span class="metric metric-hot">🔥 325</span></div></div><p class="entry-zh">特斯拉与 SpaceX 结束合并谈判</p><div class="entry-foot"><a class="action-link action-origin" href="https://www.ft.com/content/28e30186-b30d-43b6-bb07-c03611ba39b2" title="https://www.ft.com/content/28e30186-b30d-43b6-bb07-c03611ba39b2" rel="noopener noreferrer">原文 · <span class="link-host">ft.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50794287" title="https://news.ycombinator.com/item?id=50794287" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">29</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://www.datawrapper.de/blog/pie-map-remake-wwii" rel="noopener noreferrer">Germany in ruins: Remaking an 80-year-old map</a></h4><div class="entry-metrics"><span class="metric">💬 3</span><span class="metric metric-hot">🔥 9</span></div></div><p class="entry-zh">废墟中的德国：重绘一张 80 年前的地图</p><div class="entry-foot"><a class="action-link action-origin" href="https://www.datawrapper.de/blog/pie-map-remake-wwii" title="https://www.datawrapper.de/blog/pie-map-remake-wwii" rel="noopener noreferrer">原文 · <span class="link-host">datawrapper.de</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50756453" title="https://news.ycombinator.com/item?id=50756453" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">30</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://www.int08h.com/post/p-256-obituary/" rel="noopener noreferrer">P-256, Workhorse Elliptic Curve, Dies at 29</a></h4><div class="entry-metrics"><span class="metric">💬 150</span><span class="metric metric-hot">🔥 408</span></div></div><p class="entry-zh">被广泛使用的椭圆曲线 P-256“去世”，享年 29 岁</p><div class="entry-foot"><a class="action-link action-origin" href="https://www.int08h.com/post/p-256-obituary/" title="https://www.int08h.com/post/p-256-obituary/" rel="noopener noreferrer">原文 · <span class="link-host">int08h.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50794739" title="https://news.ycombinator.com/item?id=50794739" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+</div>
+</section>
+<section class="brief-section" id="section-4">
+<div class="section-head"><h2><span class="section-num">04</span>GitHub 每日热榜</h2><span class="section-count">16 条</span></div>
+<div class="section-lead"><p>数据来源：GitHub Trending 每日榜（全部语言）；星数、Fork 数和简介来自 GitHub 仓库 API。共 16 条，抓取失败 0 条。</p>
+</div>
+<div class="entry-list">
+<article class="entry entry-repo is-top"><div class="entry-rank">01</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/RinDig/icm-architect" rel="noopener noreferrer"><span class="repo-owner">RinDig</span><span class="repo-sep">/</span><span class="repo-name">icm-architect</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 9061</span><span class="metric">🔀 846</span></div></div><p class="entry-summary">一项智能体技能：把流程、想法或待解决的问题整理成 ICM 工作区，用文件夹结构表达智能体架构；也能将现有目录重组为这样的工作区。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/RinDig/icm-architect" title="https://github.com/RinDig/icm-architect" rel="noopener noreferrer">GitHub · <span class="link-host">RinDig/icm-architect</span></a></div></div></article>
+<article class="entry entry-repo is-top"><div class="entry-rank">02</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/Niko1221/Strata" rel="noopener noreferrer"><span class="repo-owner">Niko1221</span><span class="repo-sep">/</span><span class="repo-name">Strata</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 56494</span><span class="metric">🔀 6547</span></div></div><p class="entry-summary">让消费级硬件也能运行大型 AI 模型。Strata 推理引擎支持 Intel、AMD、NVIDIA 和 Apple 硬件，可在 Windows、Linux 和 macOS 上一键安装。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/Niko1221/Strata" title="https://github.com/Niko1221/Strata" rel="noopener noreferrer">GitHub · <span class="link-host">Niko1221/Strata</span></a></div></div></article>
+<article class="entry entry-repo is-top"><div class="entry-rank">03</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/bitcoin/bitcoin" rel="noopener noreferrer"><span class="repo-owner">bitcoin</span><span class="repo-sep">/</span><span class="repo-name">bitcoin</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 92105</span><span class="metric">🔀 39867</span></div></div><p class="entry-summary">Bitcoin Core 的代码集成与预发布仓库，用于汇集待发布的代码变更。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/bitcoin/bitcoin" title="https://github.com/bitcoin/bitcoin" rel="noopener noreferrer">GitHub · <span class="link-host">bitcoin/bitcoin</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">04</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/thesysdev/openui" rel="noopener noreferrer"><span class="repo-owner">thesysdev</span><span class="repo-sep">/</span><span class="repo-name">openui</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 20778</span><span class="metric">🔀 1614</span></div></div><p class="entry-summary">面向生成式用户界面（Generative UI）的开放标准。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/thesysdev/openui" title="https://github.com/thesysdev/openui" rel="noopener noreferrer">GitHub · <span class="link-host">thesysdev/openui</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">05</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/Infisical/infisical" rel="noopener noreferrer"><span class="repo-owner">Infisical</span><span class="repo-sep">/</span><span class="repo-name">infisical</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 33134</span><span class="metric">🔀 2927</span></div></div><p class="entry-summary">开源安全平台，用于保护密钥等机密信息、证书和 AI 智能体，并管理访问权限。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/Infisical/infisical" title="https://github.com/Infisical/infisical" rel="noopener noreferrer">GitHub · <span class="link-host">Infisical/infisical</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">06</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/jesdga95/basalt" rel="noopener noreferrer"><span class="repo-owner">jesdga95</span><span class="repo-sep">/</span><span class="repo-name">basalt</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 4117</span><span class="metric">🔀 797</span></div></div><p class="entry-summary">针对 NVIDIA Blackwell 架构优化的本地推理引擎。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/jesdga95/basalt" title="https://github.com/jesdga95/basalt" rel="noopener noreferrer">GitHub · <span class="link-host">jesdga95/basalt</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">07</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/magnitudedev/magnitude" rel="noopener noreferrer"><span class="repo-owner">magnitudedev</span><span class="repo-sep">/</span><span class="repo-name">magnitude</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 11981</span><span class="metric">🔀 965</span></div></div><p class="entry-summary">开源推理引擎，将模型分布在 GPU 显存、系统内存和 SSD 上，让普通 Mac 和 PC 也能运行。支持 Apple Silicon、NVIDIA、AMD、Intel 硬件，也可仅用 CPU。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/magnitudedev/magnitude" title="https://github.com/magnitudedev/magnitude" rel="noopener noreferrer">GitHub · <span class="link-host">magnitudedev/magnitude</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">08</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/unslothai/unsloth" rel="noopener noreferrer"><span class="repo-owner">unslothai</span><span class="repo-sep">/</span><span class="repo-name">unsloth</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 82174</span><span class="metric">🔀 7875</span></div></div><p class="entry-summary">用于在本地运行和训练大语言模型及扩散模型的界面。支持 GGUF、MLX，以及 Qwen4、DeepSeek-V4.1、MiniMax-H3、Gemma 4、FLUX 等模型。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/unslothai/unsloth" title="https://github.com/unslothai/unsloth" rel="noopener noreferrer">GitHub · <span class="link-host">unslothai/unsloth</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">09</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/jundot/omlx" rel="noopener noreferrer"><span class="repo-owner">jundot</span><span class="repo-sep">/</span><span class="repo-name">omlx</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 25043</span><span class="metric">🔀 2562</span></div></div><p class="entry-summary">面向 Apple Silicon 的大语言模型推理服务器，支持连续批处理和 SSD 缓存，可直接从 macOS 菜单栏管理。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/jundot/omlx" title="https://github.com/jundot/omlx" rel="noopener noreferrer">GitHub · <span class="link-host">jundot/omlx</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">10</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/lukasz-madon/awesome-remote-job" rel="noopener noreferrer"><span class="repo-owner">lukasz-madon</span><span class="repo-sep">/</span><span class="repo-name">awesome-remote-job</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 54475</span><span class="metric">🔀 5278</span></div></div><p class="entry-summary">精选远程职位和相关资源的清单，编排灵感来自 vinta/awesome-python。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/lukasz-madon/awesome-remote-job" title="https://github.com/lukasz-madon/awesome-remote-job" rel="noopener noreferrer">GitHub · <span class="link-host">lukasz-madon/awesome-remote-job</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">11</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/flectar/mail" rel="noopener noreferrer"><span class="repo-owner">flectar</span><span class="repo-sep">/</span><span class="repo-name">mail</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 3146</span><span class="metric">🔀 260</span></div></div><p class="entry-summary">以速度为设计目标的邮件客户端。项目称其具备原生应用性能，可即时启动，空闲时的专用内存占用约为 20 MB。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/flectar/mail" title="https://github.com/flectar/mail" rel="noopener noreferrer">GitHub · <span class="link-host">flectar/mail</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">12</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/jackwener/OpenCLI" rel="noopener noreferrer"><span class="repo-owner">jackwener</span><span class="repo-sep">/</span><span class="repo-name">OpenCLI</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 32304</span><span class="metric">🔀 3212</span></div></div><p class="entry-summary">把网站操作转换成命令行接口（CLI），让 AI 智能体能够使用浏览器中已有的登录会话。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/jackwener/OpenCLI" title="https://github.com/jackwener/OpenCLI" rel="noopener noreferrer">GitHub · <span class="link-host">jackwener/OpenCLI</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">13</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/ChromeDevTools/chrome-devtools-mcp" rel="noopener noreferrer"><span class="repo-owner">ChromeDevTools</span><span class="repo-sep">/</span><span class="repo-name">chrome-devtools-mcp</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 61837</span><span class="metric">🔀 5205</span></div></div><p class="entry-summary">为编程智能体提供 Chrome DevTools 接口，使其能够使用 Chrome 浏览器的开发者工具。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/ChromeDevTools/chrome-devtools-mcp" title="https://github.com/ChromeDevTools/chrome-devtools-mcp" rel="noopener noreferrer">GitHub · <span class="link-host">ChromeDevTools/chrome-devtools-mcp</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">14</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/avelino/awesome-go" rel="noopener noreferrer"><span class="repo-owner">avelino</span><span class="repo-sep">/</span><span class="repo-name">awesome-go</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 198260</span><span class="metric">🔀 13888</span></div></div><p class="entry-summary">精选 Go 语言框架、库和软件的资源清单。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/avelino/awesome-go" title="https://github.com/avelino/awesome-go" rel="noopener noreferrer">GitHub · <span class="link-host">avelino/awesome-go</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">15</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/tt-a1i/archify" rel="noopener noreferrer"><span class="repo-owner">tt-a1i</span><span class="repo-sep">/</span><span class="repo-name">archify</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 105645</span><span class="metric">🔀 7276</span></div></div><p class="entry-summary">将想法、计划或代码库整理成交互图或单页说明，支持 10 种图表、架构诊断、叙事视频和 PR 变更讲解。可作为 Claude Code、Codex、Cursor 等工具的智能体技能使用。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/tt-a1i/archify" title="https://github.com/tt-a1i/archify" rel="noopener noreferrer">GitHub · <span class="link-host">tt-a1i/archify</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">16</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><span class="repo-owner">BitterSecurity</span><span class="repo-sep">/</span><span class="repo-name">Decepticon</span></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 8634</span><span class="metric">🔀 1739</span></div></div><p class="entry-summary">面向红队安全评估的自主智能体。</p><div class="entry-foot"><span class="meta-author">链接：未附漏洞技术细节或自主红队工具直链。</span></div></div></article>
+</div>
+</section>
+    </main>
+  </div>
+
+  <footer class="colophon">
+    <span>每日简报 · 2026-12-08</span>
+    <span>离线单文件刊物版式 · 无外部资源依赖</span>
+  </footer>
+</div>
+</body>
+</html>

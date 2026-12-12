@@ -66,6 +66,24 @@ test('static history caches paint across redraws and refreshes on width or style
   adapter.dispose();
 });
 
+test('mounting or removing decoration keeps already laid-out Markdown warm', () => {
+  const user = new UserMessageComponent('first');
+  const parent = new tui.Container(); parent.addChild(user);
+  const native = parent.render(80);
+  const markdown = user.children[0], body = markdown.render(80);
+  const adapter = userAlignmentAdapter(text => text, text => text, () => 'theme');
+  adapter.update(parent);
+  assert.deepEqual(plain(parent.render(80)).map(s => s.trim()), ['User', 'first', '']);
+  assert.strictEqual(markdown.render(80), body);
+  markdown.setText('changed');
+  assert.match(plain(parent.render(80)).join('\n'), /changed/);
+  const updated = markdown.render(80);
+  adapter.dispose();
+  assert.strictEqual(markdown.render(80), updated);
+  assert.doesNotMatch(plain(parent.render(80)).join('\n'), /User/);
+  assert.match(plain(native).join('\n'), /first/);
+});
+
 test('static background is uniform and preserves ANSI foreground, OSC and Unicode', () => {
   const bg = staticMessageBackground(themes.theme);
   assert.equal(staticMessageBackground(themes.theme), bg);
@@ -74,6 +92,15 @@ test('static background is uniform and preserves ANSI foreground, OSC and Unicod
   assert.equal(tui.stripTerminalSequences(painted), tui.stripTerminalSequences(source));
   assert.ok(painted.startsWith('\x1b]133;A\x07'));
   assert.ok(painted.includes('\x1b[0m' + bg));
+});
+
+test('scroll frames keep OSC, foreground and resets without transmitting superseded backgrounds', () => {
+  const bg = '\x1b[48;2;10;20;30m', native = '\x1b[48;5;17m';
+  const zone = '\x1b]133;A\x07', link = '\x1b]8;;https://example.com\x1b\\';
+  const fg = '\x1b[38;2;0;90;49m', compound = '\x1b[0;31m';
+  const painted = paintStaticMessage(zone + native + fg + '中' + native + '文' + compound + '🙂' + link + 'x', bg);
+  assert.equal(painted, zone + bg + fg + '中文' + compound + bg + '🙂' + link + bg + 'x\x1b[49m');
+  assert.equal(paintStaticMessage(native + 'original', ''), native + 'original\x1b[49m');
 });
 
 test('detaching restores instances; other components are untouched; repeated updates are safe', () => {

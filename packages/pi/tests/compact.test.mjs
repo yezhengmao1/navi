@@ -42,6 +42,46 @@ const context = () => ({ state: {}, toolCallId: 'test', executionStarted: true, 
   isPartial: false, expanded: false, showImages: false, isError: false, durationMs: 1234,
   invalidate() {}, lastComponent: undefined, cwd: '/tmp', outputPad: 1 });
 const plain = component => component.render(100).map(tui.stripTerminalSequences).join('\n');
+const { createBashToolDefinition } = await import(pathToFileURL(join(root, 'dist/index.js')).href);
+const nativeBash = createBashToolDefinition('/tmp');
+const renderContext = () => ({ ...context(), durationMs: undefined, keyHint: () => 'custom-key to expand' });
+const collapsed = { expanded: false, isPartial: false }; const expanded = { ...collapsed, expanded: true };
+
+test('large folded bash previews match the native tail across widths, without changing the expanded result', () => {
+  const prefix = 'not in preview '.repeat(320);
+  for (const tail of ['    indented\n\n  two\n三🙂\nlast', '\n\n\n\nlast', '界🙂'.repeat(100) + '\nb\nc\nd\nend']) {
+    const result = { content: [{ type: 'text', text: `${prefix}\n${tail}\n\n` }] };
+    const ctx = renderContext();
+    const preview = bash.renderResult(result, collapsed, theme, ctx);
+    const original = nativeBash.renderResult(result, collapsed, theme, ctx);
+    for (const width of [100, 12, 72]) {
+      const lines = preview.render(width);
+      assert.equal(lines.length, original.render(width).length);
+      assert.deepEqual(lines.slice(-5), original.render(width).slice(-5));
+      assert.strictEqual(preview.render(width), lines);
+    }
+    assert.match(plain(preview), /earlier output folded, custom-key to expand/);
+    preview.invalidate();
+    assert.deepEqual(preview.render(72).slice(-5), original.render(72).slice(-5));
+    const full = bash.renderResult(result, expanded, theme, { ...ctx, lastComponent: preview });
+    assert.deepEqual(full.render(80), nativeBash.renderResult(result, expanded, theme, ctx).render(80));
+  }
+});
+
+test('warnings, controls, partial results, multi-block and single-line output retain native rendering', () => {
+  const text = ('large test '.repeat(42) + '\n').repeat(12);
+  const ctx = renderContext();
+  for (const [value, details, options, extra = []] of [
+    [text, { fullOutputPath: '/tmp/saved-output' }, collapsed],
+    [text + '\x1b[31mred', {}, collapsed], [text, {}, { ...collapsed, isPartial: true }],
+    [text, {}, collapsed, [{ type: 'text', text: 'second block' }]],
+    ['a'.repeat(5000), {}, collapsed],
+  ]) {
+    const result = { content: [{ type: 'text', text: value }, ...extra], details };
+    assert.deepEqual(bash.renderResult(result, options, theme, ctx).render(80),
+      nativeBash.renderResult(result, options, theme, ctx).render(80));
+  }
+});
 
 test('thinking tail matches legacy folding without materializing historical lines', () => {
   const legacy = (text, keep) => {

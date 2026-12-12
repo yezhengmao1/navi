@@ -1,0 +1,5 @@
+{
+  "place": "none",
+  "focusable": true,
+  "overlay": { "kind": "dialog", "width": 0.62, "height": 0.78 }
+}

@@ -8,7 +8,7 @@
 
 import { createBashToolDefinition } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { Text, visibleWidth } from "@earendil-works/pi-tui";
+import { Container, Spacer, Text, truncateToWidth, visibleWidth, type Component } from "@earendil-works/pi-tui";
 
 const THINKING_TAIL_LINES = 6;
 const MAX_COMMAND_WIDTH = 80;
@@ -169,6 +169,39 @@ export function compactThinking(markdown: string, keepLines = THINKING_TAIL_LINE
 	return `⋯ ${omitted} earlier thinking ${omitted === 1 ? "line" : "lines"} folded ⋯\n\n${tail}`;
 }
 
+const BASH_PREVIEW_ROWS = 5;
+const LARGE_OUTPUT_CHARS = 4096;
+
+/** Five logical lines already contain at least five display rows at any width. */
+function bashPreviewTail(raw: string): string | undefined {
+	// Leave escape sequences, binary output and multi-line terminal controls entirely to Pi.
+	if (raw.length < LARGE_OUTPUT_CHARS || /[\x00-\x08\x0b-\x1f\x7f-\x9f\ufff9-\ufffb]/.test(raw)) return;
+	const text = raw.trim();
+	let start = text.length;
+	for (let i = 0; i < BASH_PREVIEW_ROWS; i++) {
+		start = text.lastIndexOf("\n", start - 1);
+		if (start <= 0) return;
+	}
+	return text.slice(start + 1);
+}
+
+/** Native rendering still owns sanitization, wrapping, indentation and terminal styling. */
+function foldedBashResult(body: Component, hint: string) {
+	const component = new Container();
+	component.addChild(new Spacer(1));
+	let cache: { width: number; lines: string[] } | undefined;
+	component.addChild({
+		render(width) {
+			if (cache?.width === width) return cache.lines;
+			const lines = [truncateToWidth(hint, width, "..."), ...body.render(width).slice(-BASH_PREVIEW_ROWS)];
+			cache = { width, lines };
+			return lines;
+		},
+		invalidate() { cache = undefined; body.invalidate(); },
+	});
+	return component;
+}
+
 export default function (pi: ExtensionAPI) {
 	pi.registerMarkdownTransformer((markdown, { messageType }) => {
 		if (messageType !== "assistant-thinking") return markdown;
@@ -181,7 +214,22 @@ export default function (pi: ExtensionAPI) {
 		// label; don't add the native duplicate footer (or touch command output).
 		...bash,
 		renderResult(result, options, theme, context) {
-			return bash.renderResult!(result, options, theme, { ...context, durationMs: undefined });
+			const nativeContext = { ...context, durationMs: undefined };
+			const only = result.content.length === 1 ? result.content[0] : undefined;
+			// Keep native warnings, attachments, streaming and the full expanded view intact.
+			if (!options.expanded && !options.isPartial && only?.type === "text" &&
+				(!result.details || Object.keys(result.details).length === 0) && context.keyHint) {
+				const tail = bashPreviewTail(only.text);
+				if (tail !== undefined) {
+					// Native trims the full result. A throwaway preceding line protects the
+					// indentation/blank lines at the start of the suffix and is never shown.
+					const body = bash.renderResult!({ ...result, content: [{ type: "text", text: ".\n" + tail }] },
+						{ ...options, expanded: true }, theme, { ...nativeContext, lastComponent: undefined });
+					return foldedBashResult(body, theme.fg("muted", "... (earlier output folded,") +
+						` ${context.keyHint("app.tools.expand", "to expand")}${theme.fg("muted", ")")}`);
+				}
+			}
+			return bash.renderResult!(result, options, theme, nativeContext);
 		},
 
 		renderCall(args, theme, context) {

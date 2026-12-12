@@ -1,0 +1,19 @@
+{
+  "place": "none",
+  "title": "Swarm",
+  "focusable": true,
+  "overlay": {
+    "kind": "dialog",
+    "width": 0.94,
+    "height": 0.9
+  },
+  "palette": [
+    {
+      "title": "Open Pi Swarm Board",
+      "command": "mod.open",
+      "args": { "name": "swarm-board" },
+      "group": "Swarm",
+      "words": "swarm pi agents board"
+    }
+  ]
+}

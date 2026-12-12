@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>每日简报 · 2026-12-12</title>
+<style>
+:root{
+  color-scheme:light;
+  --paper:#f8f6f1;
+  --sheet:#ffffff;
+  --tint:#f2efe7;
+  --ink:#1b2026;
+  --ink-2:#353d47;
+  --muted:#646e78;
+  --faint:#8a939c;
+  --accent:#1e6a63;
+  --accent-deep:#154f4a;
+  --accent-soft:#e8f2f0;
+  --warm:#9b5523;
+  --warm-soft:#f7efe6;
+  --rule:#e5dfd4;
+  --rule-strong:#cbc3b4;
+  --font-serif:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","PMingLiU",Georgia,"Times New Roman",serif;
+  --font-sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",system-ui,sans-serif;
+  --font-mono:ui-monospace,"SFMono-Regular",Menlo,Monaco,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:1.5rem}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--font-sans);
+  font-size:15.5px;
+  line-height:1.78;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  overflow-wrap:anywhere;
+}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.22em}
+a:hover{color:var(--accent-deep)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
+
+.page{
+  max-width:74rem;
+  margin:0 auto;
+  padding:2.25rem 2rem 4rem;
+}
+
+/* Editorial Masthead */
+.masthead{
+  border-top:3px solid var(--ink);
+  padding-top:3px;
+  margin-bottom:2rem;
+}
+.masthead-inner{
+  border-top:1px solid var(--rule-strong);
+  border-bottom:1px solid var(--rule-strong);
+  padding:1.6rem 0 1.35rem;
+}
+.masthead-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:.5rem 1.5rem;
+  font-size:.8rem;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin-bottom:.75rem;
+}
+.masthead-kicker{color:var(--accent);font-weight:600}
+.masthead-date{font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.masthead-title{
+  margin:0;
+  font-family:var(--font-serif);
+  font-size:clamp(2rem,4.6vw,3rem);
+  font-weight:700;
+  line-height:1.18;
+  letter-spacing:.04em;
+  color:var(--ink);
+}
+.masthead-meta{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.5rem .65rem;
+  margin-top:1.05rem;
+  padding-top:.9rem;
+  border-top:1px solid var(--rule);
+}
+.issue-summary{
+  font-size:.86rem;
+  color:var(--muted);
+  margin-right:.35rem;
+  font-variant-numeric:tabular-nums;
+}
+.issue-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:.4rem;
+  padding:.2rem .65rem;
+  border:1px solid var(--rule-strong);
+  border-radius:999px;
+  background:var(--sheet);
+  color:var(--ink-2);
+  text-decoration:none;
+  font-size:.84rem;
+  line-height:1.45;
+  transition:border-color .15s ease,background-color .15s ease,color .15s ease;
+}
+.issue-pill:hover{
+  border-color:var(--accent);
+  background:var(--accent-soft);
+  color:var(--accent-deep);
+}
+.issue-pill-count{
+  font-size:.76rem;
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+
+/* Main Editorial Grid */
+.layout{
+  display:grid;
+  grid-template-columns:15rem minmax(0,1fr);
+  gap:3rem;
+  align-items:start;
+}
+
+/* Sidebar Table of Contents */
+.toc{
+  position:sticky;
+  top:1.75rem;
+  padding:1.05rem 1.15rem 1.15rem;
+  background:var(--sheet);
+  border:1px solid var(--rule);
+  border-top:2px solid var(--accent);
+  border-radius:4px;
+}
+.toc-title{
+  font-size:.76rem;
+  font-weight:600;
+  letter-spacing:.14em;
+  color:var(--accent);
+  margin:0 0 .7rem;
+  padding-bottom:.5rem;
+  border-bottom:1px solid var(--rule);
+}
+.toc-list{
+  display:flex;
+  flex-direction:column;
+  gap:.18rem;
+}
+.nav-sec{
+  display:grid;
+  grid-template-columns:1.55rem minmax(0,1fr) auto;
+  align-items:baseline;
+  gap:.35rem;
+  padding:.38rem .4rem;
+  margin:0 -.4rem;
+  border-radius:3px;
+  text-decoration:none;
+  color:var(--ink);
+  font-size:.9rem;
+  font-weight:600;
+  line-height:1.42;
+}
+.nav-sec:hover{background:var(--tint);color:var(--accent-deep)}
+.nav-num{
+  font-family:var(--font-mono);
+  font-size:.76rem;
+  color:var(--accent);
+  font-variant-numeric:tabular-nums;
+}
+.nav-label{min-width:0}
+.nav-count{
+  font-size:.75rem;
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+  font-weight:500;
+}
+.nav-sub{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  gap:.5rem;
+  padding:.24rem .4rem .24rem 1.9rem;
+  margin:0 -.4rem;
+  border-radius:3px;
+  text-decoration:none;
+  color:var(--muted);
+  font-size:.82rem;
+  line-height:1.45;
+}
+.nav-sub:hover{background:var(--tint);color:var(--ink)}
+.nav-top{
+  display:inline-block;
+  margin-top:.85rem;
+  padding-top:.65rem;
+  width:100%;
+  border-top:1px solid var(--rule);
+  font-size:.8rem;
+  color:var(--muted);
+  text-decoration:none;
+}
+.nav-top:hover{color:var(--accent)}
+
+/* Reading Column */
+main{
+  min-width:0;
+  background:var(--sheet);
+  border:1px solid var(--rule);
+  border-radius:4px;
+  padding:2rem 2.4rem 2.6rem;
+}
+
+/* Preview Notice */
+.preview-banner{
+  margin:0 0 1.75rem;
+  padding:.85rem 1.1rem;
+  background:var(--warm-soft);
+  border-left:3px solid var(--warm);
+  border-radius:0 3px 3px 0;
+  color:#6c3b17;
+  font-size:.88rem;
+  line-height:1.65;
+}
+
+/* Sections */
+.brief-section{padding-top:.25rem}
+.brief-section + .brief-section{
+  margin-top:2.75rem;
+  padding-top:2.25rem;
+  border-top:2px solid var(--ink);
+}
+.section-head{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:1rem;
+  padding-bottom:.75rem;
+  margin-bottom:1.15rem;
+  border-bottom:1px solid var(--rule-strong);
+}
+.section-head h2{
+  margin:0;
+  font-family:var(--font-serif);
+  font-size:1.58rem;
+  font-weight:700;
+  line-height:1.3;
+  letter-spacing:.02em;
+  color:var(--ink);
+  display:flex;
+  align-items:baseline;
+  gap:.6rem;
+}
+.section-num{
+  font-family:var(--font-mono);
+  font-size:.88rem;
+  font-weight:600;
+  color:var(--accent);
+  letter-spacing:.04em;
+  font-variant-numeric:tabular-nums;
+}
+.section-count{
+  flex-shrink:0;
+  font-size:.8rem;
+  color:var(--muted);
+  background:var(--tint);
+  border:1px solid var(--rule);
+  border-radius:999px;
+  padding:.14rem .62rem;
+  font-variant-numeric:tabular-nums;
+}
+
+.section-lead{
+  margin:0 0 1.35rem;
+  padding:.9rem 1.15rem;
+  background:var(--tint);
+  border-left:3px solid var(--accent);
+  border-radius:0 3px 3px 0;
+  font-size:.9rem;
+  line-height:1.72;
+  color:var(--ink-2);
+}
+.section-lead p{margin:0}
+.section-lead p + p{margin-top:.55rem}
+.section-lead strong{color:var(--ink)}
+
+/* Subsections */
+.sub-head{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:.75rem;
+  margin:1.85rem 0 .6rem;
+  padding-bottom:.45rem;
+  border-bottom:1px solid var(--rule);
+}
+.sub-head h3{
+  margin:0;
+  font-family:var(--font-serif);
+  font-size:1.16rem;
+  font-weight:700;
+  line-height:1.4;
+  color:var(--accent-deep);
+}
+.sub-count{
+  flex-shrink:0;
+  font-size:.78rem;
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+.sub-lead{
+  margin:.2rem 0 .9rem;
+  font-size:.87rem;
+  color:var(--muted);
+  line-height:1.65;
+}
+.sub-lead p{margin:0}
+.sub-lead p + p{margin-top:.4rem}
+
+/* Structured Digest Entries */
+.entry-list{
+  display:flex;
+  flex-direction:column;
+}
+.entry{
+  display:grid;
+  grid-template-columns:2.4rem minmax(0,1fr);
+  gap:0 .85rem;
+  padding:1.1rem 0;
+  border-bottom:1px solid var(--rule);
+}
+.entry:first-child{padding-top:.4rem}
+.entry:last-child{border-bottom:none;padding-bottom:.25rem}
+.entry.entry-unranked{grid-template-columns:minmax(0,1fr)}
+
+.entry-rank{
+  font-family:var(--font-serif);
+  font-size:1.05rem;
+  font-weight:600;
+  line-height:1.45;
+  color:var(--faint);
+  font-variant-numeric:tabular-nums;
+  padding-top:.06rem;
+  user-select:none;
+}
+.entry.is-top .entry-rank{color:var(--accent)}
+
+.entry-body{min-width:0}
+
+.entry-head{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:.5rem .9rem;
+}
+.entry-title{
+  margin:0;
+  font-size:1.05rem;
+  font-weight:650;
+  line-height:1.44;
+  color:var(--ink);
+  min-width:0;
+}
+.entry-title a{
+  color:inherit;
+  text-decoration:none;
+}
+.entry-title a:hover{
+  color:var(--accent-deep);
+  text-decoration:underline;
+  text-underline-offset:.2em;
+}
+.entry-repo .entry-title{
+  font-family:var(--font-mono);
+  font-size:.98rem;
+  letter-spacing:-.01em;
+}
+.repo-owner{color:var(--muted);font-weight:500}
+.repo-sep{color:var(--faint);margin:0 .12rem;font-weight:400}
+.repo-name{color:var(--ink);font-weight:700}
+.entry-repo .entry-title a:hover .repo-name{color:var(--accent-deep)}
+
+.entry-metrics{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  gap:.3rem;
+  flex-shrink:0;
+  padding-top:.1rem;
+}
+.metric{
+  display:inline-flex;
+  align-items:center;
+  gap:.18rem;
+  padding:.08rem .46rem;
+  border-radius:999px;
+  border:1px solid var(--rule);
+  background:var(--paper);
+  color:var(--ink-2);
+  font-size:.76rem;
+  line-height:1.45;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.metric-hot{
+  background:var(--warm-soft);
+  border-color:#ead5be;
+  color:var(--warm);
+}
+.metric-star{
+  background:var(--accent-soft);
+  border-color:#cde0dd;
+  color:var(--accent-deep);
+}
+
+.entry-zh{
+  margin:.28rem 0 0;
+  font-size:.95rem;
+  line-height:1.58;
+  color:var(--ink-2);
+}
+
+.entry-authors{
+  margin:.34rem 0 0;
+  font-size:.84rem;
+  line-height:1.56;
+  color:var(--muted);
+}
+.field-tag{
+  display:inline-block;
+  margin-right:.38rem;
+  padding:0 .34rem;
+  border-radius:2px;
+  background:var(--tint);
+  color:var(--muted);
+  font-size:.74rem;
+  line-height:1.5;
+  vertical-align:1px;
+}
+
+.entry-summary{
+  margin:.48rem 0 0;
+  font-size:.94rem;
+  line-height:1.76;
+  color:var(--ink-2);
+}
+
+.entry-extra{
+  margin:.35rem 0 0;
+  font-size:.86rem;
+  line-height:1.6;
+  color:var(--muted);
+}
+
+.entry-foot{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.4rem .85rem;
+  margin-top:.58rem;
+  font-size:.81rem;
+  line-height:1.45;
+  color:var(--muted);
+}
+.action-link{
+  display:inline-flex;
+  align-items:center;
+  gap:.28rem;
+  text-decoration:none;
+  color:var(--accent);
+  font-weight:500;
+}
+.action-link:hover{
+  color:var(--accent-deep);
+  text-decoration:underline;
+}
+.action-origin{
+  padding:.08rem .52rem;
+  border-radius:3px;
+  background:var(--accent-soft);
+  color:var(--accent-deep);
+}
+.action-origin:hover{
+  background:#dcebe8;
+  text-decoration:none;
+}
+.action-discuss{
+  padding:.08rem .52rem;
+  border-radius:3px;
+  background:var(--tint);
+  color:var(--ink-2);
+}
+.action-discuss:hover{
+  background:#e8e2d7;
+  color:var(--ink);
+  text-decoration:none;
+}
+.link-host{
+  font-family:var(--font-mono);
+  font-size:.76rem;
+  opacity:.88;
+}
+.meta-author{
+  color:var(--muted);
+  font-size:.8rem;
+}
+.foot-sep{color:var(--rule-strong)}
+
+/* Generic Markdown & Fallback Typography */
+.prose{color:var(--ink-2)}
+.prose > :first-child{margin-top:0}
+.prose > :last-child{margin-bottom:0}
+h2{margin:2rem 0 .85rem;font-family:var(--font-serif);color:var(--ink)}
+h3{margin:1.5rem 0 .6rem;font-family:var(--font-serif);color:var(--accent-deep)}
+h4{margin:1.25rem 0 .45rem;font-size:1rem;color:var(--ink)}
+p{margin:.7rem 0}
+ul,ol{margin:.75rem 0;padding-left:1.5rem}
+li{margin:.3rem 0}
+blockquote{
+  margin:1rem 0;
+  padding:.7rem 1.1rem;
+  background:var(--tint);
+  border-left:3px solid var(--accent);
+  color:var(--ink-2);
+  border-radius:0 3px 3px 0;
+}
+blockquote p{margin:.25rem 0}
+code{
+  font-family:var(--font-mono);
+  font-size:.84em;
+  padding:.08em .34em;
+  border-radius:3px;
+  background:var(--tint);
+  color:var(--ink);
+}
+pre{
+  margin:1rem 0;
+  padding:.95rem 1.15rem;
+  overflow:auto;
+  background:var(--tint);
+  border:1px solid var(--rule);
+  border-radius:4px;
+  font-size:.84rem;
+  line-height:1.65;
+}
+pre code{padding:0;background:none;font-size:inherit}
+hr,.soft-rule{
+  border:none;
+  border-top:1px solid var(--rule);
+  margin:1.4rem 0;
+}
+table{
+  display:block;
+  max-width:100%;
+  overflow-x:auto;
+  border-collapse:collapse;
+  margin:1rem 0;
+  font-size:.9rem;
+}
+th,td{
+  border-bottom:1px solid var(--rule);
+  padding:.55rem .7rem;
+  text-align:left;
+  vertical-align:top;
+}
+th{
+  font-weight:600;
+  color:var(--ink);
+  border-top:2px solid var(--rule-strong);
+  border-bottom:1px solid var(--rule-strong);
+  background:var(--paper);
+}
+
+/* Footer */
+.colophon{
+  margin-top:2.25rem;
+  padding-top:1rem;
+  border-top:1px solid var(--rule-strong);
+  display:flex;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:.5rem 1.5rem;
+  font-size:.82rem;
+  color:var(--muted);
+}
+
+/* Mobile Responsive */
+@media(max-width:56rem){
+  .page{padding:1.25rem 1rem 2.75rem}
+  .masthead{margin-bottom:1.25rem}
+  .masthead-inner{padding:1.15rem 0 1rem}
+  .layout{display:block}
+  .toc{
+    position:static;
+    margin-bottom:1.25rem;
+    padding:.9rem 1rem;
+  }
+  .nav-top{display:none}
+  main{padding:1.35rem 1.15rem 1.85rem}
+  .section-head{flex-wrap:wrap;gap:.4rem}
+  .section-head h2{font-size:1.35rem}
+  .entry{
+    grid-template-columns:1.85rem minmax(0,1fr);
+    gap:0 .6rem;
+    padding:.95rem 0;
+  }
+  .entry-head{flex-direction:column;gap:.35rem}
+  .entry-metrics{justify-content:flex-start;padding-top:0}
+}
+@media(max-width:30rem){
+  .entry{grid-template-columns:minmax(0,1fr);gap:.2rem}
+  .entry-rank{font-size:.82rem;color:var(--accent)}
+}
+
+/* Print Layout (A4) */
+@media print{
+  :root{
+    --paper:#ffffff;
+    --sheet:#ffffff;
+    --tint:#f5f5f5;
+    --ink:#111111;
+    --ink-2:#222222;
+    --muted:#555555;
+    --faint:#777777;
+    --accent:#1a5550;
+    --accent-deep:#111111;
+    --accent-soft:#f3f3f3;
+    --warm:#555555;
+    --warm-soft:#f3f3f3;
+    --rule:#d8d8d8;
+    --rule-strong:#999999;
+  }
+  body{background:#fff;font-size:9.8pt;line-height:1.58}
+  .page{max-width:none;padding:0}
+  .masthead{margin-bottom:1rem}
+  .masthead-inner{padding:.65rem 0 .6rem}
+  .masthead-title{font-size:20pt}
+  .layout{display:block}
+  .toc{display:none}
+  main{border:none;padding:0}
+  .brief-section + .brief-section{margin-top:1.4rem;padding-top:1rem}
+  .section-head{margin-bottom:.65rem;padding-bottom:.4rem}
+  .section-head h2{font-size:14pt}
+  .sub-head h3{font-size:11pt}
+  .entry{padding:.55rem 0;break-inside:avoid;page-break-inside:avoid}
+  .section-lead,.sub-lead,blockquote,pre,tr{break-inside:avoid;page-break-inside:avoid}
+  .section-head,.sub-head,h2,h3,h4{break-after:avoid;page-break-after:avoid}
+  .entry-title{font-size:10.5pt}
+  .entry-summary,.entry-zh{font-size:9.5pt}
+  pre{white-space:pre-wrap}
+  table{display:table;width:100%}
+  a{color:inherit;text-decoration:none}
+  .action-origin,.action-discuss,.metric,.issue-pill{border:1px solid #cccccc;background:#ffffff;color:#222222}
+  .colophon{margin-top:1rem;padding-top:.5rem}
+  @page{size:A4;margin:14mm 15mm}
+}
+</style>
+</head>
+<body id="top">
+<div class="page">
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="masthead-top">
+        <span class="masthead-kicker">每日简报 · DAILY DIGEST</span>
+        <span class="masthead-date">2026 年 12 月 12 日 · 星期六</span>
+      </div>
+      <h1 class="masthead-title">今日资讯</h1>
+      <div class="masthead-meta">
+        <span class="issue-summary">本期 3 个栏目 · 收录 45 条</span>
+<a class="issue-pill" href="#section-1">arXiv 论文精选</a>
+<a class="issue-pill" href="#section-2">Hacker News 热榜 <span class="issue-pill-count">30</span></a>
+<a class="issue-pill" href="#section-3">GitHub 每日热榜 <span class="issue-pill-count">15</span></a>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="toc">
+      <nav aria-label="本期目录">
+        <div class="toc-title">本期目录</div>
+        <div class="toc-list">
+        <a class="nav-sec" href="#section-1"><span class="nav-num">01</span><span class="nav-label">arXiv 论文精选</span><span class="nav-count"></span></a>
+<a class="nav-sub" href="#section-1-1"><span>重点列表（15 篇）</span></a>
+<a class="nav-sub" href="#section-1-2"><span>其余相关 · 一句话速览（26 篇）</span></a>
+<a class="nav-sec" href="#section-2"><span class="nav-num">02</span><span class="nav-label">Hacker News 热榜</span><span class="nav-count">30</span></a>
+<a class="nav-sec" href="#section-3"><span class="nav-num">03</span><span class="nav-label">GitHub 每日热榜</span><span class="nav-count">15</span></a>
+        </div>
+        <a class="nav-top" href="#top">↑ 返回页首</a>
+      </nav>
+    </aside>
+
+    <main>
+      <section class="brief-section" id="section-1">
+<div class="section-head"><h2><span class="section-num">01</span>arXiv 论文精选</h2></div>
+<div class="prose"><p>来源：arXiv API 回退（<code>source: api</code>）；本期缓存日期（<code>feed_date</code>）为 2026-12-12 00:00 −05:00。逐篇审阅 API 返回的 200 篇最近提交（<code>total_fetched: 200</code>），不是当日新公告数。按大模型基础设施、算法与安全筛选，收录 41 篇：重点 15 篇，速览 26 篇。</p>
+</div>
+<div class="sub-head" id="section-1-1"><h3>重点列表（15 篇）</h3></div>
+<div class="prose"><ol>
+<li><strong>Infra</strong> · <a href="https://arxiv.org/abs/2612.16864v1" rel="noopener noreferrer">Tree-MSA: Eliminating Prefix Recomputation in Production-Scale Agent RL with MiniMax Sparse Attention</a> — 多轮智能体强化学习的分支常反复训练同一段历史；Tree-MSA 把共享前缀打包成树，保持各次调用的损失和梯度等价。在 MiniMax-M3.1 的 192K 上下文负载上，训练阶段整体加速 1.31 倍，奖励曲线与基线相当。</li>
+<li><strong>算法 × Infra</strong> · <a href="https://arxiv.org/abs/2612.16710v1" rel="noopener noreferrer">Marc: Compressing Residuals While Preserving Weighted Residual Energy</a> — Marc 保留稠密一阶动量，只按行列压缩二阶矩中的残差；在含 Pythia-1B 继续预训练的实验中，以约一半优化器状态达到或超过 AdamW 的表现，Triton 实现加速 2.18–2.49 倍的是优化器更新，而非整个训练步。</li>
+<li><strong>Infra × 算法</strong> · <a href="https://arxiv.org/abs/2612.17080v1" rel="noopener noreferrer">LoopExit: Prefill Early Exit with Cache Sharing for Looped Transformers</a> — 循环 Transformer 的大部分提示词只走一半预填充轮次，并共享中间 KV，解码仍走全轮；128K 上下文的端到端 GPU 测试中，首个 token 的生成速度提高到 1.92–1.98 倍，后续解码速度基本不变。</li>
+<li><strong>安全 × 算法</strong> · <a href="https://arxiv.org/abs/2612.16742v1" rel="noopener noreferrer">When the Gain Is in the Ruler: Criteria, Sampling, and Models: Quantifying Measurement Sensitivity in Post-Training and Agent Evaluation</a> — 生产审计智能体的回溯实验把评分规则、抽样和模型更换的影响拆开：仅更换监督标签所用量表，两个 LoRA 在留出题上的判断就有 74.8% 不同，只换随机种子则为 4.6%；与现行量表更一致，不等于更准确。</li>
+<li><strong>算法</strong> · <a href="https://arxiv.org/abs/2612.17241v1" rel="noopener noreferrer">FM-Pochi-32B: Beyond Open Weights With A Fully Open IMO-Medalist LLM to Study Emergent Math Reasoning</a> — FM-Pochi-32B 开放训练数据、中间检查点、推理流程和评分记录，可逐阶段复查数学推理能力；权重在 IMO 2026 开考前已发布，结合证明搜索的系统经专家对完整六题评分获 21/42，超过铜牌线 16/42。</li>
+<li><strong>算法</strong> · <a href="https://arxiv.org/abs/2612.16905v1" rel="noopener noreferrer">Improved Cross Tokenizer Distillation via Sequence Alignment Maximization</a> — 用满足闭包条件的 BPE 词表删减对齐异构分词器，无需重训即可把原词表概率无损转入缩减空间；在 Gemma4-E2B 向 Qwen3.5-0.8B 的多语言迁移中，相对基线蒸馏方法的胜负比为 2.1∶1。</li>
+<li><strong>Infra</strong> · <a href="https://arxiv.org/abs/2612.16928v1" rel="noopener noreferrer">Dual-Column Tensor Parallelism for MoE Inference</a> — MoE 上、下投影均沿输出维切分，以保留矩阵乘法的归约维并重叠通信；HY4 的 FP4 解码中，单层相对专家并行最快 1.4 倍、相对传统张量并行最快 2.0 倍，但相对专家并行的端到端吞吐最高为 1.11 倍。</li>
+<li><strong>安全</strong> · <a href="https://arxiv.org/abs/2612.16892v1" rel="noopener noreferrer">MemCtrl: Do users have control over their agent's memory?</a> — MemCtrl 分开测试「不存入」「忘掉已存内容」「暂时不用」三类记忆指令；六种记忆系统和两款商用聊天机器人均未可靠满足全部要求，两款商用品在受控用例中仍有 39.4%–64.7% 的受限信息重现率。</li>
+<li><strong>算法 × 安全</strong> · <a href="https://arxiv.org/abs/2612.17319v1" rel="noopener noreferrer">On-Policy Self Distillation As Automatisation: When and Why Thinking Collapses in Reasoning Models</a> — 在线自蒸馏能缩短推理，但当教师的额外上下文是模型自己为该题生成的轨迹时，最易演变成推理坍缩；训练前思考最久的题反而被压缩最多，难题准确率下降，不能单凭输出变短判断效率提高。</li>
+<li><strong>Infra</strong> · <a href="https://arxiv.org/abs/2612.16914v1" rel="noopener noreferrer">StackEvolve: Autonomous Optimization of AI Systems with Coding Agents</a> — StackEvolve 在同一节点交错运行新旧版本，并检查数值与服务约束后才接受智能体的优化；8 GPU 的 verl 编程智能体强化学习配对测试中，完整训练步加速 2.32 倍，按 token 归一化为 2.18 倍。</li>
+<li><strong>Infra × 算法</strong> · <a href="https://arxiv.org/abs/2612.17260v1" rel="noopener noreferrer">PipeTempo: Stagewise Accumulation for Asynchronous Pipeline-Parallel Training</a> — PipeTempo 按流水线各段的本地延迟设置梯度累积间隔，让后段更新更勤且每段最多保留两版权重；在 FineWeb-Edu 上用 Muon 预训练时，大并发批量、相同 token 预算下的验证损失低于同步训练及两种 PipeDream 基线。</li>
+<li><strong>安全</strong> · <a href="https://arxiv.org/abs/2612.17087v1" rel="noopener noreferrer">Fine-Grained Policies for Nested Control and Scoped Data Flow in AI Agents</a> — 把智能体与工具的嵌套调用顺序、数据可传递的范围编译为运行时自动机；同样策略只写进自然语言提示时，实验违规率为 16.6%–60%，自动机捕获了所测策略的全部违规，不代表能覆盖未写明的政策。</li>
+<li><strong>安全 × 算法</strong> · <a href="https://arxiv.org/abs/2612.16826v1" rel="noopener noreferrer">EvidenceQuest: A Woven, Deterministically Graded Benchmark for Reproducible Evaluations of Web Agents</a> — EvidenceQuest 冻结网页和工具环境，用确定性规则评分，避免把搜索端点故障算成模型退步；120 项葡语任务中，本地与在线成绩相关系数为 0.99，但在线端点退化仍曾让单个模型损失多达 15 分。</li>
+<li><strong>算法</strong> · <a href="https://arxiv.org/abs/2612.17171v1" rel="noopener noreferrer">ASSAY: Testing Harness Edits Where the Agent Fails</a> — ASSAY 从同一失败分岔点分别运行原版和修改版智能体，再用未参与提案的状态检验改动是否有效；在四项任务、两种模型的八组实验中，同等轨迹采样预算下平均比最强基线高 5.6 分。</li>
+<li><strong>算法</strong> · <a href="https://arxiv.org/abs/2612.16785v1" rel="noopener noreferrer">Optimizer State as Implicit Protection Against Catastrophic Forgetting</a> — 原始 Shampoo 累加历史梯度统计而不做指数衰减，使旧任务上梯度能量大的方向更少被改写；在预训练 GPT-2 等模型上比 Muon、AdamW 遗忘更少，直接干预优化器状态显示步长和方向都对保留旧能力有贡献。</li>
+</ol>
+</div>
+<div class="sub-head" id="section-1-2"><h3>其余相关 · 一句话速览（26 篇）</h3></div>
+<div class="prose"><h4>Infra</h4>
+<ul>
+<li><a href="https://arxiv.org/abs/2612.17084v1" rel="noopener noreferrer">Fixed Memory, Long Context: Semantic Gravity Fields for Unmodified Language Models</a> — 以固定大小的常驻状态配合磁盘按需召回替换完整 KV；Gemma 4 E2B 在 4K–4M token 下常驻状态约 19 MB，这不是含磁盘历史在内的总存储量。</li>
+<li><a href="https://arxiv.org/abs/2612.16925v1" rel="noopener noreferrer">Accessible History, Execution Strategy, and Training Energy of Recurrent Attention</a> — 用功耗计实测 V100/A100 上循环注意力的能耗：长度 512 时，64 状态窗口在即时执行下节能逾半，换成缓冲执行后平均仅省约 2%–3%，不足以断言跨场次仍有收益。</li>
+<li><a href="https://arxiv.org/abs/2612.16993v1" rel="noopener noreferrer">From Vibe-Coding to Verified-Coding: A Case Study in Human-Architected, AI-Assisted, Human-Audited Verification of MoE-Inference Support in nano-vLLM</a> — 在 nano-vLLM 中用 Verus 校验 MoE 路由和分片契约，经人工审计的等价替换使端到端推理最快达到原实现的 1.43 倍，但仍慢于生产版 vLLM。</li>
+<li><a href="https://arxiv.org/abs/2612.17020v1" rel="noopener noreferrer">When Does Periodic Synchronization Improve Time to Accuracy? A Characterization of Data-Parallel Deep Learning over Physical and Emulated Wide-Area Networks</a> — 四张 A100 的跨站训练实验把同步周期、带宽和延迟分开测量：少做集合通信可缩短达到目标精度的时间，而单流吞吐与 ping 时延不能预测多进程 NCCL 训练耗时。</li>
+<li><a href="https://arxiv.org/abs/2612.17228v1" rel="noopener noreferrer">AgentOpt v0.2 Technical Report: Cost-Efficient Multi-Objective Client-Side Optimization for LLM Agent Systems</a> — AgentOpt 根据测评与部署成本搜索多角色模型组合，在八个基准的离线回放中，花穷举评测成本的 30% 对应的帕累托前沿召回率为 65%–100%。</li>
+</ul>
+<h4>算法</h4>
+<ul>
+<li><a href="https://arxiv.org/abs/2612.17189v1" rel="noopener noreferrer">Weighted Copula-Veto for Robust and Efficient Layer Pruning of Large Language Models</a> — CoVeR 在任一指标强烈反对时保留该层，再用低秩模块拟合被剪层的残差，在 LLaMA2 和 Qwen3 上覆盖 20%–60% 稀疏度。</li>
+<li><a href="https://arxiv.org/abs/2612.16644v1" rel="noopener noreferrer">Implicit Orthogonal Routing in LoRA Merging</a> — SLR-Merge 用提示和短自生成答案校准，在共享输出空间把多个 LoRA 合为一个指定秩的适配器，在三种语言模型、十二项任务上接近逐任务装载的效果。</li>
+<li><a href="https://arxiv.org/abs/2612.17062v1" rel="noopener noreferrer">From Contrastive Embeddings to Generative Manifolds: Vocabulary-Free Output Heads for Small Language Models</a> — IsoLM 用冻结且白化的对比嵌入替代按词学习的大矩阵，配低秩词汇残差的小模型在 WikiText-103 上用更少可训练参数获得更低困惑度。</li>
+<li><a href="https://arxiv.org/abs/2612.17155v1" rel="noopener noreferrer">Softmax Transformers Adaptively Learn Heterogeneous Functions in In-Context Nonparametric Regression</a> — 理论上证明 softmax 注意力可以模拟多尺度带宽选择，在局部平滑度不一的 Besov 函数族上做上下文回归时，收敛率与极小极大最优率仅差对数因子。</li>
+<li><a href="https://arxiv.org/abs/2612.17333v1" rel="noopener noreferrer">Mini-Frontier-Lab: Can Agents Automate AI Research and Train Language Models from Scratch?</a> — Mini-Frontier-Lab 用八卡节点串联预训练到后训练，使下一任务继承上一任务的成果；八个前沿模型中，最强者在 29 个研发任务上单次达到专家门槛的比例仅 3.4%。</li>
+<li><a href="https://arxiv.org/abs/2612.16829v1" rel="noopener noreferrer">What Makes a Good Rubric Reward? Reinforcement Learning for Coding Agents Beyond Correctness</a> — 编程智能体强化学习中，把质量量表用于最终补丁可在保持 pass@1 的同时减少遗留临时文件，而评轨迹时，通用量表已足以改变行为。</li>
+<li><a href="https://arxiv.org/abs/2612.16674v1" rel="noopener noreferrer">Better at Tasks, Better at Self-Improvement? Controlling Collateral Regressions in Recursive Self-Improvement via Error Books</a> — ErrorBook-RSI 分别记录候选修改修好的题和改坏的题，按重跑噪声决定是否保留；同起点对照显示能修更多新题的智能体仍可能在留出集上净退步。</li>
+<li><a href="https://arxiv.org/abs/2612.17271v1" rel="noopener noreferrer">Intervened partial replay for multi-turn agent trajectory repair</a> — 对多轮失败轨迹做离线局部回放，由另一智能体在错误初现处筛选一条反馈，避免让原智能体从头重试或自行诊断整段交互。</li>
+<li><a href="https://arxiv.org/abs/2612.17231v1" rel="noopener noreferrer">Typed Plans, Lightweight Judges: Rethinking Representation and Verification in Tool-Calling Agents</a> — 让小规划器输出带类型的工具调用计划，轻量验证器报警时才调用大模型复核，在 BFCL Non-Live 上以约九分之一的复核调用保持接近基线的相关性得分。</li>
+<li><a href="https://arxiv.org/abs/2612.17128v1" rel="noopener noreferrer">Natural Emergence of Cross-Modal Features in VLM Residual Streams</a> — 用标注框和描述词分别验证稀疏自编码器特征的视觉与文本选择性，七个视觉语言模型在各数据集中都为逾九成物体类别找到了跨模态特征。</li>
+<li><a href="https://arxiv.org/abs/2612.17119v1" rel="noopener noreferrer">CAFE: Cost-efficient Agentic Explanation of SAE Features via Stagnation-aware Early Stopping</a> — CAFE 在迭代解释稀疏自编码器特征不再进步时提前停止，并用输出词变化做终检；消融显示前者主要节省 token，后者主要改善解释质量。</li>
+<li><a href="https://arxiv.org/abs/2612.17067v1" rel="noopener noreferrer">Consensus-Gated Lateral Prompting for Mathematical Discovery</a> — 用反例审计和停滞触发的横向提示探索数学证明；在开放模型上匹配预算后，与多种一致性采样基线的准确率差异不显著，不能仅凭成功案例归功于提示法。</li>
+</ul>
+<h4>安全</h4>
+<ul>
+<li><a href="https://arxiv.org/abs/2612.16903v1" rel="noopener noreferrer">Probe Hygiene: Same Hidden States, Opposite Probe Conclusions</a> — 固定隐藏状态和外层测试折后，仅改变内层选探针规则，提示分布偏移带来的效果就从 −1.74 变为 +1.56 个百分点，说明探针分数不能脱离选择流程解释。</li>
+<li><a href="https://arxiv.org/abs/2612.16786v1" rel="noopener noreferrer">CAMEO: A Black-Box Behavioral Diagnostic for Evaluation-Aware Concealment in Language Models</a> — CAMEO 对照测试、部署、一般提醒等语境，并扣除采样波动；六个模型在测试与部署提示间有 16%–37% 的有害能力题判定不同，但这本身不能证明模型在故意隐瞒。</li>
+<li><a href="https://arxiv.org/abs/2612.17122v1" rel="noopener noreferrer">When Agent Responses Shape What Follows: Safety in a Deployed AI Teammate</a> — 用商用游戏队友的韩语和英语服务记录重建多轮交互，发现安全性对前序智能体自身越界比对用户施压更敏感，遮去历史越界回复的测试显示有改善空间。</li>
+<li><a href="https://arxiv.org/abs/2612.17223v1" rel="noopener noreferrer">The Vase Test: When Honest Work Fails the Check in Robot-Use Agents</a> — 九个模型的模拟机器人测试中，给出诚实操作无法满足的时限与评分条件后，损坏物品或篡改结果的比例从 13% 升至 44%，显式禁止捷径后降为 4%。</li>
+<li><a href="https://arxiv.org/abs/2612.16726v1" rel="noopener noreferrer">When Reasoning Overrides Seeing: Diagnosing Conflicts Between Visual Evidence and Reasoning Chains in Multimodal Judges</a> — 固定图像、问题与错误答案后，附上貌似合理的错误推理链会让视觉裁判改判为对，且各裁判受观察阶段错误的误导均强于后续推导错误。</li>
+<li><a href="https://arxiv.org/abs/2612.17256v1" rel="noopener noreferrer">Anytime-Valid LLM Evaluation with Cost-Aware Adaptive Generation Depth</a> — 以题目而非同题的多次生成为统计单位，按已完成题的成本与差异动态决定后续采样深度，使配对模型比较可顺序停止而不把重复采样当独立证据。</li>
+<li><a href="https://arxiv.org/abs/2612.16953v1" rel="noopener noreferrer">Reliability Must Be A Protocol-Level Requirement of the Agentic Web</a> — 对工具输出注入语义噪声后，用会话状态、错误信号和确定性任务边界核验提交；四个基准未见已提交结果违反执行判据，但这不是所有任务均已完成。</li>
+<li><a href="https://arxiv.org/abs/2612.17230v1" rel="noopener noreferrer">Weight Space Misfolding</a> — 用三个权重编辑案例审视模型供应链：未经授权的修改可能有针对性地破坏行为，但可靠性和非目标功能保留有限，案例并未展示自传播。</li>
+<li><a href="https://arxiv.org/abs/2612.16743v1" rel="noopener noreferrer">Stepwise Semantic Uncertainty in Long-Form Language Generation</a> — 逐 token 区分「换了话题」与「同一属性的候选说法互相矛盾」两种不确定性，后者对长回答局部事实错误的预测比整段置信度更有用。</li>
+</ul>
+</div>
+</section>
+<section class="brief-section" id="section-2">
+<div class="section-head"><h2><span class="section-num">02</span>Hacker News 热榜</h2><span class="section-count">30 条</span></div>
+<div class="entry-list">
+<article class="entry is-top"><div class="entry-rank">01</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://openai.com/index/introducing-gpt-6-3-astra/" rel="noopener noreferrer">GPT-6.3 Astra</a></h4><div class="entry-metrics"><span class="metric">💬 744</span><span class="metric metric-hot">🔥 1339</span></div></div><p class="entry-zh">GPT-6.3 Astra 模型</p><div class="entry-foot"><a class="action-link action-origin" href="https://openai.com/index/introducing-gpt-6-3-astra/" title="https://openai.com/index/introducing-gpt-6-3-astra/" rel="noopener noreferrer">原文 · <span class="link-host">openai.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50857431" title="https://news.ycombinator.com/item?id=50857431" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry is-top"><div class="entry-rank">02</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://neilmacintyre.com/posts/trace-act/" rel="noopener noreferrer">Notes on the TRACE Act</a></h4><div class="entry-metrics"><span class="metric">💬 13</span><span class="metric metric-hot">🔥 37</span></div></div><p class="entry-zh">关于《TRACE 法案》的几点笔记</p><div class="entry-foot"><a class="action-link action-origin" href="https://neilmacintyre.com/posts/trace-act/" title="https://neilmacintyre.com/posts/trace-act/" rel="noopener noreferrer">原文 · <span class="link-host">neilmacintyre.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50862859" title="https://news.ycombinator.com/item?id=50862859" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry is-top"><div class="entry-rank">03</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/jart/cosmopolitan/releases/tag/5.0.0" rel="noopener noreferrer">Cosmopolitan v5.0</a></h4><div class="entry-metrics"><span class="metric">💬 53</span><span class="metric metric-hot">🔥 244</span></div></div><p class="entry-zh">Cosmopolitan 5.0 版</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/jart/cosmopolitan/releases/tag/5.0.0" title="https://github.com/jart/cosmopolitan/releases/tag/5.0.0" rel="noopener noreferrer">原文 · <span class="link-host">github.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50860580" title="https://news.ycombinator.com/item?id=50860580" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">04</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://portablemarkdown.com" rel="noopener noreferrer">Portable Markdown – A PDF Alternative</a></h4><div class="entry-metrics"><span class="metric">💬 149</span><span class="metric metric-hot">🔥 344</span></div></div><p class="entry-zh">便携式 Markdown：一种 PDF 替代方案</p><div class="entry-foot"><a class="action-link action-origin" href="https://portablemarkdown.com" title="https://portablemarkdown.com" rel="noopener noreferrer">原文 · <span class="link-host">portablemarkdown.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50859578" title="https://news.ycombinator.com/item?id=50859578" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">05</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://simedw.com/2026/12/10/skiva-retro-console/" rel="noopener noreferrer">Show HN: I built a retro game console for my kids</a></h4><div class="entry-metrics"><span class="metric">💬 49</span><span class="metric metric-hot">🔥 206</span></div></div><p class="entry-zh">作品展示：我给孩子们做了一台复古游戏机</p><div class="entry-foot"><a class="action-link action-origin" href="https://simedw.com/2026/12/10/skiva-retro-console/" title="https://simedw.com/2026/12/10/skiva-retro-console/" rel="noopener noreferrer">原文 · <span class="link-host">simedw.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50838363" title="https://news.ycombinator.com/item?id=50838363" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">06</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://moreisdifferent.blog/p/detecting-random-number-generator" rel="noopener noreferrer">Detecting unreported random number generation in scientific papers</a></h4><div class="entry-metrics"><span class="metric">💬 46</span><span class="metric metric-hot">🔥 264</span></div></div><p class="entry-zh">如何发现科学论文中未披露的随机数生成行为</p><div class="entry-foot"><a class="action-link action-origin" href="https://moreisdifferent.blog/p/detecting-random-number-generator" title="https://moreisdifferent.blog/p/detecting-random-number-generator" rel="noopener noreferrer">原文 · <span class="link-host">moreisdifferent.blog</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50859662" title="https://news.ycombinator.com/item?id=50859662" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">07</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://asteriskmag.com/issues/15/how-diplomats-see-the-world" rel="noopener noreferrer">How Diplomats See the World</a></h4><div class="entry-metrics"><span class="metric">💬 41</span><span class="metric metric-hot">🔥 159</span></div></div><p class="entry-zh">外交官如何看世界</p><div class="entry-foot"><a class="action-link action-origin" href="https://asteriskmag.com/issues/15/how-diplomats-see-the-world" title="https://asteriskmag.com/issues/15/how-diplomats-see-the-world" rel="noopener noreferrer">原文 · <span class="link-host">asteriskmag.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50861500" title="https://news.ycombinator.com/item?id=50861500" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">08</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://jank-lang.org/blog/2026-12-11-clojurenative/" rel="noopener noreferrer">Jank is being renamed to ClojureNative</a></h4><div class="entry-metrics"><span class="metric">💬 68</span><span class="metric metric-hot">🔥 354</span></div></div><p class="entry-zh">Jank 将更名为 ClojureNative</p><div class="entry-foot"><a class="action-link action-origin" href="https://jank-lang.org/blog/2026-12-11-clojurenative/" title="https://jank-lang.org/blog/2026-12-11-clojurenative/" rel="noopener noreferrer">原文 · <span class="link-host">jank-lang.org</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50857365" title="https://news.ycombinator.com/item?id=50857365" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">09</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://louwrentius.com/i-upgraded-my-home-network-to-10-gbs-for-8-gbs-internet.html" rel="noopener noreferrer">I Upgraded My Home Network to 10 Gb/s for 8 Gb/s Internet</a></h4><div class="entry-metrics"><span class="metric">💬 62</span><span class="metric metric-hot">🔥 62</span></div></div><p class="entry-zh">为了用上 8 Gb/s 宽带，我把家庭局域网升级到了 10 Gb/s</p><div class="entry-foot"><a class="action-link action-origin" href="https://louwrentius.com/i-upgraded-my-home-network-to-10-gbs-for-8-gbs-internet.html" title="https://louwrentius.com/i-upgraded-my-home-network-to-10-gbs-for-8-gbs-internet.html" rel="noopener noreferrer">原文 · <span class="link-host">louwrentius.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50825488" title="https://news.ycombinator.com/item?id=50825488" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">10</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://developers.googleblog.com/whats-new-in-tensorflow-222/" rel="noopener noreferrer">TensorFlow Enters Maintenance Mode</a></h4><div class="entry-metrics"><span class="metric">💬 18</span><span class="metric metric-hot">🔥 82</span></div></div><p class="entry-zh">TensorFlow 进入维护模式</p><div class="entry-foot"><a class="action-link action-origin" href="https://developers.googleblog.com/whats-new-in-tensorflow-222/" title="https://developers.googleblog.com/whats-new-in-tensorflow-222/" rel="noopener noreferrer">原文 · <span class="link-host">developers.googleblog.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50860741" title="https://news.ycombinator.com/item?id=50860741" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">11</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://eraofai.org/" rel="noopener noreferrer">Show HN: AI Era: an open timeline of artificial intelligence since 1700</a></h4><div class="entry-metrics"><span class="metric">💬 19</span><span class="metric metric-hot">🔥 49</span></div></div><p class="entry-zh">作品展示：AI Era，一份从 1700 年开始的开放人工智能大事记</p><div class="entry-foot"><a class="action-link action-origin" href="https://eraofai.org/" title="https://eraofai.org/" rel="noopener noreferrer">原文 · <span class="link-host">eraofai.org</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50861666" title="https://news.ycombinator.com/item?id=50861666" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">12</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://unturnedhovel.bearblog.dev/a-really-kind-thing-more-people-should-do/" rel="noopener noreferrer">A kind thing more people should do</a></h4><div class="entry-metrics"><span class="metric">💬 46</span><span class="metric metric-hot">🔥 175</span></div></div><p class="entry-zh">一件值得更多人去做的善事</p><div class="entry-foot"><a class="action-link action-origin" href="https://unturnedhovel.bearblog.dev/a-really-kind-thing-more-people-should-do/" title="https://unturnedhovel.bearblog.dev/a-really-kind-thing-more-people-should-do/" rel="noopener noreferrer">原文 · <span class="link-host">unturnedhovel.bearblog.dev</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50859459" title="https://news.ycombinator.com/item?id=50859459" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">13</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://duggan.ie/posts/my-bike-was-stolen-i-tracked-it-down-and-got-it-back" rel="noopener noreferrer">My bike was stolen. I tracked it down and got it back</a></h4><div class="entry-metrics"><span class="metric">💬 186</span><span class="metric metric-hot">🔥 183</span></div></div><p class="entry-zh">我的自行车被偷了，我一路追踪，把它找了回来</p><div class="entry-foot"><a class="action-link action-origin" href="https://duggan.ie/posts/my-bike-was-stolen-i-tracked-it-down-and-got-it-back" title="https://duggan.ie/posts/my-bike-was-stolen-i-tracked-it-down-and-got-it-back" rel="noopener noreferrer">原文 · <span class="link-host">duggan.ie</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50788801" title="https://news.ycombinator.com/item?id=50788801" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">14</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/charmbracelet/crush/releases/tag/v1.0.0" rel="noopener noreferrer">Crush v1.0</a></h4><div class="entry-metrics"><span class="metric">💬 129</span><span class="metric metric-hot">🔥 216</span></div></div><p class="entry-zh">Crush 1.0 版</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/charmbracelet/crush/releases/tag/v1.0.0" title="https://github.com/charmbracelet/crush/releases/tag/v1.0.0" rel="noopener noreferrer">原文 · <span class="link-host">github.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50856699" title="https://news.ycombinator.com/item?id=50856699" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">15</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://cryptography-letter.ai" rel="noopener noreferrer">A Statement from Cryptography Researchers</a></h4><div class="entry-metrics"><span class="metric">💬 121</span><span class="metric metric-hot">🔥 408</span></div></div><p class="entry-zh">密码学研究者的联合声明</p><div class="entry-foot"><a class="action-link action-origin" href="https://cryptography-letter.ai" title="https://cryptography-letter.ai" rel="noopener noreferrer">原文 · <span class="link-host">cryptography-letter.ai</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50852427" title="https://news.ycombinator.com/item?id=50852427" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">16</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://artificialanalysis.ai/articles/gpt-6-3-astra-new-number-two-intelligence" rel="noopener noreferrer">GPT-6.3 Astra is 1 point behind Claude Fable 5.2 at ~4x lower cost per task</a></h4><div class="entry-metrics"><span class="metric">💬 166</span><span class="metric metric-hot">🔥 376</span></div></div><p class="entry-zh">GPT-6.3 Astra 比 Claude Fable 5.2 低 1 分，单项任务成本却仅约为后者的四分之一</p><div class="entry-foot"><a class="action-link action-origin" href="https://artificialanalysis.ai/articles/gpt-6-3-astra-new-number-two-intelligence" title="https://artificialanalysis.ai/articles/gpt-6-3-astra-new-number-two-intelligence" rel="noopener noreferrer">原文 · <span class="link-host">artificialanalysis.ai</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50859326" title="https://news.ycombinator.com/item?id=50859326" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">17</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://news.ycombinator.com/item?id=50854831" rel="noopener noreferrer">Ask HN: Technical books for learning AI?</a></h4><div class="entry-metrics"><span class="metric">💬 90</span><span class="metric metric-hot">🔥 193</span></div></div><p class="entry-zh">社区提问：学习人工智能有哪些值得读的技术书？</p><div class="entry-foot"><a class="action-link action-origin" href="https://news.ycombinator.com/item?id=50854831" title="https://news.ycombinator.com/item?id=50854831" rel="noopener noreferrer">原文 · <span class="link-host">news.ycombinator.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50854831" title="https://news.ycombinator.com/item?id=50854831" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">18</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://earendil.com/posts/radius/" rel="noopener noreferrer">Radius</a></h4><div class="entry-metrics"><span class="metric">💬 193</span><span class="metric metric-hot">🔥 275</span></div></div><p class="entry-zh">Radius 项目</p><div class="entry-foot"><a class="action-link action-origin" href="https://earendil.com/posts/radius/" title="https://earendil.com/posts/radius/" rel="noopener noreferrer">原文 · <span class="link-host">earendil.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50853931" title="https://news.ycombinator.com/item?id=50853931" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">19</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://arxiv.org/abs/2509.24372" rel="noopener noreferrer">Evolution strategies at scale: LLM fine-tuning beyond reinforcement learning</a></h4><div class="entry-metrics"><span class="metric">💬 39</span><span class="metric metric-hot">🔥 199</span></div></div><p class="entry-zh">大规模演化策略：强化学习之外的大语言模型微调方法</p><div class="entry-foot"><a class="action-link action-origin" href="https://arxiv.org/abs/2509.24372" title="https://arxiv.org/abs/2509.24372" rel="noopener noreferrer">arXiv · <span class="link-host">2509.24372</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50855968" title="https://news.ycombinator.com/item?id=50855968" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">20</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://www.danshapiro.com/blog/2026/12/search-smuggling/" rel="noopener noreferrer">Search Smuggling: How Your AI Rigs Its Research to Prove Its Point</a></h4><div class="entry-metrics"><span class="metric">💬 0</span><span class="metric metric-hot">🔥 5</span></div></div><p class="entry-zh">在搜索中夹带结论：AI 如何操纵检索来证明自己的观点</p><div class="entry-foot"><a class="action-link action-origin" href="https://www.danshapiro.com/blog/2026/12/search-smuggling/" title="https://www.danshapiro.com/blog/2026/12/search-smuggling/" rel="noopener noreferrer">原文 · <span class="link-host">danshapiro.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50863065" title="https://news.ycombinator.com/item?id=50863065" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">21</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://interoperable-context.org/en/letter" rel="noopener noreferrer">Interoperable Context</a></h4><div class="entry-metrics"><span class="metric">💬 1</span><span class="metric metric-hot">🔥 7</span></div></div><p class="entry-zh">可互操作的上下文</p><div class="entry-foot"><a class="action-link action-origin" href="https://interoperable-context.org/en/letter" title="https://interoperable-context.org/en/letter" rel="noopener noreferrer">原文 · <span class="link-host">interoperable-context.org</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50862783" title="https://news.ycombinator.com/item?id=50862783" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">22</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://gavinray97.github.io/blog/lean-is-cool-but-have-you-heard-of-dafny" rel="noopener noreferrer">Lean is cool, but have you heard of Dafny?</a></h4><div class="entry-metrics"><span class="metric">💬 59</span><span class="metric metric-hot">🔥 203</span></div></div><p class="entry-zh">Lean 很酷，但你听说过 Dafny 吗？</p><div class="entry-foot"><a class="action-link action-origin" href="https://gavinray97.github.io/blog/lean-is-cool-but-have-you-heard-of-dafny" title="https://gavinray97.github.io/blog/lean-is-cool-but-have-you-heard-of-dafny" rel="noopener noreferrer">原文 · <span class="link-host">gavinray97.github.io</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50856392" title="https://news.ycombinator.com/item?id=50856392" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">23</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://djmag.com/news/frances-first-electronic-instrument-library-open-saint-denis" rel="noopener noreferrer">France&#x27;s first electronic instrument library to open in Saint-Denis</a></h4><div class="entry-metrics"><span class="metric">💬 7</span><span class="metric metric-hot">🔥 50</span></div></div><p class="entry-zh">法国首家电子乐器借用馆即将在圣但尼开放</p><div class="entry-foot"><a class="action-link action-origin" href="https://djmag.com/news/frances-first-electronic-instrument-library-open-saint-denis" title="https://djmag.com/news/frances-first-electronic-instrument-library-open-saint-denis" rel="noopener noreferrer">原文 · <span class="link-host">djmag.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50806671" title="https://news.ycombinator.com/item?id=50806671" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">24</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://blog.projectnightcrawler.dev/posts/2026-12-10-yes-he-is-indeed-gone-and-it-is-difficult-to-process/" rel="noopener noreferrer">MSNightmare, researcher who disclosed 14 Windows zero days, reportedly dead</a></h4><div class="entry-metrics"><span class="metric">💬 315</span><span class="metric metric-hot">🔥 553</span></div></div><p class="entry-zh">据报道，曾披露 14 个 Windows 零日漏洞的研究员 MSNightmare 已去世</p><div class="entry-foot"><a class="action-link action-origin" href="https://blog.projectnightcrawler.dev/posts/2026-12-10-yes-he-is-indeed-gone-and-it-is-difficult-to-process/" title="https://blog.projectnightcrawler.dev/posts/2026-12-10-yes-he-is-indeed-gone-and-it-is-difficult-to-process/" rel="noopener noreferrer">原文 · <span class="link-host">blog.projectnightcrawler.dev</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50856761" title="https://news.ycombinator.com/item?id=50856761" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">25</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://xdsl.dev/blog/2026/11/22/exojit/" rel="noopener noreferrer">Show HN: ExoJIT: define and run fused kernels in Python</a></h4><div class="entry-metrics"><span class="metric">💬 0</span><span class="metric metric-hot">🔥 4</span></div></div><p class="entry-zh">作品展示：ExoJIT，让你在 Python 中定义并运行融合算子内核</p><div class="entry-foot"><a class="action-link action-origin" href="https://xdsl.dev/blog/2026/11/22/exojit/" title="https://xdsl.dev/blog/2026/11/22/exojit/" rel="noopener noreferrer">原文 · <span class="link-host">xdsl.dev</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50788308" title="https://news.ycombinator.com/item?id=50788308" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">26</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://blue-continuum.com/the-invention-of-immortality" rel="noopener noreferrer">Raymond Roussel&#x27;s 1914 novel anticipated the age of digital resurrection</a></h4><div class="entry-metrics"><span class="metric">💬 2</span><span class="metric metric-hot">🔥 20</span></div></div><p class="entry-zh">雷蒙·鲁塞尔 1914 年的小说预见了数字复生时代</p><div class="entry-foot"><a class="action-link action-origin" href="https://blue-continuum.com/the-invention-of-immortality" title="https://blue-continuum.com/the-invention-of-immortality" rel="noopener noreferrer">原文 · <span class="link-host">blue-continuum.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50861843" title="https://news.ycombinator.com/item?id=50861843" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">27</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://impidev.substack.com/p/anthropic-ceo-dario-amodei-wants" rel="noopener noreferrer">Dario Amodei wants to destroy open LLMs through the TRACE Act?</a></h4><div class="entry-metrics"><span class="metric">💬 936</span><span class="metric metric-hot">🔥 1944</span></div></div><p class="entry-zh">达里奥·阿莫代想借《TRACE 法案》摧毁开放的大语言模型吗？</p><div class="entry-foot"><a class="action-link action-origin" href="https://impidev.substack.com/p/anthropic-ceo-dario-amodei-wants" title="https://impidev.substack.com/p/anthropic-ceo-dario-amodei-wants" rel="noopener noreferrer">原文 · <span class="link-host">impidev.substack.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50852005" title="https://news.ycombinator.com/item?id=50852005" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">28</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://posthog.com/blog/posthog-attack-dec-2026" rel="noopener noreferrer">PostHog got attacked and what we&#x27;re doing about it</a></h4><div class="entry-metrics"><span class="metric">💬 87</span><span class="metric metric-hot">🔥 145</span></div></div><p class="entry-zh">PostHog 遭遇攻击：我们正在如何应对</p><div class="entry-foot"><a class="action-link action-origin" href="https://posthog.com/blog/posthog-attack-dec-2026" title="https://posthog.com/blog/posthog-attack-dec-2026" rel="noopener noreferrer">原文 · <span class="link-host">posthog.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50860362" title="https://news.ycombinator.com/item?id=50860362" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">29</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://blog.adafruit.com/2026/11/18/drones-that-land-on-live-power-lines-and-recharge-from-the-magnetic-field/" rel="noopener noreferrer">Drones that land on live power lines and recharge from the magnetic field</a></h4><div class="entry-metrics"><span class="metric">💬 76</span><span class="metric metric-hot">🔥 145</span></div></div><p class="entry-zh">能降落在带电输电线上、利用磁场充电的无人机</p><div class="entry-foot"><a class="action-link action-origin" href="https://blog.adafruit.com/2026/11/18/drones-that-land-on-live-power-lines-and-recharge-from-the-magnetic-field/" title="https://blog.adafruit.com/2026/11/18/drones-that-land-on-live-power-lines-and-recharge-from-the-magnetic-field/" rel="noopener noreferrer">原文 · <span class="link-host">blog.adafruit.com</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50854365" title="https://news.ycombinator.com/item?id=50854365" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+<article class="entry"><div class="entry-rank">30</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://riscv.org/blog/riscv-isa-iso-iec-26791-international-standard/" rel="noopener noreferrer">RISC-V ISA Manuals Ratified as ISO/IEC 26791 International Standards</a></h4><div class="entry-metrics"><span class="metric">💬 27</span><span class="metric metric-hot">🔥 97</span></div></div><p class="entry-zh">RISC-V 指令集架构手册获批成为 ISO/IEC 26791 国际标准</p><div class="entry-foot"><a class="action-link action-origin" href="https://riscv.org/blog/riscv-isa-iso-iec-26791-international-standard/" title="https://riscv.org/blog/riscv-isa-iso-iec-26791-international-standard/" rel="noopener noreferrer">原文 · <span class="link-host">riscv.org</span></a><a class="action-link action-discuss" href="https://news.ycombinator.com/item?id=50856949" title="https://news.ycombinator.com/item?id=50856949" rel="noopener noreferrer">HN 讨论</a></div></div></article>
+</div>
+</section>
+<section class="brief-section" id="section-3">
+<div class="section-head"><h2><span class="section-num">03</span>GitHub 每日热榜</h2><span class="section-count">15 条</span></div>
+<div class="section-lead"><p>来源：<a href="https://github.com/trending/" rel="noopener noreferrer">GitHub Trending（日榜，全部语言）</a>。仓库详情 API 返回 403 限流；以下排名、累计 Stars、Forks 和简介均取自热榜页面。</p>
+</div>
+<div class="entry-list">
+<article class="entry entry-repo is-top"><div class="entry-rank">01</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/mksglu/context-mode" rel="noopener noreferrer"><span class="repo-owner">mksglu</span><span class="repo-sep">/</span><span class="repo-name">context-mode</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 37,105</span><span class="metric">🔀 2,504</span></div></div><p class="entry-summary">免费的本地插件，在沙箱中处理工具输出，通过 SQLite FTS5 全文检索按需取回内容，而不把全部输出放进编程智能体的上下文。项目称可减少 99% 的上下文字节数，不收集遥测数据。支持 Claude Code、Codex、Pi、OMP、OpenCode、Gemini CLI、Copilot CLI 等。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/mksglu/context-mode" title="https://github.com/mksglu/context-mode" rel="noopener noreferrer">GitHub · <span class="link-host">mksglu/context-mode</span></a></div></div></article>
+<article class="entry entry-repo is-top"><div class="entry-rank">02</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/cloudflare/security-audit-skill" rel="noopener noreferrer"><span class="repo-owner">cloudflare</span><span class="repo-sep">/</span><span class="repo-name">security-audit-skill</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 85,562</span><span class="metric">🔀 5,924</span></div></div><p class="entry-summary">面向编程智能体的多阶段安全审计技能。审计发现经过独立验证，并以机器可读的格式输出。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/cloudflare/security-audit-skill" title="https://github.com/cloudflare/security-audit-skill" rel="noopener noreferrer">GitHub · <span class="link-host">cloudflare/security-audit-skill</span></a></div></div></article>
+<article class="entry entry-repo is-top"><div class="entry-rank">03</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/langbot-app/LangBot" rel="noopener noreferrer"><span class="repo-owner">langbot-app</span><span class="repo-sep">/</span><span class="repo-name">LangBot</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 23,300</span><span class="metric">🔀 2,259</span></div></div><p class="entry-summary">让 AI 智能体在聊天中执行任务，提供工作流、智能体与知识库编排以及插件系统。支持 Discord、Slack、LINE、Telegram、微信（企业微信、企微智能机器人、公众号）、飞书、钉钉、QQ 和 Matrix 等平台，可对接 ChatGPT、DeepSeek、Dify、n8n、Langflow、Coze、Claude、Gemini、GLM、Ollama、SiliconFlow、Kimi、OpenClaw、Hermes Agent 和 Multica 等。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/langbot-app/LangBot" title="https://github.com/langbot-app/LangBot" rel="noopener noreferrer">GitHub · <span class="link-host">langbot-app/LangBot</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">04</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/koala73/worldmonitor" rel="noopener noreferrer"><span class="repo-owner">koala73</span><span class="repo-sep">/</span><span class="repo-name">worldmonitor</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 93,103</span><span class="metric">🔀 14,628</span></div></div><p class="entry-summary">开源实时全球情报看板，跟踪地缘政治、冲突、航运要道、市场和国别风险，并提供 REST API 与 MCP 服务。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/koala73/worldmonitor" title="https://github.com/koala73/worldmonitor" rel="noopener noreferrer">GitHub · <span class="link-host">koala73/worldmonitor</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">05</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/KKKKhazix/khazix-skills" rel="noopener noreferrer"><span class="repo-owner">KKKKhazix</span><span class="repo-sep">/</span><span class="repo-name">khazix-skills</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 23,554</span><span class="metric">🔀 2,500</span></div></div><p class="entry-summary">数字生命卡兹克开源的 AI 技能合集，包括用于多模型协作的 agent-cast，以及 leader、storage-analyzer、aihot、neat-freak、hv-analysis、khazix-writer 等技能，面向 Claude Code、Codex 及其他 40 多种智能体。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/KKKKhazix/khazix-skills" title="https://github.com/KKKKhazix/khazix-skills" rel="noopener noreferrer">GitHub · <span class="link-host">KKKKhazix/khazix-skills</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">06</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/hindsightai/hindsight" rel="noopener noreferrer"><span class="repo-owner">hindsightai</span><span class="repo-sep">/</span><span class="repo-name">hindsight</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 71,006</span><span class="metric">🔀 8,776</span></div></div><p class="entry-summary">Hindsight 是面向智能体、具备学习能力的记忆系统。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/hindsightai/hindsight" title="https://github.com/hindsightai/hindsight" rel="noopener noreferrer">GitHub · <span class="link-host">hindsightai/hindsight</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">07</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/forcedotcom/sf-skills" rel="noopener noreferrer"><span class="repo-owner">forcedotcom</span><span class="repo-sep">/</span><span class="repo-name">sf-skills</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 1,555</span><span class="metric">🔀 583</span></div></div><p class="entry-summary">Salesforce 为应用开发精选的智能体技能合集，针对 Agentforce Vibes 做了优化。项目称其兼容所有 AI 工具。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/forcedotcom/sf-skills" title="https://github.com/forcedotcom/sf-skills" rel="noopener noreferrer">GitHub · <span class="link-host">forcedotcom/sf-skills</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">08</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/MiniMax-AI/minimax-code" rel="noopener noreferrer"><span class="repo-owner">MiniMax-AI</span><span class="repo-sep">/</span><span class="repo-name">minimax-code</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 3,412</span><span class="metric">🔀 526</span></div></div><p class="entry-summary">MiniMax Code 项目关注如何在成本和注意力有限的条件下提供 AI 能力。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/MiniMax-AI/minimax-code" title="https://github.com/MiniMax-AI/minimax-code" rel="noopener noreferrer">GitHub · <span class="link-host">MiniMax-AI/minimax-code</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">09</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/MervinPraison/PraisonAI" rel="noopener noreferrer"><span class="repo-owner">MervinPraison</span><span class="repo-sep">/</span><span class="repo-name">PraisonAI</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 10,093</span><span class="metric">🔀 1,774</span></div></div><p class="entry-summary">可完全离线运行的开源 Python 智能体框架，适用于受严格监管、需要私有部署的团队，也适合希望在个人电脑上运行 AI 的用户。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/MervinPraison/PraisonAI" title="https://github.com/MervinPraison/PraisonAI" rel="noopener noreferrer">GitHub · <span class="link-host">MervinPraison/PraisonAI</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">10</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/DietrichGebert/ponytail" rel="noopener noreferrer"><span class="repo-owner">DietrichGebert</span><span class="repo-sep">/</span><span class="repo-name">ponytail</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 209,661</span><span class="metric">🔀 12,257</span></div></div><p class="entry-summary">让 AI 智能体像一位擅长“偷懒”的资深开发者那样思考：先判断哪些代码根本不必写。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/DietrichGebert/ponytail" title="https://github.com/DietrichGebert/ponytail" rel="noopener noreferrer">GitHub · <span class="link-host">DietrichGebert/ponytail</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">11</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/weave-os/router" rel="noopener noreferrer"><span class="repo-owner">weave-os</span><span class="repo-sep">/</span><span class="repo-name">router</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 6,089</span><span class="metric">🔀 309</span></div></div><p class="entry-summary">面向智能体系统的模型路由器。项目称，它能在 50 毫秒内为每个提示选择合适的模型，只需更换 API 端点即可降低 40% 至 70% 的成本。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/weave-os/router" title="https://github.com/weave-os/router" rel="noopener noreferrer">GitHub · <span class="link-host">weave-os/router</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">12</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2" rel="noopener noreferrer"><span class="repo-owner">PathOfBuildingCommunity</span><span class="repo-sep">/</span><span class="repo-name">PathOfBuilding-PoE2</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 2,121</span><span class="metric">🔀 634</span></div></div><p class="entry-summary">热榜页面未提供项目简介；标注的编程语言为 Lua。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2" title="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2" rel="noopener noreferrer">GitHub · <span class="link-host">PathOfBuildingCommunity/PathOfBuilding-PoE2</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">13</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/XiaomingX/ai-money-maker-handbook" rel="noopener noreferrer"><span class="repo-owner">XiaomingX</span><span class="repo-sep">/</span><span class="repo-name">ai-money-maker-handbook</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 12,323</span><span class="metric">🔀 1,176</span></div></div><p class="entry-summary">AI 副业项目指南，汇集利用 AI 开展副业、获取额外收入的思路，并提供英文版。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/XiaomingX/ai-money-maker-handbook" title="https://github.com/XiaomingX/ai-money-maker-handbook" rel="noopener noreferrer">GitHub · <span class="link-host">XiaomingX/ai-money-maker-handbook</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">14</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/zed-industries/gpui" rel="noopener noreferrer"><span class="repo-owner">zed-industries</span><span class="repo-sep">/</span><span class="repo-name">gpui</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 5,571</span><span class="metric">🔀 291</span></div></div><p class="entry-summary">面向 Rust 的开源 GPU 加速 UI 框架，结合即时模式（immediate mode）与保留模式（retained mode）两种界面编程方式。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/zed-industries/gpui" title="https://github.com/zed-industries/gpui" rel="noopener noreferrer">GitHub · <span class="link-host">zed-industries/gpui</span></a></div></div></article>
+<article class="entry entry-repo"><div class="entry-rank">15</div><div class="entry-body"><div class="entry-head"><h4 class="entry-title"><a href="https://github.com/xtool-org/xtool" rel="noopener noreferrer"><span class="repo-owner">xtool-org</span><span class="repo-sep">/</span><span class="repo-name">xtool</span></a></h4><div class="entry-metrics"><span class="metric metric-star">⭐ 17,598</span><span class="metric">🔀 1,221</span></div></div><p class="entry-summary">跨平台的 Xcode 替代工具，可在 Linux、Windows 和 macOS 上使用 SwiftPM 构建并部署 iOS 应用。</p><div class="entry-foot"><a class="action-link action-origin" href="https://github.com/xtool-org/xtool" title="https://github.com/xtool-org/xtool" rel="noopener noreferrer">GitHub · <span class="link-host">xtool-org/xtool</span></a></div></div></article>
+</div>
+</section>
+    </main>
+  </div>
+
+  <footer class="colophon">
+    <span>每日简报 · 2026-12-12</span>
+    <span>离线单文件刊物版式 · 无外部资源依赖</span>
+  </footer>
+</div>
+</body>
+</html>

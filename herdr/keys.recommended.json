@@ -1,0 +1,11 @@
+{
+  "global": {
+    "ctrl-shift-k": "mod.open:picker-plus",
+    "ctrl-shift-r": "mod.open:review-board",
+    "ctrl-shift-m": "mod.open:swarm-board",
+    "ctrl-shift-d": "mod.open:pdf-viewer",
+    "ctrl-shift-j": "mod.open:memo-pad",
+    "ctrl-shift-u": "mod.open:webdav-sync",
+    "ctrl-shift-i": "mod.open:server-monitor"
+  }
+}

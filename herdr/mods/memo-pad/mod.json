@@ -1,0 +1,5 @@
+{
+  "place": "none",
+  "focusable": true,
+  "overlay": { "kind": "window", "key": "memo-float", "keep": true, "width": 440, "height": 580 }
+}

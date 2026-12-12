@@ -5,7 +5,7 @@ type PaintRow = (text: string, width: number, row: number, height: number) => st
 /** Keep native left-aligned Markdown, padding and OSC zones; decorate its surface only. */
 export function userAlignmentAdapter(paint: PaintRow = text => text,
 	labelStyle: (text: string) => string = text => text,
-	cacheKey?: () => string) {
+	cacheKey?: () => string | object | undefined) {
 	const restores = new Map<any, () => void>();
 	return {
 		update(root: unknown) {
@@ -19,27 +19,34 @@ export function userAlignmentAdapter(paint: PaintRow = text => text,
 					&& typeof node.render === "function" && typeof node.setOutputPad === "function") {
 					if (!restores.has(node)) {
 						const original = node.render;
-						let cached: { width: number; key: string; source: string[]; output: string[] } | undefined;
+						let cached: { width: number; key: string | object; source: string[]; output: string[] } | undefined;
 						const wrapped = function (this: any, width: number) {
 							const source: string[] = original.call(this, width);
 							const key = cacheKey?.();
-							if (key !== undefined && cached && cached.width === width && cached.key === key
-								&& source.length === cached.source.length && source.every((line, i) => line === cached!.source[i])) return cached.output;
-							const lines = [...source];
-							// Use native top padding without moving the OSC prompt boundary.
-							if (lines.length && !stripTerminalSequences(lines[0]).trim()) {
-								const zone = lines[0].match(/^(?:\x1b\]133;[ABC](?:\x07|\x1b\\))+/)?.[0] ?? "";
-								lines[0] = zone + labelStyle(truncateToWidth(" User", width, ""));
+							if (key !== undefined && cached && cached.width === width && cached.key === key) {
+								if (source === cached.source) return cached.output;
+								// Older renderers can return fresh arrays with unchanged immutable lines.
+								if (source.length === cached.source.length && source.every((line, i) => line === cached!.source[i])) {
+									cached.source = source;
+									return cached.output;
+								}
 							}
-							const output = lines.map((line, row) => paint(
-								line + " ".repeat(Math.max(0, width - visibleWidth(line))), width, row, lines.length));
-							if (key !== undefined) cached = { width, key, source: [...source], output };
+							const output = source.map((line, row) => {
+								// Use native top padding without moving the OSC prompt boundary.
+								if (row === 0 && !stripTerminalSequences(line).trim()) {
+									const zone = line.match(/^(?:\x1b\]133;[ABC](?:\x07|\x1b\\))+/)?.[0] ?? "";
+									line = zone + labelStyle(truncateToWidth(" User", width, ""));
+								}
+								return paint(line + " ".repeat(Math.max(0, width - visibleWidth(line))), width, row, source.length);
+							});
+							if (key !== undefined) cached = { width, key, source, output };
 							return output;
 						};
+						// Only the outer decoration changes. Parent layouts see its new array;
+						// invalidating here would discard the native Markdown cache on resume.
 						node.render = wrapped;
-						node.invalidate?.();
 						restores.set(node, () => {
-							if (node.render === wrapped) { node.render = original; node.invalidate?.(); }
+							if (node.render === wrapped) node.render = original;
 						});
 					}
 					continue;

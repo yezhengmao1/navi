@@ -9,3 +9,11 @@ __pycache__/
 *.pyc
 /scripts/*
 !/scripts/test_pi_resources.mjs
+
+# Herdr generated / cache files
+herdr/mods/*/.cache/
+herdr/mods/*/gpui-kit.d.ts
+herdr/mods/*/herdr.d.ts
+herdr/mods/*/jsconfig.json
+webdav.secret.json
+herdr/mods/*/.tmp/

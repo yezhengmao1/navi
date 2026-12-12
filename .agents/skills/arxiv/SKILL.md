@@ -1,109 +1,49 @@
 ---
 name: arxiv
-description: 获取今日 arxiv 论文，筛选大语言模型基模和训练系统相关论文
+description: 获取 arXiv 论文，按大模型 Infra、算法、安全筛选，分为重点列表和一句话速览。
 ---
 
-# arxiv 今日论文筛选
+# arXiv 每日论文列表
 
-## 任务
+## 取数
 
-从 arxiv 获取今日新论文，筛选出与 **大语言模型基模** 和 **训练系统** 相关的论文，并以结构化格式呈现。
-
-## 数据获取
-
-用 `bash` 运行 `fetch.py` 取数，**不要依赖网页工具的截断预览**。当日 feed 常有 500+ 条，
-只看预览会漏掉绝大多数论文；必须把完整 RSS 解析结果落盘后分页读取。
+用 `bash` 运行本 skill 的 `fetch.py`，将完整 JSON 存入本次运行目录；不要依赖网页预览或只看列表前几篇。例如在仓库根目录运行：
 
 ```bash
-python3 .agents/skills/arxiv/fetch.py > /tmp/arxiv-today.json
+RUN_DIR=$(mktemp -d)
+python3 .agents/skills/arxiv/fetch.py > "$RUN_DIR/arxiv.json"
 ```
 
-脚本自取 RSS 全量（`rss.arxiv.org`，cs.AI+cs.CL+cs.LG+cs.CE+cs.DB+cs.DC+cs.MA+cs.OS+cs.SY），
-周末/假期 RSS 为空时自动回退 arxiv API。输出 JSON：
+脚本抓取所配置分类的完整 RSS，默认剔除 `replace` / `replace-cross`（需要旧论文更新时可用 `--keep-replace`），周末或假期 RSS 为空时回退到 arXiv API。分页读完 `papers[]` 的标题与摘要，再决定归类。开头如实注明 `source`、`feed_date`、`total_fetched` 及筛选结果：RSS 模式报告 `announced_today`；API 回退须标明是最近提交，不把返回数量当成当日新公告。若无相关论文，直接说明。
 
-| 字段 | 说明 |
-|------|------|
-| `source` | `rss` 或 `api`（回退时） |
-| `feed_date` | feed 的 pubDate，**输出时如实报告**（arxiv 通常凌晨才滚动，早上跑可能仍是昨天的） |
-| `total_fetched` | 抓到的原始条目数 |
-| `announced_today` | 剔除 `replace` 后的当日新公告数 |
-| `papers[]` | `title` / `link` / `authors` / `abstract` / `announce_type`（`new` 或 `cross`） |
+## 什么值得收
 
-脚本默认剔除 `replace` / `replace-cross`（旧论文的更新，非今日新公告）；需要保留时加 `--keep-replace`。
+- **Infra**：面向大模型的训练与推理基础设施，如并行、通信、显存、服务调度及可靠性。优先说明负载、硬件或上下文长度，区分算子、训练阶段与端到端指标。
+- **算法**：影响基模架构、数据、预训练、后训练、优化器、蒸馏或评测的可迁移方法。重视同预算对照、消融、负结果、失效条件及可复用的开放产物。
+- **安全**：模型对齐与评测可信度，以及部署中的权限隔离、数据保护与供应链。优先考虑风险在什么条件下成立、对照如何设置、证据能支持什么结论。
 
-**筛选在 JSON 上做**：用 `read` 分页读取该文件，按下面的筛选规则逐条判断。条目数多（数百条），
-逐条读标题与摘要，不要因为量大而只看前若干条。
+按论文实际贡献而非标题热词筛选。纯领域套用、只报孤立涨点或与大模型无清晰联系的通用系统默认不收；如有可迁移的结论，点明迁移价值。速览也用同一道相关性门槛：仅仅调用了大模型、做了垂域排行榜或提到安全，不足以入选。没有量化结果时不编数字，摘要未验证的推测不写成结论。
 
-## arXiv 分类代码
+## 如何列出
 
-| 代码 | 全称 | 说明 |
-|------|------|------|
-| cs.AI | Artificial Intelligence | 人工智能 |
-| cs.CL | Computation and Language | 计算与语言（NLP） |
-| cs.LG | Machine Learning | 机器学习 |
-| cs.DC | Distributed, Parallel, and Cluster Computing | 分布式与并行计算 |
-| cs.DB | Databases | 数据库 |
-| cs.CE | Computational Engineering | 计算工程 |
-| cs.MA | Multiagent Systems | 多智能体系统 |
-| cs.OS | Operating Systems | 操作系统 |
-| cs.SY | Systems and Control | 系统与控制 |
+1. **重点列表**：候选充足时选 **12–15 篇**（12 是起点，不是上限），按相关性、证据质量和对实际决策的价值排序。候选不足 12 篇就按实际数量列，不凑数。每篇一行，给出核心贡献和一条关键证据或限制。
+2. **其余相关 · 一句话速览**：列出其余所有通过相关性筛选的论文，按 Infra / 算法 / 安全分组，每篇一行一句，说清具体做了什么。没有条目的组不显示。
+3. 不按方向平分名额；跨方向可在重点条目并列标注，在速览只放最相关的一组。同一论文在整份列表只出现一次。保留英文原标题和 arXiv 原文链接，其余用中文。不列逐篇作者字段、不展开长摘要。
 
-## 筛选规则
+使用普通 Markdown 列表，便于每日简报直接渲染。示意（标题中的数量替换为实际值）：
 
-从所有获取到的论文中，筛选与以下主题相关的论文：
+```markdown
+## arXiv 论文精选
 
-**大语言模型基模（LLM Foundation Models）**：
-- 关键词：LLM, large language model, foundation model, language modeling, pretraining, pre-training, scaling law, tokenization, architecture (transformer variants), mixture of experts, MoE, long context
-- 包含以提升任务能力为动机的后训练（如 alignment / RLHF）。
+来源、日期、候选范围与筛选数量。
 
-**训练系统（Training Systems）**：
-- 关键词：training system, distributed training, parallel training, data parallel, model parallel, pipeline parallel, tensor parallel, training infrastructure, training efficiency, GPU cluster, training framework, DeepSpeed, Megatron, FSDP, checkpointing, mixed precision, gradient compression, communication optimization, training at scale
+### 重点列表（N 篇）
 
-筛选时综合考虑标题和摘要内容，不要仅做简单关键词匹配——理解论文的实际主题。
+1. **Infra × 算法** · [Paper Title](https://arxiv.org/abs/...) — 核心贡献；关键证据或适用限制。
 
-### 主列表 vs 相关系统方向
+### 其余相关 · 一句话速览（M 篇）
 
-上面两类命中的论文进**主列表**。此外还有一类**通用训练/系统方向**的论文：
+#### 安全
 
-- 涉及 checkpointing / 分布式与并行计算 / 容错（fault tolerance）/ 通信优化 / HPC 系统等系统关键词，
-- 但**并非面向大语言模型训练**（如通用 HPC 数据流容错、给 MPI 程序自动加检查点、抗静默数据损坏的任务复制等）。
-
-这类论文**不要丢弃**，也**不要混入主列表**——单独归到输出的「相关系统方向」小节（见输出格式）。判断依据是「是否服务于大模型训练」：服务于 → 主列表；只是通用系统 → 相关系统方向。
-
-## 输出格式
-
+- [Another Title](https://arxiv.org/abs/...) — 一句话说明研究问题和发现。
 ```
-## arxiv 今日筛选
-
-────────────────────────────────────────
-  #: 1
-  标题: Paper Title
-  作者: Author1, Author2, ...
-  摘要: 2-3 句中文摘要
-  链接: http://arxiv.org/abs/xxxx.xxxxxv1
-```
-
-每篇论文之间用 `────────────────────────────────────────` 分隔。
-
-主列表之后，若有通用训练/系统方向的论文，追加一节（同样逐条列出，格式一致）：
-
-```
-## 相关系统方向（非面向 LLM 训练）
-
-────────────────────────────────────────
-  #: 1
-  标题: Paper Title
-  作者: Author1, Author2, ...
-  摘要: 2-3 句中文摘要
-  链接: http://arxiv.org/abs/xxxx.xxxxxv1
-```
-
-若该节无论文则整节省略。
-
-## 注意事项
-
-- 所有非论文原文的内容用中文输出
-- 在开头注明数据来源（`source`）、`feed_date`、以及「抓取 N 条 → 剔除 replace 后当日新公告 M 篇」
-- `feed_date` 若不是今天（arxiv 尚未滚动），如实说明这批是哪天的，不要写成今天的
-- 如果筛选后没有相关论文，明确告知用户
-- 如果今天完全没有新论文（周末），告知用户 arxiv 周末不更新，并展示最近提交的相关论文

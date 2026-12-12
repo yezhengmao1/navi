@@ -16,7 +16,7 @@ export default function (pi: ExtensionAPI) {
   const timing = registerBlockTiming(pi);
   let paint = (text: string, _width: number, _row: number, _height: number) => text;
   let labelStyle = (text: string) => text;
-  let styleKey = () => "";
+  let styleKey: () => object | undefined = () => undefined;
   const alignment = userAlignmentAdapter((...args) => paint(...args), text => labelStyle(text), () => styleKey());
   let root: any;
   const refresh = renderRefresh(() => { if (root) alignment.update(root); }, () => root?.requestRender());
@@ -41,7 +41,9 @@ export default function (pi: ExtensionAPI) {
       const theme = ctx.ui.theme;
       labelStyle = text => theme.fg("dim", text);
       // Submitted messages are history: no animation or transcript refresh timer.
-      styleKey = () => staticMessageBackground(theme) + labelStyle(" User");
+      // Pi replaces its immutable resolved palette on theme/terminal color changes.
+      // Don't build and compare styled strings for every old message on every key.
+      styleKey = () => theme.colors;
       paint = text => paintStaticMessage(text, staticMessageBackground(theme));
       timing.mount(tui, ctx); alignment.update(tui);
       // Resource factories may run before the transcript is attached.
