@@ -332,17 +332,10 @@
                 {
                   "id": "panel",
                   "type": "column",
-                  "hidden": true,
-                  "size": {
-                    "px": 320
-                  },
-                  "min": 240,
-                  "max": 900,
                   "children": [
                     {
                       "id": "panel-body",
                       "type": "stack",
-                      "active": "files",
                       "children": [
                         {
                           "id": "files",
@@ -354,9 +347,16 @@
                             }
                           }
                         }
-                      ]
+                      ],
+                      "active": "files"
                     }
                   ],
+                  "size": {
+                    "px": 320
+                  },
+                  "min": 240,
+                  "max": 900,
+                  "hidden": true,
                   "padding": [
                     1,
                     0
@@ -414,6 +414,7 @@
   "preview": "mods/sheet-tabs/preview.svg",
   "link_handlers": [
     "pdf-viewer",
-    "image-viewer"
+    "image-viewer",
+    "files-plus"
   ]
 }

@@ -128,6 +128,7 @@ function pickSplitHostPane(tabPanes, focusInfo) {
 }
 
 function trackNewPane(cx, tabId, beforeIds, sock) {
+  if (!cx) return;
   cx.spawn(async cx => {
     for (let i = 0; i < 12; i++) {
       await cx.sleep(100);
@@ -141,6 +142,7 @@ function trackNewPane(cx, tabId, beforeIds, sock) {
 }
 
 function trackNewTab(cx, spaceId, beforeTabIds, sock) {
+  if (!cx) return;
   cx.spawn(async cx => {
     for (let i = 0; i < 12; i++) {
       await cx.sleep(100);
@@ -159,7 +161,7 @@ function trackNewTab(cx, spaceId, beforeTabIds, sock) {
  * Open a file (or directory) in Neovim with RPC single-instance reuse.
  * @returns {Promise<{ ok: boolean, mode?: "reused" | "split" | "tab" | "fallback", message?: string }>}
  */
-export async function openInNvim({ fullPath, root, on, shift = false }, cx) {
+export async function openInNvim({ fullPath, root, on, shift = false }, cx = null) {
   const localWin = isLocalWindows(on);
   if (localWin) {
     const installed = await hasLocalWindowsNvim();
@@ -190,7 +192,7 @@ export async function openInNvim({ fullPath, root, on, shift = false }, cx) {
 
     if (!localWin && nvimTab) {
       const recentlySpawned = rec && Date.now() - rec.spawnedAt < 1800;
-      const attempts = recentlySpawned ? 4 : 1;
+      const attempts = cx && recentlySpawned ? 4 : 1;
       for (let i = 0; i < attempts; i++) {
         if (await tryRemoteOpen(tabSock, fullPath, on)) {
           run("tab.select", { id: nvimTab.id });
@@ -198,7 +200,7 @@ export async function openInNvim({ fullPath, root, on, shift = false }, cx) {
           if (tp) run("pane.focus", { pane: tp.pane });
           return { ok: true, mode: "reused" };
         }
-        if (i + 1 < attempts) await cx.sleep(250);
+        if (cx && i + 1 < attempts) await cx.sleep(250);
       }
     }
 
@@ -233,7 +235,7 @@ export async function openInNvim({ fullPath, root, on, shift = false }, cx) {
   const recentlySpawned = Boolean(rec && Date.now() - rec.spawnedAt < 1800);
 
   if (!localWin && (existingNvim || recentlySpawned)) {
-    const attempts = recentlySpawned ? 4 : 1;
+    const attempts = cx && recentlySpawned ? 4 : 1;
     for (let i = 0; i < attempts; i++) {
       if (await tryRemoteOpen(splitSock, fullPath, on)) {
         const latestTabPanes = panes().filter(p => p.tab === tabId);
@@ -244,7 +246,7 @@ export async function openInNvim({ fullPath, root, on, shift = false }, cx) {
         }
         return { ok: true, mode: "reused" };
       }
-      if (i + 1 < attempts) await cx.sleep(250);
+      if (cx && i + 1 < attempts) await cx.sleep(250);
     }
   }
 

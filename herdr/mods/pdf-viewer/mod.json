@@ -2,5 +2,8 @@
   "place": "none",
   "focusable": true,
   "overlay": { "kind": "dialog", "width": 0.9, "height": 0.92 },
-  "link_handlers": [{ "kind": "file", "pattern": "(?i)\\.pdf$" }]
+  "link_handlers": [
+    { "kind": "file", "pattern": "(?i)\\.pdf$" },
+    { "kind": "url", "pattern": "(?i)^(sandbox|file):.*\\.pdf([?#].*)?$" }
+  ]
 }
