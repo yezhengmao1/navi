@@ -61,14 +61,19 @@ export function sessionListCache(load: (ctx: ExtensionContext) => Promise<Sessio
 }
 
 export async function loadSessions(ctx: ExtensionContext, manager = SessionManager): Promise<SessionInfo[]> {
-  const directory = ctx.sessionManager.getSessionDir();
-  // listAll already visits every immediate child of the default sessions root.
-  // Only custom directories outside that scope need a second scan.
-  const covered = dirname(resolve(directory)) === resolve(join(getAgentDir(), "sessions"));
-  const [all, local] = await Promise.all([
-    manager.listAll(), covered ? Promise.resolve([]) : manager.list(ctx.cwd, directory),
+  const directory = resolve(ctx.sessionManager.getSessionDir());
+  const covered = dirname(directory) === resolve(getAgentDir(), "sessions");
+  // list(cwd, directory) would omit other projects in a shared session directory.
+  const [defaults, custom] = await Promise.all([
+    manager.listAll(), covered ? undefined : manager.listAll(directory),
   ]);
-  return [...new Map([...all, ...local].map(s => [s.path, s])).values()]
+  const active = custom ?? defaults.filter(s => dirname(resolve(s.path)) === directory);
+  // References carry only the ID. Prefer the active store, then the newest copy within each scope.
+  const byId = new Map<string, SessionInfo>();
+  for (const session of [...active, ...defaults]) {
+    if (!byId.has(session.id)) byId.set(session.id, session);
+  }
+  return [...byId.values()]
     .sort((a, b) => b.modified.getTime() - a.modified.getTime());
 }
 

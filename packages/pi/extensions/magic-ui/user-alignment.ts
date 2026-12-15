@@ -6,6 +6,7 @@ type PaintRow = (text: string, width: number, row: number, height: number) => st
 export function userAlignmentAdapter(paint: PaintRow = text => text,
 	labelStyle: (text: string) => string = text => text,
 	cacheKey?: () => string | object | undefined) {
+	const inHerdr = Boolean(process.env.HC_TERMINAL_ID);
 	const restores = new Map<any, () => void>();
 	return {
 		update(root: unknown) {
@@ -37,7 +38,9 @@ export function userAlignmentAdapter(paint: PaintRow = text => text,
 									const zone = line.match(/^(?:\x1b\]133;[ABC](?:\x07|\x1b\\))+/)?.[0] ?? "";
 									line = zone + labelStyle(truncateToWidth(" User", width, ""));
 								}
-								return paint(line + " ".repeat(Math.max(0, width - visibleWidth(line))), width, row, source.length);
+								const painted = paint(line + " ".repeat(Math.max(0, width - visibleWidth(line))), width, row, source.length);
+								// Herdr extends full-width edge rows into the pane margins. Keep the last padding cell neutral.
+								return inHerdr ? painted.replace(/ \x1b\[49m$/, "\x1b[49m ") : painted;
 							});
 							if (key !== undefined) cached = { width, key, source, output };
 							return output;

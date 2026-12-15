@@ -31,6 +31,37 @@ test('flow adds a top-left User label, preserving native content, height and OSC
   assert.equal(node.render, original);
 });
 
+test('Herdr keeps the last padding cell neutral without changing message layout or OSC zones', () => {
+  const previous = process.env.HC_TERMINAL_ID;
+  const bg = '\x1b[44m';
+  const render = () => {
+    const node = new UserMessageComponent('中文🙂ab\n\n**hello**');
+    const adapter = userAlignmentAdapter(line => paintStaticMessage(line, bg));
+    adapter.update(node);
+    const lines = node.render(10);
+    adapter.dispose();
+    return lines;
+  };
+  try {
+    delete process.env.HC_TERMINAL_ID;
+    const normal = render();
+    process.env.HC_TERMINAL_ID = 't1';
+    const herdr = render();
+    assert.deepEqual(plain(herdr), plain(normal));
+    assert.ok(herdr[0].startsWith('\x1b]133;A\x07'));
+    assert.ok(herdr.at(-1).startsWith('\x1b]133;B\x07\x1b]133;C\x07'));
+    for (const line of normal) assert.ok(line.endsWith(' \x1b[49m'));
+    for (const line of herdr) {
+      assert.equal(tui.visibleWidth(line), 10);
+      assert.ok(line.includes(bg));
+      assert.ok(line.endsWith('\x1b[49m '));
+    }
+  } finally {
+    if (previous === undefined) delete process.env.HC_TERMINAL_ID;
+    else process.env.HC_TERMINAL_ID = previous;
+  }
+});
+
 test('flow preserves native Markdown layout across widths and does not change content', () => {
   for (const text of ['中文消息 '.repeat(60), 'first\n\nsecond', '```js\nconst x = 123;\n```', '- one\n- two', '🙂 e\u0301 link']) {
     const node = new UserMessageComponent(text);

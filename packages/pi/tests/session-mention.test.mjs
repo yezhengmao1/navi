@@ -5,17 +5,34 @@ import { join } from 'node:path';
 const { getAgentDir, SessionManager } = await import(root + '/dist/index.js');
 const { loadSessions, mentionAutocomplete, referenceIds, resolveReference, citeSessions, sessionListCache, default: register } = await load('session-mention');
 
-test('default session scope is scanned once; custom session directories are still merged', async () => {
-  let allCalls = 0, localCalls = 0;
-  const session = { id: 'a', path: '/a', modified: new Date() };
-  const manager = { listAll: async () => { allCalls++; return [session]; },
-    list: async () => { localCalls++; return [session]; } };
-  const ctx = directory => ({ cwd: '/work', sessionManager: { getSessionDir: () => directory } });
-  assert.deepEqual(await loadSessions(ctx(join(getAgentDir(), 'sessions', '--work--')), manager), [session]);
-  assert.equal(localCalls, 0);
-  assert.deepEqual(await loadSessions(ctx('/custom/sessions'), manager), [session]);
-  assert.equal(localCalls, 1);
-  assert.equal(allCalls, 2);
+test('default storage is scanned once and a duplicate in the active directory wins', async () => {
+  const root = join(getAgentDir(), 'sessions');
+  const directory = join(root, '--work--');
+  const active = { id: 'a', path: join(directory, 'a.jsonl'), modified: new Date(1) };
+  const copy = { ...active, path: join(root, '--other--', 'a.jsonl'), modified: new Date(2) };
+  const calls = [];
+  const manager = { listAll: async dir => { calls.push(dir); return [copy, active]; } };
+  const ctx = { cwd: '/work', sessionManager: { getSessionDir: () => directory } };
+  assert.deepEqual(await loadSessions(ctx, manager), [active]);
+  assert.deepEqual(calls, [undefined]);
+});
+
+test('custom storage wins across projects, keeps default-only sessions and genuine prefix conflicts', async () => {
+  const directory = join(getAgentDir(), 'alternate storage');
+  const active = { id: 'abc-1', cwd: '/other', path: join(directory, 'a.jsonl'), modified: new Date(1) };
+  const copy = { ...active, path: join(getAgentDir(), 'sessions', '--other--', 'a.jsonl'), modified: new Date(4) };
+  const fallback = { ...copy, id: 'abc-2', path: '/fallback.jsonl', modified: new Date(2) };
+  const customOnly = { ...active, id: 'b', path: join(directory, 'b.jsonl'), modified: new Date(3) };
+  const ctx = { cwd: '/work', sessionManager: { getSessionDir: () => directory } };
+  const manager = { listAll: async dir => {
+    if (dir === undefined) return [copy, fallback];
+    assert.equal(dir, directory);
+    return [customOnly, active];
+  } };
+  const sessions = await loadSessions(ctx, manager);
+  assert.deepEqual(sessions, [customOnly, fallback, active]);
+  assert.equal(resolveReference(sessions, 'abc-1'), active);
+  assert.throws(() => resolveReference(sessions, 'abc'), /不唯一/);
 });
 
 test('completion stops after 30 results, reuses search metadata, and skips cancelled loads', async () => {
