@@ -7,7 +7,7 @@ const { mentionAutocomplete } = await load('session-mention');
 
 const BG_ANSI = '\x1b[48;2;30;32;36m';
 
-function createMagicEditor({ rows = 40, sessions = null } = {}) {
+function createMagicEditor({ rows = 40, sessions = null, style = text => text } = {}) {
   const handlers = new Map();
   const identity = s => s;
   const editorTheme = {
@@ -29,7 +29,7 @@ function createMagicEditor({ rows = 40, sessions = null } = {}) {
         fg: (_, text) => text,
         bg: (_, text) => text,
         bold: text => text,
-        style: text => text,
+        style,
         getBgAnsi: name => (name === 'userMessageBg' ? BG_ANSI : ''),
       },
       setEditorComponent(factory) {
@@ -79,6 +79,140 @@ function mouse(type, x, y, width, height, extra = {}) {
 function plainLines(lines) {
   return lines.map(line => tui.stripTerminalSequences(line));
 }
+
+const paste = (editor, text) => editor.handleInput(`\x1b[200~${text}\x1b[201~`);
+const picture = '/some/other/home/files/t8x/herdr-paste-1797342887507254200.png';
+
+test('only real paste labels are light blue, even across wraps and under the cursor', () => {
+  const blue = '\x1b[38;2;137;207;255m';
+  const reset = '\x1b[39m';
+  const editor = createMagicEditor({ style(text, { fg }) {
+    assert.deepEqual(fg, tui.rgbColor(137, 207, 255));
+    return blue + text + reset;
+  } });
+  editor.setText('[图片]');
+  paste(editor, picture);
+  paste(editor, 'x'.repeat(300));
+  editor.handleInput('尾');
+  const line = editor.render(40)[2];
+  assert.ok(line.includes(`[图片]${blue}[图片]${reset}${blue}[300字]${reset}尾`));
+  assert.ok(line.includes(BG_ANSI));
+  editor.handleInput('\x1b[D');
+  editor.handleInput('\x1b[D');
+  for (const width of [9, 15, 40]) {
+    const rows = editor.render(width);
+    assert.ok(rows.every(row => tui.visibleWidth(row) <= width));
+    assert.equal(rows.filter(row => row.includes(tui.CURSOR_MARKER)).length, 1);
+    const colored = rows.flatMap(row => [...row.matchAll(/\x1b\[38;2;137;207;255m(.*?)\x1b\[39m/g)]);
+    assert.equal(colored.map(m => tui.stripTerminalSequences(m[1])).join(''), '[图片][300字]');
+  }
+  assert.equal(editor.getExpandedText(), `[图片]${picture}${'x'.repeat(300)}尾`);
+});
+
+test('image pastes render compactly, delete as one unit and submit the original path', () => {
+  const editor = createMagicEditor();
+  editor.handleInput('看');
+  paste(editor, picture);
+  editor.insertTextAtCursor('/tmp/pi-clipboard-abcd.webp');
+  assert.match(plainLines(editor.render(30))[2], /看\[图片\]\[图片\]/);
+  editor.handleInput('\x7f');
+  assert.equal(editor.getExpandedText(), `看${picture}`);
+  editor.handleInput('\x7f');
+  assert.equal(editor.getText(), '看');
+  editor.handleInput('\x1f');
+  editor.handleInput('说明');
+  let submitted;
+  editor.onSubmit = value => { submitted = value; };
+  editor.handleInput('\r');
+  assert.equal(submitted, `看${picture}说明`);
+});
+
+test('large pastes keep their contents, even with equal counts, split events and literal labels', () => {
+  const editor = createMagicEditor();
+  const first = '🙂'.repeat(320), second = '字'.repeat(320);
+  paste(editor, '[图片][320字]');
+  editor.handleInput(`\x1b[200~${first.slice(0, 10)}`);
+  editor.handleInput(`${first.slice(10)}\x1b[201~`);
+  editor.insertTextAtCursor(second);
+  paste(editor, 'x\n'.repeat(12));
+  assert.match(plainLines(editor.render(64))[2], /\[图片\]\[320字\]\[320字\]\[320字\]\[24字\]/);
+  assert.equal(editor.getExpandedText(), `[图片][320字]${first}${second}${'x\n'.repeat(12)}`);
+  editor.handleInput('\x1b[D');
+  editor.handleInput('\x7f');
+  assert.equal(editor.getExpandedText(), `[图片][320字]${first}${'x\n'.repeat(12)}`);
+  editor.handleInput('\x7f');
+  editor.handleInput('\x7f');
+  assert.equal(editor.getExpandedText(), `[图片][320字${'x\n'.repeat(12)}`);
+});
+
+test('clicks around a compact paste preserve cursor positions and never split a marker', () => {
+  const editor = createMagicEditor();
+  paste(editor, picture);
+  editor.handleInput('abc');
+  for (const width of [12, 16, 60]) {
+    const rows = editor.render(width);
+    assert.ok(rows.every(line => tui.visibleWidth(line) <= width));
+    assert.equal(rows.filter(line => line.includes(tui.CURSOR_MARKER)).length, 1);
+  }
+  const rows = editor.render(20);
+  assert.equal(rows.length, 5);
+  editor.handleMouse(mouse('click', 9, 2, 20, rows.length));
+  editor.handleInput('\x7f');
+  assert.equal(editor.getExpandedText(), 'abc');
+});
+
+test('plain Herdr input folds on completion while short text and regular filenames stay editable', () => {
+  const editor = createMagicEditor();
+  for (const ch of picture) editor.handleInput(ch);
+  assert.match(plainLines(editor.render(30))[2], /\[图片\]/);
+  editor.handleInput('\x7f');
+  assert.equal(editor.getText(), '');
+  paste(editor, '见 README 和 example.png');
+  editor.handleInput('\x7f');
+  assert.equal(editor.getExpandedText(), '见 README 和 example.pn');
+});
+
+test('folding thresholds count Unicode code points and do not conceal commands or ordinary typing', () => {
+  const editor = createMagicEditor();
+  for (const text of ['🙂'.repeat(299), 'a\n'.repeat(6) + 'a', '/help compare /tmp/plot.png']) {
+    paste(editor, text);
+    assert.equal(editor.getText(), text);
+    editor.setText('');
+  }
+  for (const text of ['a'.repeat(300), 'a\n'.repeat(7) + 'a', '文'.repeat(1100)]) {
+    paste(editor, text);
+    assert.ok(plainLines(editor.render(24))[2].includes(`[${text.length}字]`));
+    assert.equal(editor.getExpandedText(), text);
+    editor.handleInput('\x7f');
+    assert.equal(editor.getText(), '');
+  }
+  for (const ch of 'a'.repeat(310)) editor.handleInput(ch);
+  assert.equal(editor.getText(), 'a'.repeat(310));
+});
+
+test('an image inserted in the middle can be removed from either side without changing adjacent text', () => {
+  const editor = createMagicEditor();
+  editor.setText('左右');
+  editor.handleInput('\x1b[D');
+  paste(editor, '"/tmp/my screenshot.png" ');
+  const rows = editor.render(30);
+  assert.match(plainLines(rows)[2], /左\[图片\]右/);
+  assert.equal(editor.getExpandedText(), '左"/tmp/my screenshot.png" 右');
+  editor.handleMouse(mouse('click', 7, 2, 30, rows.length));
+  editor.handleInput('\x1b[3~');
+  assert.equal(editor.getExpandedText(), '左右');
+});
+
+test('pasted text that looks like another paste marker stays literal on submit', () => {
+  const editor = createMagicEditor();
+  const text = 'A'.repeat(1001) + '[paste #2]';
+  paste(editor, text);
+  paste(editor, picture);
+  let submitted;
+  editor.onSubmit = value => { submitted = value; };
+  editor.handleInput('\r');
+  assert.equal(submitted, text + picture);
+});
 
 test('border-like user lines stay inside the box without breaking layout or leaking sentinels', () => {
   const editor = createMagicEditor();

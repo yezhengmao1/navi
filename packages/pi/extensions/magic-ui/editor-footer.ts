@@ -36,6 +36,7 @@ import {
 import { renderSelectionCard, type MagicSelectionCard } from "./selection-card.js";
 import { renderSessionPicker, sessionPickerCursor } from "./session-picker.js";
 import { mentionCompletionState } from "./mention-picker.js";
+import { installPastePreview } from "./paste-preview.js";
 export { renderSelectionCard, type MagicSelectionCard } from "./selection-card.js";
 
 import { paintStaticMessage } from "./message-flow.js";
@@ -43,6 +44,8 @@ import { contextUsageCache } from "./context-usage.js";
 import { UsageLedger, type UsageRecord } from "./usage-ledger.js";
 
 const PLACEHOLDER = "输入消息…";
+const PASTE_BLUE = rgbColor(137, 207, 255);
+const PASTE_BLUE_ON_LIGHT = rgbColor(25, 105, 163);
 const PROMPT_WIDTH = 2;
 const EDITOR_PADDING = 1;
 const BOX_GUTTER = 1;
@@ -398,6 +401,9 @@ export default function (pi: ExtensionAPI) {
 		resetPhase(ctx);
 		if (ctx.mode !== "tui") return;
 		class MagicEditor extends CustomEditor {
+			private readonly pastePreview = installPastePreview(this, text => ctx.ui.theme.style(text, {
+				fg: ctx.ui.theme.appearance === "light" ? PASTE_BLUE_ON_LIGHT : PASTE_BLUE,
+			}));
 			private borderSentinels?: { top: string; bottom: string };
 			private borderSentinelSeq = 0;
 			private renderedLayout?: {
@@ -425,6 +431,7 @@ export default function (pi: ExtensionAPI) {
 					}
 				}
 				super.handleInput(data);
+				this.pastePreview?.finishImage(data);
 				// Older running Pi editors ignore provider.triggerCharacters even after
 				// /reload. Request the normal (not force/Tab) picker after inserting a mention trigger.
 				if (data === "$" || data === "%") {
@@ -474,6 +481,10 @@ export default function (pi: ExtensionAPI) {
 			}
 
 			render(width: number): string[] {
+				return this.pastePreview ? this.pastePreview.view(() => this.renderBox(width)) : this.renderBox(width);
+			}
+
+			private renderBox(width: number): string[] {
 				this.renderedLayout = undefined;
 				if (width < 6) return super.render(width);
 
@@ -555,6 +566,14 @@ export default function (pi: ExtensionAPI) {
 			}
 
 			handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
+				if (event.type === "click" && event.button === "left" && this.pastePreview
+					&& event.y < (this.renderedLayout?.contentHeight ?? 0) + 2) {
+					return this.pastePreview.view(() => this.handleBoxMouse(event), true);
+				}
+				return this.handleBoxMouse(event);
+			}
+
+			private handleBoxMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
 				const layout = this.renderedLayout;
 				if (!layout) return super.handleMouse(event);
 				const bottomGap = layout.contentHeight + 3;
