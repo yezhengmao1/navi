@@ -307,7 +307,7 @@
                     "pane": {
                       "header": {
                         "content": {
-                          "mod": "sheet-pane"
+                          "mod": "sheet-pane-plus"
                         },
                         "height": 32,
                         "program_background": true
@@ -412,9 +412,11 @@
     16
   ],
   "preview": "mods/sheet-tabs/preview.svg",
+  "toast": "toast-plus",
   "link_handlers": [
     "pdf-viewer",
     "image-viewer",
+    "html-viewer",
     "files-plus"
   ]
 }

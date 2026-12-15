@@ -7,6 +7,7 @@ import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { spaces, machines, panes, run, openOverlay, exec, hc, shared, setShared, setAgentOrder, watchFolder, window, checking, layoutOptions } from "herdr";
 import { mark, urgency, withAlpha, computeSpaceAgentDisplays } from "./agents.js";
+import { getMachinesFoldedSet, setMachinesFoldedSet, getSpacesFoldedSet, setSpacesFoldedSet } from "./sidebar.js";
 
 // Where a space is now: its first terminal's live folder, else where it was made.
 // `ps`: panes(), read once by the caller (each read copies every pane).
@@ -104,10 +105,17 @@ export async function coreMachines() {
   return result.code === 0 ? (JSON.parse(result.stdout).machines ?? []).filter(m => !m.temporary) : null;
 }
 
+const spaceCache = (globalThis[Symbol.for("herdr.spaceListCache.v1")] ??= {
+  git: {},
+  machines: [],
+  machinesLoaded: false,
+});
+
 export class SpaceList {
-  constructor(cx, persist) {
+  constructor(cx, persist, lite = false) {
     this.persist = persist;
-    this.git = {}; // location key -> { name, branch, ahead, behind, repo, linked }, null: not a repo
+    this.lite = lite;
+    this.git = spaceCache.git; // shared across docked rail & floating drawer for 0ms Frame-1 render
     this.checked = {}; // location key -> when it was last looked at
     this.unsure = new Set(); // locations git couldn't answer for (a machine away)
     this.pending = new Set(); // locations to look at next
@@ -122,17 +130,17 @@ export class SpaceList {
     this.pressed = null;
     this.over = null;
     this.activeAt = -1; // the active space's place among the list's children (headers and rows), -1 when not drawn
-    this.machines = [];
-    this.machinesLoaded = false;
+    this.machines = spaceCache.machines;
+    this.machinesLoaded = spaceCache.machinesLoaded;
     this.lastMachinesSig = "";
     try {
       this.reconnecting = JSON.parse(localStorage.getItem("machines.reconnecting") ?? "{}");
       if (!this.reconnecting || typeof this.reconnecting !== "object" || Array.isArray(this.reconnecting)) this.reconnecting = {};
       for (const state of Object.values(this.reconnecting)) state.busy = false;
     } catch { this.reconnecting = {}; }
-    try { this.folded = new Set(JSON.parse(localStorage.getItem("machines.folded") ?? "[]")); } catch { this.folded = new Set(); }
-    try { this.spaceFolded = new Set(JSON.parse(localStorage.getItem("spaces.agents.folded") ?? "[]")); } catch { this.spaceFolded = new Set(); }
-    if (checking()) return;
+    this.activeRange = null;
+    this.totalHeight = 0;
+    if (checking() || lite) return;
     this.refreshMachines(cx);
     cx.timer.every(30000, cx => { if (window()?.visible && window()?.active !== false) this.refreshMachines(cx); });
     // Refresh only when the refs could have changed (see `due`).
@@ -197,9 +205,10 @@ export class SpaceList {
       this.ready[m.name] = ready;
     }
     const active = window()?.active;
+    const foldedMachines = getMachinesFoldedSet();
     for (const [key, machine] of placeByKey) {
       if (returned.has(machine)) due.add(key);
-      if (active && (this.git[key] || this.unsure.has(key)) && !this.folded.has(machine)
+      if (active && (this.git[key] || this.unsure.has(key)) && !foldedMachines.has(machine)
         && now - (this.checked[key] ?? 0) > FALLBACK) due.add(key);
     }
     return due;
@@ -222,6 +231,8 @@ export class SpaceList {
             this.lastMachinesSig = sig;
             this.machines = known;
             this.machinesLoaded = true;
+            spaceCache.machines = known;
+            spaceCache.machinesLoaded = true;
             changed = true;
           }
           // Another version may have re-paired the machine while this store was inactive.
@@ -276,8 +287,9 @@ export class SpaceList {
         if (machine.session) args.push("--session", machine.session);
         if (machine.temporary) args.push("--temp");
         await ask(args);
-        this.folded.delete(name);
-        this.save("machines.folded", [...this.folded]);
+        const nextFolded = getMachinesFoldedSet();
+        nextFolded.delete(name);
+        setMachinesFoldedSet(nextFolded);
         delete this.reconnecting[name];
       } catch (e) {
         state.error = String(e.message ?? e);
@@ -416,8 +428,19 @@ export class SpaceList {
     });
   }
 
-  menu(w) {
-    openOverlay({ mod: "sheet-side-plus", kind: "popup", width: 216, height: 260, props: { menu: "space", space: w.id } });
+  menu(w, e = null) {
+    const pos = e?.position;
+    const at = pos && typeof pos.x === "number" && typeof pos.y === "number"
+      ? { x: Math.round(pos.x), y: Math.round(pos.y) }
+      : undefined;
+    openOverlay({
+      mod: "sheet-side-plus",
+      kind: "popup",
+      width: 216,
+      height: 260,
+      ...(at ? { at } : {}),
+      props: { menu: "space", space: w.id },
+    });
   }
 
   orderingDue(now, ms) {
@@ -475,39 +498,61 @@ export class SpaceList {
   }
 
   toggleSpaceFold(id, cx) {
-    if (this.spaceFolded.has(id)) this.spaceFolded.delete(id);
-    else this.spaceFolded.add(id);
-    this.save("spaces.agents.folded", [...this.spaceFolded]);
+    const sf = getSpacesFoldedSet();
+    if (sf.has(id)) sf.delete(id);
+    else sf.add(id);
+    setSpacesFoldedSet(sf);
     cx.notify();
   }
 
   allSpacesFolded(sp) {
     if (!sp.length) return false;
-    return sp.every(s => this.spaceFolded.has(s.id));
+    const sf = getSpacesFoldedSet();
+    return sp.every(s => sf.has(s.id));
   }
 
   toggleAllSpaceFolds(sp, cx) {
+    const sf = getSpacesFoldedSet();
     if (this.allSpacesFolded(sp)) {
-      this.spaceFolded.clear();
+      sf.clear();
     } else {
-      for (const s of sp) this.spaceFolded.add(s.id);
+      for (const s of sp) sf.add(s.id);
     }
-    this.save("spaces.agents.folded", [...this.spaceFolded]);
+    setSpacesFoldedSet(sf);
     cx.notify();
   }
 
   // The rows, under a header per machine once one isn't this computer.
   grouped(t, collapsed, sp, ms, colors, agentData = null, agentList = null) {
+    const foldedMachines = getMachinesFoldedSet();
+    const foldedSpaces = getSpacesFoldedSet();
     const rows = this.ordered(sp, ms);
     const fromIndex = this.pressed === null ? -1 : sp.findIndex(s => s.id === this.pressed);
     const orderedAgents = [];
+    const seenOrdered = new Set();
+    const pushOrdered = (addr) => {
+      if (seenOrdered.has(addr)) return;
+      seenOrdered.add(addr);
+      orderedAgents.push(addr);
+    };
     const renderAgentChildren = (spaceId, indentPx, spaceRepo, fill) => {
-      if (collapsed || !agentData || !agentList || this.spaceFolded.has(spaceId)) return [];
+      if (!agentData || !agentList || foldedSpaces.has(spaceId)) return [];
       const items = agentData.bySpace.get(spaceId) ?? [];
       if (!items.length) return [];
       const displays = computeSpaceAgentDisplays(items, agentData.titles, spaceRepo);
+      if (collapsed) {
+        return items.flatMap(({ agent, members }, idx) => {
+          pushOrdered(agent.address);
+          const forced = members.some(k => k.terminal.address === agentData.shown);
+          const folded = !forced && (agent.address in agentData.choices ? agentData.choices[agent.address] : agentData.defaultFolded);
+          return [
+            agentList.compactTreeRow(t, agent, agentData.titles.get(agent.address) ?? { label: agent.title || "", detail: null, cwdBase: "" }, spaceRepo, fill, displays[idx], false),
+            ...(folded ? [] : members.map(k => agentList.compactTreeSubRow(t, agent.address, k, agentData.shown, agentData.listed, false))),
+          ];
+        });
+      }
       return items.flatMap(({ agent, members }, idx) => {
-        orderedAgents.push(agent.address);
+        pushOrdered(agent.address);
         const isLast = idx === items.length - 1;
         const forced = members.some(k => k.terminal.address === agentData.shown);
         const folded = !forced && (agent.address in agentData.choices ? agentData.choices[agent.address] : agentData.defaultFolded);
@@ -519,68 +564,133 @@ export class SpaceList {
     };
     const drawWithAgents = (r, isFirstInGroup) => {
       const fill = markFill(t, colors[r.w.id]);
-      if (collapsed) return [this.compact(r, t, fill)];
       const spaceItems = agentData?.bySpace.get(r.w.id) ?? [];
-      const isFolded = this.spaceFolded.has(r.w.id);
-      if (isFolded) {
-        for (const { agent } of spaceItems) orderedAgents.push(agent.address);
-      }
+      const isFolded = foldedSpaces.has(r.w.id);
       const spaceRepo = r.g?.name || "";
+      const spaceRowH = (r.tree ? 27 : 29) + (r.tree ? 1 : isFirstInGroup ? 2 : 7);
+      if (collapsed) {
+        if (isFolded) {
+          for (const { agent } of spaceItems) pushOrdered(agent.address);
+        }
+        const headerRow = this.compact(r, t, fill, spaceItems, isFolded, isFirstInGroup);
+        const childRows = renderAgentChildren(r.w.id, 6, spaceRepo, fill);
+        return { rows: [headerRow, ...childRows], spaceRowH, childCount: spaceItems, isFolded };
+      }
+      if (isFolded) {
+        for (const { agent } of spaceItems) pushOrdered(agent.address);
+      }
       const headerRow = this.row(r, t, fill, fromIndex, sp, spaceItems, isFolded, isFirstInGroup);
-      const childRows = renderAgentChildren(r.w.id, r.tree ? 36 : 17, spaceRepo, fill);
-      return [headerRow, ...childRows];
+      const childRows = renderAgentChildren(r.w.id, r.tree ? 24 : 6, spaceRepo, fill);
+      return { rows: [headerRow, ...childRows], spaceRowH, childCount: spaceItems, isFolded };
     };
-    // Where the active space's row lands among the children this returns: the list scrolls by its direct
-    // children, and machine headers, login notes and loading rows count too.
-    this.activeAt = -1;
-    let before = 0;
-    const pinnedRows = [];
-    if (!collapsed && agentData?.pinned?.length && agentList) {
-      pinnedRows.push(
-        h_flex()
-          .id("unified-pinned-head")
-          .h(24)
-          .px(8)
-          .mt(2)
-          .items_center()
-          .gap(6)
-          .text_size(11)
-          .font_medium()
-          .text_color(t.dim)
-          .child("Pinned")
-          .child(div().text_color(t.dim).opacity(0.7).child(String(agentData.pinned.length)))
-      );
-      for (const { agent, members } of agentData.pinned) {
-        orderedAgents.push(agent.address);
+    const computeChildrenHeight = (spaceId) => {
+      if (!agentData || !agentList || foldedSpaces.has(spaceId)) return 0;
+      const items = agentData.bySpace.get(spaceId) ?? [];
+      let h = 0;
+      for (const { agent, members } of items) {
+        h += 27;
         const forced = members.some(k => k.terminal.address === agentData.shown);
         const folded = !forced && (agent.address in agentData.choices ? agentData.choices[agent.address] : agentData.defaultFolded);
+        if (!folded) h += members.length * 25;
+      }
+      return h;
+    };
+    // Track exact vertical coordinates so collapsed rail & floating drawer share identical scroll offset!
+    this.activeAt = -1;
+    this.activeRange = null;
+    let yCursor = 0;
+    let before = 0;
+    const pinnedRows = [];
+    if (agentData?.pinned?.length && agentList) {
+      yCursor += 26; // pinned header: h(24) + mt(2)
+      if (collapsed) {
         pinnedRows.push(
-          agentList.row(t, agent, agentData.titles.get(agent.address) ?? { label: agent.title || "", detail: null }, members, agentData.now, false, folded, forced)
+          h_flex()
+            .id("rail-pinned-head")
+            .h(24)
+            .w(28)
+            .mt(2)
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .tooltip(`Pinned (${agentData.pinned.length})`)
+            .child(svg("mods/workspace-chrome/pin.svg").size(11).text_color(t.dim))
         );
-        if (!folded) {
-          for (const k of members) {
-            pinnedRows.push(agentList.subRow(t, agent.address, k, agentData.shown, agentData.listed, false));
+        for (const { agent, members } of agentData.pinned) {
+          pushOrdered(agent.address);
+          const forced = members.some(k => k.terminal.address === agentData.shown);
+          const folded = !forced && (agent.address in agentData.choices ? agentData.choices[agent.address] : agentData.defaultFolded);
+          pinnedRows.push(
+            agentList.compactTreeRow(t, agent, agentData.titles.get(agent.address) ?? { label: agent.title || "", detail: null, cwdBase: "" }, "", null, null, true)
+          );
+          yCursor += 28;
+          if (!folded) {
+            for (const k of members) {
+              pinnedRows.push(agentList.compactTreeSubRow(t, agent.address, k, agentData.shown, agentData.listed, true));
+              yCursor += 26;
+            }
+          }
+        }
+      } else {
+        pinnedRows.push(
+          h_flex()
+            .id("unified-pinned-head")
+            .h(24)
+            .px(8)
+            .mt(2)
+            .items_center()
+            .gap(6)
+            .text_size(11)
+            .font_medium()
+            .text_color(t.dim)
+            .child("Pinned")
+            .child(div().text_color(t.dim).opacity(0.7).child(String(agentData.pinned.length)))
+        );
+        for (const { agent, members } of agentData.pinned) {
+          pushOrdered(agent.address);
+          const forced = members.some(k => k.terminal.address === agentData.shown);
+          const folded = !forced && (agent.address in agentData.choices ? agentData.choices[agent.address] : agentData.defaultFolded);
+          pinnedRows.push(
+            agentList.row(t, agent, agentData.titles.get(agent.address) ?? { label: agent.title || "", detail: null, cwdBase: "" }, members, agentData.now, false, folded, forced, "pinned-")
+          );
+          yCursor += 28;
+          if (!folded) {
+            for (const k of members) {
+              pinnedRows.push(agentList.subRow(t, agent.address, k, agentData.shown, agentData.listed, false, "pinned-"));
+              yCursor += 26;
+            }
           }
         }
       }
       before += pinnedRows.length;
     }
 
-    const remote = [...new Set([...rows.map(r => r.w.machine).filter(Boolean), ...this.machines.map(m => m.name), ...Object.keys(this.reconnecting)])].sort();
+    const knownMachines = spaceCache.machines ?? this.machines;
+    const remote = [...new Set([...rows.map(r => r.w.machine).filter(Boolean), ...knownMachines.map(m => m.name), ...Object.keys(this.reconnecting)])].sort();
     const loading = m => {
       const layout = ms.find(k => k.name === m)?.layout;
-      return layout === "loading" || (!layout && this.machines.some(k => k.name === m && k.state === "connected"))
+      return layout === "loading" || (!layout && knownMachines.some(k => k.name === m && k.state === "connected"))
         || sp.some(s => (s.machine ?? null) === m && !this.shown.has(s.id));
     };
     const loadingRow = m => h_flex().id(`machine-loading-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).items_center().when(collapsed, el => el.justify_center()).text_size(12).text_color(t.dim).child(collapsed ? "…" : "Loading…");
     if (!remote.length) {
-      if (loading(null) && !rows.length) return [...pinnedRows, loadingRow(null)];
+      if (loading(null) && !rows.length) {
+        this.totalHeight = yCursor + 28 + 6;
+        return [...pinnedRows, loadingRow(null)];
+      }
       const flat = [];
       for (let ri = 0; ri < rows.length; ri++) {
         const r = rows[ri];
-        if (r.w.active && this.activeAt < 0) this.activeAt = before + flat.length;
-        flat.push(...drawWithAgents(r, ri === 0));
+        const block = drawWithAgents(r, ri === 0);
+        const kidsH = computeChildrenHeight(r.w.id);
+        if (r.w.active && this.activeAt < 0) {
+          this.activeAt = before + flat.length;
+          this.activeRange = [yCursor, yCursor + block.spaceRowH + kidsH];
+        }
+        yCursor += block.spaceRowH + kidsH;
+        flat.push(...block.rows);
       }
+      this.totalHeight = yCursor + 6;
       if (agentData) setAgentOrder(orderedAgents);
       return [...pinnedRows, ...flat];
     }
@@ -588,22 +698,24 @@ export class SpaceList {
     const body = machineNames.flatMap((m) => {
       const mine = rows.filter((r) => (r.w.machine ?? null) === m);
       const repair = this.reconnecting[m];
-      const machine = this.machines.find(k => k.name === m) ?? repair?.machine;
+      const machine = knownMachines.find(k => k.name === m) ?? repair?.machine;
       const connected = !m || machine?.state === "connected";
       const rebuilt = this.rebuilt(machine) || !!repair;
       const login = machine?.state === "needs_login" ? `hc machine login ${m}` : null;
-      const folded = this.folded.has(m);
+      const folded = foldedMachines.has(m);
       const icon = svg(`mods/workspace-chrome/${m ? "server" : "monitor"}.svg`).size(13).flex_none();
       const badge = div().absolute().right(-3).bottom(-2).size(6).rounded(3).border_1().border_color(t.chrome).bg(connected ? t.ansi2 : t.dim);
-      const head = h_flex().id(`machine-${m ?? "local"}`).h(24).mt(before > 0 ? 10 : 2).mb(2).flex_none().px(collapsed ? 0 : 8).gap(6).items_center().rounded(6)
+      const headMt = before > 0 ? 10 : 2;
+      const head = h_flex().id(`machine-${m ?? "local"}`).h(24).mt(headMt).mb(2).flex_none().pl(collapsed ? 0 : 7.5).pr(collapsed ? 0 : 8).gap(6).items_center().rounded(6)
         .text_size(11).font_semibold().text_color(mine.length ? t.muted : t.dim)
-        .when(collapsed, el => el.mt(4).w(RAIL_CELL).justify_center().rounded(6).tooltip(login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "This computer"))
+        .when(collapsed, el => el.w(28).justify_center().rounded(6).tooltip(login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "This computer"))
         .cursor_pointer().hover(s => s.bg(t.hover))
         .on_click((_e, cx) => {
           if (collapsed && login) { run("app.settings", { section: "machines" }); return; }
           if (!mine.length && !collapsed) { run("space.new", { machine: m ?? "" }); return; }
-          folded ? this.folded.delete(m) : this.folded.add(m);
-          this.save("machines.folded", [...this.folded]);
+          const next = getMachinesFoldedSet();
+          folded ? next.delete(m) : next.add(m);
+          setMachinesFoldedSet(next);
           cx.notify();
         })
         .when(machine?.keeps_running_after_logout === false, el => el.child(div().id(`machine-logout-${m}`)
@@ -625,45 +737,52 @@ export class SpaceList {
             .on_click((_e, cx) => { cx.stop_propagation(); run("space.new", { machine: m ?? "" }); }).child("+")))
           .child(div().size(6).rounded(3).flex_none().bg(connected ? t.ansi2 : t.dim))
           .when(mine.length > 0, el => el.child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(10.5).flex_none().text_color(t.dim))));
-      const empty = h_flex().id(`machine-new-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().rounded(7)
-        .text_size(12).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
-        .on_click(() => run("space.new", { machine: m ?? "" }))
-        .when(collapsed, el => el.w(RAIL_CELL).rounded(6).justify_center().tooltip(`New space on ${m ?? "this computer"}`)
-          .child(h_flex().size(18).rounded(5).border_1().border_color(t.dim).items_center().justify_center()
-            .child(svg("mods/workspace-chrome/plus.svg").size(10))))
-        .when(!collapsed, el => el.child(svg("mods/workspace-chrome/plus.svg").size(12)).child("New space there"));
-      if (!collapsed && rebuilt) { before += 1; return [head]; }
-      const cell = collapsed ? railCell : (el) => el;
-      const guidance = !collapsed && login ? [v_flex().px(8).pb(6).gap(3).flex_none()
-        .child(div().text_size(11).text_color(t.blocked).child("needs a login: run"))
-        .child(h_flex().gap(5).items_center()
-          .child(div().flex_1().min_w(0).truncate().tooltip(login).text_size(11).text_color(t.muted).child(login))
-          .child(div().id(`machine-login-copy-${m}`).flex_none().px(5).py(2).rounded(4)
-            .text_size(11).text_color(t.foreground).bg(t.raised).cursor_pointer().hover(s => s.bg(t.hover))
-            .on_click((_e, cx) => { cx.stop_propagation(); cx.write_to_clipboard(login); this.copiedLogin = login; cx.notify(); })
-            .child(this.copiedLogin === login ? "Copied" : "Copy")))] : [];
+      yCursor += 24 + headMt + 2;
+      if (rebuilt) { before += 1; return [head]; }
+      const guidance = login
+        ? collapsed
+          ? [h_flex().id(`machine-login-rail-${m}`).w(28).h(44).flex_none().items_center().justify_center().rounded(6)
+              .text_size(12).text_color(t.blocked).hover(s => s.bg(t.hover)).cursor_pointer()
+              .tooltip(`${m} needs a login: run ${login}`)
+              .on_click(() => run("app.settings", { section: "machines" })).child("⚠")]
+          : [v_flex().h(44).px(8).pb(6).gap(3).flex_none()
+              .child(div().text_size(11).text_color(t.blocked).child("needs a login: run"))
+              .child(h_flex().gap(5).items_center()
+                .child(div().flex_1().min_w(0).truncate().tooltip(login).text_size(11).text_color(t.muted).child(login))
+                .child(div().id(`machine-login-copy-${m}`).flex_none().px(5).py(2).rounded(4)
+                  .text_size(11).text_color(t.foreground).bg(t.raised).cursor_pointer().hover(s => s.bg(t.hover))
+                  .on_click((_e, cx) => { cx.stop_propagation(); cx.write_to_clipboard(login); this.copiedLogin = login; cx.notify(); })
+                  .child(this.copiedLogin === login ? "Copied" : "Copy")))]
+        : [];
+      if (guidance.length) yCursor += 44;
       const expandedMine = [];
       if (!folded) {
         if (mine.length) {
           for (let mi = 0; mi < mine.length; mi++) {
             const r = mine[mi];
-            if (r.w.active && this.activeAt < 0) this.activeAt = before + 1 + guidance.length + expandedMine.length;
-            expandedMine.push(...drawWithAgents(r, mi === 0));
+            const block = drawWithAgents(r, mi === 0);
+            const kidsH = computeChildrenHeight(r.w.id);
+            if (r.w.active && this.activeAt < 0) {
+              this.activeAt = before + 1 + guidance.length + expandedMine.length;
+              this.activeRange = [yCursor, yCursor + block.spaceRowH + kidsH];
+            }
+            yCursor += block.spaceRowH + kidsH;
+            expandedMine.push(...block.rows);
           }
         } else if (loading(m)) {
           expandedMine.push(loadingRow(m));
-        } else if (collapsed) {
-          expandedMine.push(cell(empty));
+          yCursor += 28;
         }
       } else if (agentData) {
         for (const r of mine) {
           for (const { agent } of agentData.bySpace.get(r.w.id) ?? []) orderedAgents.push(agent.address);
         }
       }
-      const items = [cell(head), ...guidance, ...expandedMine];
+      const items = [head, ...guidance, ...expandedMine];
       before += items.length;
       return items;
     });
+    this.totalHeight = yCursor + 6;
     if (agentData) setAgentOrder(orderedAgents);
     return [...pinnedRows, ...body];
   }
@@ -711,7 +830,8 @@ export class SpaceList {
       .relative()
       .id(`space-${w.id}`)
       .mt(tree ? 1 : isFirstInGroup ? 2 : 7)
-      .px(8)
+      .pl(5)
+      .pr(8)
       .h(tree ? 27 : 29)
       .flex_none()
       .justify_center()
@@ -753,7 +873,10 @@ export class SpaceList {
         }
         cx.notify();
       })
-      .on_mouse_down("right", () => this.menu(w))
+      .on_mouse_down("right", (e, cx) => {
+        cx.stop_propagation();
+        this.menu(w, e);
+      })
       .child(
         h_flex()
           .gap(7)
@@ -817,26 +940,85 @@ export class SpaceList {
       );
   }
 
-  compact({ w }, t, fill) {
+  compact({ w, tree }, t, fill, spaceAgents = [], isSpaceFolded = false, isFirstInGroup = false) {
+    const on = w.active;
     const emoji = EMOJI.exec(w.name)?.[0];
-    return railCell(h_flex()
+    const hasAgents = spaceAgents.length > 0;
+    const hasFocusedChild = hasAgents && !isSpaceFolded && spaceAgents.some(({ agent }) => agent.focused);
+    const topAgentStatus = hasAgents
+      ? spaceAgents.reduce((top, { state }) => (urgency(state) > urgency(top) ? state : top), null)
+      : null;
+    const folderGlyph = hasAgents && !isSpaceFolded ? "folder-open" : "folder";
+    const foldStatus = isSpaceFolded && (topAgentStatus === "blocked" || topAgentStatus === "working" || topAgentStatus === "done") ? topAgentStatus : null;
+    const statusDot = foldStatus === "blocked" ? t.blocked : foldStatus === "working" ? t.working : foldStatus === "done" ? t.done : null;
+    // Exact same height, margin, and folder/branch/letter/emoji icon as the expanded row -> 1:1 pixel lock!
+    return h_flex()
       .id(`space-${w.id}`)
       .relative()
-      .w(RAIL_CELL)
-      .h(26)
-      .rounded(6)
+      .w(28)
+      .h(tree ? 27 : 29)
+      .mt(tree ? 1 : isFirstInGroup ? 2 : 7)
+      .flex_none()
+      .rounded(7)
       .justify_center()
       .items_center()
-      .when(w.active, (el) => el.bg(t.selected))
-      .when(!w.active, (el) => el.hover((s) => s.bg(t.hover)))
+      .cursor_pointer()
+      .when(on && !hasFocusedChild, (el) => el.bg(t.selected))
+      .when(on && hasFocusedChild, (el) => el.bg(withAlpha(t.selected, "52")))
+      .when(!on && Boolean(statusDot), (el) => el.bg(withAlpha(statusDot, "26")).border_1().border_color(withAlpha(statusDot, "78")))
+      .when(on && Boolean(statusDot), (el) => el.border_1().border_color(withAlpha(statusDot, "88")))
+      .when(!on && !statusDot, (el) => el.hover((s) => s.bg(t.hover)))
       .on_click(() => run("space.select", { id: w.id }))
-      .on_mouse_down("right", () => this.menu(w))
+      .on_mouse_down("right", (e, cx) => {
+        cx.stop_propagation();
+        this.menu(w, e);
+      })
       .tooltip(w.name)
-      // The same mark as the open list (the color dot a size up), so a folded space is still recognised.
-      .child(lettersOn() ? letterMark(w.name, fill, 18, 10.5)
-        : emoji ? div().text_size(14).child(emoji)
-        : div().size(12).rounded(4).bg(fill).opacity(w.active ? 1 : 0.75))
-      .child(div().absolute().right(2).text_size(10).text_color(tone(t, w.status)).child(glyph(w.status))));
+      .child(
+        div()
+          .flex_none()
+          .child(
+            tree
+              ? svg("mods/workspace-chrome/branch.svg").size(13).flex_none().text_color(t.dim)
+              : lettersOn()
+                ? letterMark(w.name, fill, 18, 10.5)
+                : emoji
+                  ? div().text_size(13).child(emoji)
+                  : svg(`mods/sheet-side-plus/${folderGlyph}.svg`).size(14.5).flex_none().text_color(on ? t.accent : statusDot || t.muted)
+          )
+      )
+      .when(foldStatus === "blocked", el =>
+        el.child(
+          h_flex()
+            .absolute()
+            .top(-2)
+            .right(-2)
+            .size(11)
+            .rounded_full()
+            .items_center()
+            .justify_center()
+            .border_1()
+            .border_color(t.chrome)
+            .bg(t.blocked)
+            .text_size(8.5)
+            .font_bold()
+            .text_color(t.accent_foreground || "#0b0e17")
+            .child("!")
+        )
+      )
+      .when(Boolean(statusDot) && foldStatus !== "blocked", el =>
+        el.child(
+          div()
+            .absolute()
+            .top(-1)
+            .right(-1)
+            .size(8)
+            .rounded_full()
+            .border_1()
+            .border_color(t.chrome)
+            .bg(statusDot)
+        )
+      );
   }
 
   rows(t, collapsed, sp, agentData = null, agentList = null) {

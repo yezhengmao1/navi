@@ -1,0 +1,13 @@
+{
+  "place": "none",
+  "focusable": true,
+  "overlay": { "kind": "window", "key": "ai-quota-float", "width": 468, "height": 540 },
+  "palette": [
+    {
+      "title": "AI Quota (Antigravity & Codex)",
+      "command": "mod.open",
+      "args": { "name": "ai-quota" },
+      "words": "quota usage antigravity agy codex chatgpt plan limit"
+    }
+  ]
+}

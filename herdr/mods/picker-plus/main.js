@@ -384,7 +384,9 @@ export default class PickerPlus extends View {
         .child("Needs you");
     }
     if (st === "working") {
-      return svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900);
+      return h_flex().size(10).rounded_full().flex_none().items_center().justify_center()
+        .bg(withAlpha(t.working, "30"))
+        .child(div().size(5.5).rounded_full().bg(t.working));
     }
     if (st === "done") {
       return div().size(6.5).rounded_full().flex_none().bg(t.done);

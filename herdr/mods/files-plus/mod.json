@@ -5,6 +5,7 @@
     "version": "0.1.21"
   },
   "link_handlers": [
+    { "kind": "file", "pattern": "(?i)\\.(md|markdown|mdx)$" },
     { "kind": "url", "pattern": "(?i)^sandbox:.+" }
   ]
 }

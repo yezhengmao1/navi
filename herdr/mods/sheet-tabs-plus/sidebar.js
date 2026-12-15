@@ -1,4 +1,4 @@
-import { layout, layoutOptions, run, setShared, shared, window } from "herdr";
+import { closeOverlay, layout, layoutOptions, run, setShared, shared, window } from "herdr";
 
 export const SIDEBAR = { id: "sidebar" };
 export const DEFAULT_SIDEBAR_WIDTH = 268;
@@ -36,18 +36,31 @@ export function findNode(node, id) {
 }
 
 export function toggleSidebar() {
+  const hover = globalThis[Symbol.for("herdr.sidebarHover.v2")];
+  if (hover?.drawerId) {
+    const id = hover.drawerId;
+    hover.drawerId = null;
+    hover.drawerOver = false;
+    try { closeOverlay(id); } catch {}
+  }
   const root = layout();
   const sidebar = findNode(root, SIDEBAR.id);
   if (!sidebar) return;
   const width = sidebar.size?.px ?? DEFAULT_SIDEBAR_WIDTH;
   if (sidebar.hidden || !expanded(width)) {
+    setShared("sidebar.autoHide", false);
     rememberWidth(root, sidebar);
     const remembered = shared(sidebarWidthKey());
-    resizeSidebar(expanded(width) ? width : expanded(remembered) ? remembered : DEFAULT_SIDEBAR_WIDTH);
+    if (!expanded(width)) resizeSidebar(expanded(remembered) ? remembered : DEFAULT_SIDEBAR_WIDTH);
     if (sidebar.hidden) showSidebar();
     return;
   }
   setShared(sidebarWidthKey(), width);
-  if (sidebarMode() === "hide") hideSidebar();
-  else resizeSidebar(railWidth());
+  if (sidebarMode() === "hide") {
+    setShared("sidebar.autoHide", false);
+    hideSidebar();
+  } else {
+    setShared("sidebar.autoHide", true);
+    resizeSidebar(railWidth());
+  }
 }

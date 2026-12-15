@@ -1,8 +1,10 @@
 // A lazy file browser for the focused pane's folder: opens code files in Neovim (RPC split reuse) + inline PDF & image previews.
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, Editor, EditorState } from "gpui-base";
-import { spaces, panes, focused, exec, readTextFile, watchFolder, theme, settings, window, props, checking, openOverlay, run, layout } from "herdr";
+import { spaces, panes, focused, exec, readTextFile, watchFolder, theme, settings, window, props, checking, openOverlay, run, layout, shared } from "herdr";
 import { isPdfPath, isImagePath, inspectAndRenderFirstPage, renderPdfPage, fetchImageToCache, withAlpha } from "./pdf-engine.js";
+import { isHtmlPath, prepareAndOpenHtml } from "./html-engine.js";
+import { isMdPath, parseMarkdown, renderMarkdownBlocks } from "./md-view.js";
 import { openInNvim, isBinaryPath } from "./nvim-bridge.js";
 import { Scroller } from "./scroller.js";
 
@@ -114,6 +116,13 @@ export default class Files extends View {
     this.pdfPages = new Map();
     this.img = null;
     this.imgPaperLight = true;
+    this.mdBlocks = null;
+    this.mdRaw = null;
+    this.mdShowRaw = false;
+    this.mdAbsPath = null;
+    this.mdOn = null;
+    this.mdCopyTip = false;
+    this.lastOpenMdSeq = 0;
     this.previewWidth = 340;
     this.previewGen = 0;
     this.activeNvimPath = null;
@@ -121,8 +130,13 @@ export default class Files extends View {
     this.nvimGen = 0;
     this.wasPanelHidden = false;
     if (!checking()) {
-      if (this.isPanelVisible()) this.refresh(cx);
-      else this.wasPanelHidden = true;
+      if (this.given?.openMd?.path) {
+        this.openMarkdownAbs(this.given.openMd.path, this.given.openMd.on ?? null, cx);
+      } else {
+        if (this.isPanelVisible()) this.refresh(cx);
+        else this.wasPanelHidden = true;
+        this.consumeExternalOpenRequest(cx);
+      }
       cx.timer.every(1000, cx => this.refreshIfDue(cx));
     }
   }
@@ -217,7 +231,7 @@ export default class Files extends View {
       this.treeScroll?.resetTop();
       this.pending = new Set(); this.marks = {}; this.show(null); this.activeNvimPath = saved?.activeNvimPath ?? null; this.nvimStatus = null; this.error = null; this.limited = false;
       this.loading = false;
-      if (saved?.file && (isPdfPath(saved.file) || isImagePath(saved.file))) this.show(saved.file, cx);
+      if (saved?.file && (isPdfPath(saved.file) || isImagePath(saved.file) || isMdPath(saved.file))) this.show(saved.file, cx);
     }
     const context = this.context;
     const now = Date.now();
@@ -474,6 +488,101 @@ export default class Files extends View {
     });
   }
 
+  openHtmlPreview(path, cx) {
+    if (!this.root || !path) return;
+    const context = this.context, root = this.root, on = this.on;
+    const fullPath = under(root, path);
+    const label = baseName(path);
+    this.activeNvimPath = path;
+    this.setNvimStatus(`正在用浏览器打开 ${label}…`, "dim", cx, 8000);
+    cx.spawn(async cx => {
+      try {
+        const res = await prepareAndOpenHtml(fullPath, on, { cx });
+        if (!this.current(context)) return;
+        this.setNvimStatus(`浏览器已打开 · ${label}${res.cached ? " (缓存)" : ""}`, "ok", cx, 3600);
+      } catch (e) {
+        if (this.current(context)) {
+          this.setNvimStatus(`HTML 打开失败：${e?.message || String(e)}`, "err", cx, 4800);
+        }
+      }
+    });
+  }
+
+  openMarkdownAbs(absPath, on, cx) {
+    if (!absPath || !cx) return;
+    this.code?.release(); this.code = null;
+    const relLabel = this.root && absPath.startsWith(this.root + "/") ? absPath.slice(this.root.length + 1) : baseName(absPath);
+    this.file = relLabel;
+    this.fileError = null;
+    this.pdf = null;
+    this.img = null;
+    this.mdBlocks = null;
+    this.mdRaw = null;
+    this.mdShowRaw = false;
+    this.mdAbsPath = absPath;
+    this.mdOn = on ?? null;
+    this.mdCopyTip = false;
+    const gen = ++this.previewGen;
+    cx.notify();
+
+    cx.spawn(async cx => {
+      try {
+        const text = await readTextFile(absPath, { on: this.mdOn });
+        if (this.previewGen !== gen) return;
+        if (text === null) {
+          this.fileError = `找不到 Markdown 文件：${absPath}`;
+          return;
+        }
+        const clipped = text.length > 400000 ? text.slice(0, 400000) + "\n\n… (文件过长已截断)" : text;
+        this.mdRaw = clipped;
+        this.mdBlocks = parseMarkdown(clipped);
+        const t = theme();
+        this.code = EditorState.new({
+          language: "markdown",
+          readonly: true,
+          value: clipped,
+          syntax: { keyword: t.ansi5, string: t.ansi2, comment: t.dim, function: t.ansi4, type: t.ansi3, number: t.ansi1, constant: t.ansi6 },
+        });
+      } catch (e) {
+        if (this.previewGen === gen) {
+          this.fileError = `无法读取 Markdown：${e?.message || String(e)}`;
+        }
+      } finally {
+        cx.notify();
+      }
+    });
+  }
+
+  openMdInTab() {
+    const abs = this.mdAbsPath || (this.file && this.root ? under(this.root, this.file) : null);
+    if (!abs) return;
+    run("tab.new", {
+      name: baseName(abs),
+      mod: "files-plus",
+      props: { openMd: { path: abs, on: this.mdOn ?? this.on ?? null } },
+    });
+  }
+
+  openMdInNvim(cx) {
+    const abs = this.mdAbsPath || (this.file && this.root ? under(this.root, this.file) : null);
+    if (!abs) return;
+    const on = this.mdOn ?? this.on ?? null;
+    const idx = Math.max(abs.lastIndexOf("/"), abs.lastIndexOf("\\"));
+    const root = this.root || (idx > 0 ? abs.slice(0, idx) : "");
+    cx.spawn(async cx => {
+      await openInNvim({ fullPath: abs, root, on, shift: false }, cx);
+    });
+  }
+
+  consumeExternalOpenRequest(cx) {
+    const seq = Number(shared("files-plus.openMdSeq") || 0);
+    if (!seq || seq === this.lastOpenMdSeq) return;
+    const req = globalThis[Symbol.for("herdr.filesOpenMdReq.v1")];
+    if (!req?.path || req.seq !== seq) return;
+    this.lastOpenMdSeq = seq;
+    this.openMarkdownAbs(req.path, req.on ?? null, cx);
+  }
+
   show(path, cx, { shift = false } = {}) {
     if (!path) {
       this.code?.release(); this.code = null;
@@ -484,10 +593,29 @@ export default class Files extends View {
       this.pdfZoom = "fit";
       this.pdfPages = new Map();
       this.img = null;
+      this.mdBlocks = null;
+      this.mdRaw = null;
+      this.mdShowRaw = false;
+      this.mdAbsPath = null;
+      this.mdOn = null;
       this.previewGen += 1;
       return;
     }
     if (!cx) return;
+
+    // Markdown files (.md/.markdown/.mdx) render directly inside right-side Files panel (Shift+Click opens Neovim).
+    if (isMdPath(path)) {
+      if (shift) this.openCodeInNvim(path, cx, { shift: false });
+      else this.openMarkdownAbs(under(this.root, path), this.on, cx);
+      return;
+    }
+
+    // HTML files open directly in system browser on click (Shift+Click edits source in Neovim).
+    if (isHtmlPath(path)) {
+      if (shift) this.openCodeInNvim(path, cx, { shift: false });
+      else this.openHtmlPreview(path, cx);
+      return;
+    }
 
     // Non-PDF/image files open directly in Neovim (RPC single-instance split reuse), keeping the Files tree open!
     if (!isPdfPath(path) && !isImagePath(path)) {
@@ -562,7 +690,9 @@ export default class Files extends View {
           open,
           isPdf: !entry.dir && isPdfPath(entry.name),
           isImg: !entry.dir && isImagePath(entry.name),
-          isBin: !entry.dir && !isPdfPath(entry.name) && !isImagePath(entry.name) && isBinaryPath(entry.name),
+          isHtml: !entry.dir && isHtmlPath(entry.name),
+          isMd: !entry.dir && isMdPath(entry.name),
+          isBin: !entry.dir && !isPdfPath(entry.name) && !isImagePath(entry.name) && !isHtmlPath(entry.name) && !isMdPath(entry.name) && isBinaryPath(entry.name),
         });
         if (open) walk(path, depth + 1);
       }
@@ -581,19 +711,25 @@ export default class Files extends View {
         ? "点击在侧栏预览 PDF"
         : it.isImg
           ? "点击在侧栏预览图片"
-          : it.isBin
-            ? "二进制文件（跳过 Neovim）"
-            : "点击用 Neovim 右侧分屏打开 · Shift+点击新标签打开";
+          : it.isHtml
+            ? "点击用浏览器预览 HTML · Shift+点击用 Neovim 编辑源码"
+            : it.isMd
+              ? "点击在侧栏渲染预览 Markdown · Shift+点击用 Neovim 编辑"
+              : it.isBin
+                ? "二进制文件（跳过 Neovim）"
+                : "点击用 Neovim 右侧分屏打开 · Shift+点击新标签打开";
     return h_flex().id(`file-${it.path}`).h(28).flex_none().pl(8 + it.depth * 18).pr(10).gap(7).items_center().rounded(7).cursor_pointer()
       .when(isActive, el => el.bg(withAlpha(t.accent, "20")).text_color(t.foreground))
       .when(!isActive, el => el.hover(s => s.bg(t.hover)))
       .when(Boolean(tip), el => el.tooltip(tip))
       .on_click((e, cx) => it.dir ? this.toggle(it.path, cx) : this.show(it.path, cx, { shift: Boolean(e?.modifiers?.shift) }))
       .child(it.dir ? svg(`mods/files-plus/chevron-${it.open ? "down" : "right"}.svg`).size(12).flex_none().text_color(t.dim) : div().w(12).flex_none())
-      .child(svg(`mods/files-plus/${it.dir ? "folder" : "file"}.svg`).size(14).flex_none().text_color(it.isPdf ? t.ansi1 : it.isImg ? t.ansi4 : isActive ? t.accent : it.isBin ? t.dim : t.muted))
+      .child(svg(`mods/files-plus/${it.dir ? "folder" : "file"}.svg`).size(14).flex_none().text_color(it.isPdf ? t.ansi1 : it.isImg ? t.ansi4 : it.isHtml ? t.ansi3 : it.isMd ? t.ansi5 : isActive ? t.accent : it.isBin ? t.dim : t.muted))
       .child(div().flex_1().min_w(0).truncate().when(it.isBin, el => el.text_color(t.dim)).child(it.name))
       .when(it.isPdf, el => el.child(div().px(4).py(1).rounded(4).text_size(9.5).font_semibold().bg(withAlpha(t.ansi1, "24")).text_color(t.ansi1).child("PDF")))
       .when(it.isImg, el => el.child(div().px(4).py(1).rounded(4).text_size(9.5).font_semibold().bg(withAlpha(t.ansi4, "24")).text_color(t.ansi4).child("IMG")))
+      .when(it.isHtml, el => el.child(div().px(4).py(1).rounded(4).text_size(9.5).font_semibold().bg(withAlpha(t.ansi3, "24")).text_color(t.ansi3).child("HTML")))
+      .when(it.isMd, el => el.child(div().px(4).py(1).rounded(4).text_size(9.5).font_semibold().bg(withAlpha(t.ansi5, "24")).text_color(t.ansi5).child("MD")))
       .when(it.isBin, el => el.child(div().px(4).py(1).rounded(4).text_size(9).bg(withAlpha(t.border, "66")).text_color(t.dim).child("BIN")))
       .when(Boolean(mark), el => el.child(div().text_size(11).text_color(mark === "A" ? t.ansi2 : mark === "D" || mark === "U" ? t.ansi1 : t.blocked).child(mark)));
   }
@@ -796,22 +932,96 @@ export default class Files extends View {
       );
   }
 
+  renderMdBody(t, cx) {
+    if (!this.mdBlocks) {
+      return div().p(12).text_size(12.5).text_color(this.fileError ? t.ansi1 : t.dim).child(this.fileError || "正在加载 Markdown…");
+    }
+    const font = settings();
+    const abs = this.mdAbsPath || (this.file && this.root ? under(this.root, this.file) : "");
+    return v_flex()
+      .id("files-md-wrap")
+      .flex_1()
+      .min_h(0)
+      .overflow_hidden()
+      .child(
+        h_flex()
+          .flex_none()
+          .px(8)
+          .py(6)
+          .gap(4)
+          .items_center()
+          .justify_between()
+          .bg(t.chrome)
+          .border_b(1)
+          .border_color(t.border)
+          .child(
+            h_flex()
+              .gap(4)
+              .items_center()
+              .child(this.miniBtn("f-md-mode", this.mdShowRaw ? "渲染" : "源码", !this.mdShowRaw, false, (_e, cx) => { this.mdShowRaw = !this.mdShowRaw; cx.notify(); }, t))
+              .child(this.miniBtn("f-md-reload", "刷新", false, false, (_e, cx) => this.openMarkdownAbs(abs, this.mdOn ?? this.on, cx), t))
+          )
+          .child(
+            h_flex()
+              .gap(4)
+              .items_center()
+              .child(this.miniBtn("f-md-nvim", "nvim 编辑", false, false, (_e, cx) => this.openMdInNvim(cx), t))
+              .child(
+                this.miniBtn(
+                  "f-md-copy",
+                  this.mdCopyTip ? "已复制" : "路径",
+                  false,
+                  false,
+                  (_e, cx) => {
+                    if (abs) cx.write_to_clipboard(abs);
+                    this.mdCopyTip = true;
+                    cx.notify();
+                  },
+                  t
+                )
+              )
+              .when(!this.given?.openMd, (el) => el.child(this.miniBtn("f-md-tab", "标签", true, false, () => this.openMdInTab(), t)))
+          )
+      )
+      .when(this.mdShowRaw && Boolean(this.code), (el) =>
+        el.child(Editor.new(this.code).font_family(font.font_family).text_size(Math.min(13.5, font.font_size || 13)).flex_1().min_h(0))
+      )
+      .when(!this.mdShowRaw, (el) =>
+        el.child(
+          v_flex()
+            .id("files-md-scroll")
+            .flex_1()
+            .min_h(0)
+            .w_full()
+            .overflow_y_scrollbar()
+            .bg(t.background)
+            .p(14)
+            .gap(8)
+            .children(renderMarkdownBlocks(this.mdBlocks, t, font?.font_family))
+        )
+      );
+  }
+
   render(cx) {
     if (!checking()) {
-      if (key() !== this.context?.key) this.refresh(cx);
-      else this.refreshIfDue(cx);
+      if (!this.given?.openMd) {
+        if (key() !== this.context?.key) this.refresh(cx);
+        else this.refreshIfDue(cx);
+      }
+      this.consumeExternalOpenRequest(cx);
     }
     const t = theme();
     const font = this.code ? settings() : null;
     const bare = this.given?.bare === true;
     const isPdf = Boolean(this.file && isPdfPath(this.file));
     const isImg = Boolean(this.file && isImagePath(this.file));
+    const isMd = Boolean(this.file && (isMdPath(this.file) || this.mdAbsPath));
     return v_flex().id("files").size_full().min_h(0).overflow_hidden().text_color(t.foreground).text_size(13)
       .when(!bare, el => el.rounded(10).bg(t.background).border_1().border_color(t.border))
       .child(h_flex().h(bare ? 32 : 42).flex_none().px(12).gap(6).items_center()
         .when(bare, el => el.text_size(12.5))
         .when(!bare, el => el.border_b(1).border_color(t.border))
-        .when(Boolean(this.file), el => el.child(div().id("files-back").w(20).cursor_pointer().text_color(t.muted).on_click((_e, cx) => { this.show(null); cx.notify(); }).child("←")))
+        .when(Boolean(this.file) && !this.given?.openMd, el => el.child(div().id("files-back").w(20).cursor_pointer().text_color(t.muted).on_click((_e, cx) => { this.show(null); cx.notify(); }).child("←")))
         .child((bare ? div().font_medium() : div().font_semibold()).child("Files"))
         .when(!this.file && Boolean(this.root), el =>
           el.child(
@@ -868,7 +1078,8 @@ export default class Files extends View {
       })
       .when(Boolean(this.file && isPdf), el => el.child(this.renderPdfBody(t, cx)))
       .when(Boolean(this.file && isImg), el => el.child(this.renderImageBody(t, cx)))
-      .when(Boolean(this.file && !isPdf && !isImg), el => el.child(this.code
+      .when(Boolean(this.file && isMd), el => el.child(this.renderMdBody(t, cx)))
+      .when(Boolean(this.file && !isPdf && !isImg && !isMd), el => el.child(this.code
         ? Editor.new(this.code).font_family(font.font_family).text_size(font.font_size).flex_1().min_h(0)
         : div().p(12).text_color(t.dim).child(this.fileError || "Loading file…")));
   }

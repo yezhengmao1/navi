@@ -14,6 +14,7 @@ import {
   settings,
   props,
   run,
+  openOverlay,
   closeOverlay,
   checking,
   window as appWindow,
@@ -1067,7 +1068,27 @@ export default class SwarmBoard extends View {
                               .child(
                                 pill(t, "查看终端", {
                                   id: "sb-act-peek",
-                                  onPress: () => run("terminal.peek", { terminal: selMember.fullAddr }),
+                                  onPress: () =>
+                                    openOverlay({
+                                      kind: "window",
+                                      key: `peek-plus:${selMember.fullAddr}`,
+                                      width: 0.72,
+                                      height: 0.74,
+                                      layout: {
+                                        id: "peek-plus-root",
+                                        type: "column",
+                                        resizable: false,
+                                        children: [
+                                          {
+                                            id: "peek-plus-bar",
+                                            type: "block",
+                                            size: { px: 34 },
+                                            content: { mod: "peek-plus", props: { terminal: selMember.fullAddr } },
+                                          },
+                                          { id: "peek-plus-term", type: "block", content: { terminal: selMember.fullAddr } },
+                                        ],
+                                      },
+                                    }),
                                 }),
                               )
                               .child(

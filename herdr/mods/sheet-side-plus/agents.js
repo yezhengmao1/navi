@@ -1,6 +1,25 @@
 import { div, image, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { agents, terminals, panes, focused, spaces, hc, run, shared, setAgentOrder, window, layoutOptions } from "herdr";
+import { agents, terminals, panes, focused, spaces, hc, run, shared, setAgentOrder, window, layoutOptions, openOverlay } from "herdr";
+import { getHelperChoicesObj, setHelperChoicesObj } from "./sidebar.js";
+
+function openPeekWindow(terminal) {
+  openOverlay({
+    kind: "window",
+    key: `peek-plus:${terminal}`,
+    width: 0.72,
+    height: 0.74,
+    layout: {
+      id: "peek-plus-root",
+      type: "column",
+      resizable: false,
+      children: [
+        { id: "peek-plus-bar", type: "block", size: { px: 34 }, content: { mod: "peek-plus", props: { terminal } } },
+        { id: "peek-plus-term", type: "block", content: { terminal } },
+      ],
+    },
+  });
+}
 
 const rank = { blocked: 4, done: 3, working: 2, idle: 1 };
 export const urgency = status => rank[status] ?? 0;
@@ -85,6 +104,13 @@ function appIcon(program, size, t) {
     : image(program.icon).size(size).flex_none();
 }
 
+function formatHelperName(k) {
+  const raw = String(k.name || k.template || k.program?.name || k.address || "").trim();
+  const sw = /^sw-[0-9a-f]+-(.+)$/i.exec(raw);
+  if (sw) return { label: `@${sw[1]}`, raw, isSwarm: true };
+  return { label: raw, raw, isSwarm: false };
+}
+
 export function withAlpha(hex, alphaHex) {
   if (typeof hex !== "string" || !hex.startsWith("#")) return `#888888${alphaHex}`;
   const clean = hex.slice(1);
@@ -153,8 +179,12 @@ export function computeSpaceAgentDisplays(items, titles, spaceRepo) {
 export function mark(t, status, compact = false, quietIdle = false) {
   if (status === "blocked") return h_flex().h(17).px(compact ? 4 : 5).flex_none().items_center().justify_center().rounded(5)
     .bg(withAlpha(t.blocked, "28")).text_color(t.blocked).text_size(10).font_semibold().child(compact ? "!" : "Needs you");
-  if (status === "working") return h_flex().w(14).flex_none().items_center().justify_center()
-    .child(svg("mods/workspace-chrome/spinner.svg").size(12).text_color(t.working).spin(900));
+  if (status === "working") return h_flex().w(12).flex_none().items_center().justify_center()
+    .child(
+      h_flex().size(10).rounded_full().items_center().justify_center()
+        .bg(withAlpha(t.working, "30"))
+        .child(div().size(5.5).rounded_full().bg(t.working))
+    );
   if (status === "done") return h_flex().w(12).flex_none().items_center().justify_center()
     .child(div().size(6).rounded_full().bg(t.done));
   if (quietIdle) return null;
@@ -163,23 +193,12 @@ export function mark(t, status, compact = false, quietIdle = false) {
   return null;
 }
 
-// Agent address -> helpers folded (true) or shown (false), as the person last chose. Read fresh
-// each time: several copies of this mod share the store, and none may write over another's click.
-let helperChoicesCache = null;
-
+// Agent address -> helpers folded (true) or shown (false), stored in shared() so rail & floating drawer stay 100% synced.
 function helperChoices() {
-  if (helperChoicesCache !== null) return helperChoicesCache;
-  try {
-    const value = JSON.parse(localStorage.getItem("helpers.folded") ?? "{}");
-    helperChoicesCache = value && typeof value === "object" && !Array.isArray(value) ? value : {};
-  } catch {
-    helperChoicesCache = {};
-  }
-  return helperChoicesCache;
+  return getHelperChoicesObj();
 }
 const saveHelperChoices = choices => {
-  helperChoicesCache = choices;
-  localStorage.setItem("helpers.folded", JSON.stringify(choices));
+  setHelperChoicesObj(choices);
 };
 
 export class AgentList {
@@ -291,59 +310,66 @@ export class AgentList {
     if (this.persist) localStorage.setItem("agents.changed", JSON.stringify(this.changed));
   }
 
-  row(t, a, { label, detail }, members, now, byPriority, folded, forced) {
+  row(t, a, { label, detail, cwdBase }, members, now, byPriority, folded, forced, idPrefix = "") {
     const toggle = (_e, cx) => {
       cx.stop_propagation();
       saveHelperChoices({ ...helperChoices(), [a.address]: !folded });
       cx.notify();
     };
-    const duration = age(now - this.changed[a.address].at);
+    const duration = age(now - (this.changed[a.address]?.at ?? now));
     const machine = a.address.includes("/") ? a.address.split("/")[0] : null;
-    const pic = appIcon(a.program, 15, t);
+    const pic = appIcon(a.program, 14, t);
     const full = byPriority || a.pinned;
-    const title = full ? a.space_name || label : detail ?? (/^\d+$/.test(label) ? a.program?.name || label : label);
+    const rawDetail = detail ?? label;
+    const cleanedName = formatAgentDisplay(rawDetail, a.program, "", cwdBase || "").name;
+    const title = full ? a.space_name || cleanedName : cleanedName;
+    const subDetail = full && cleanedName && cleanedName !== title ? cleanedName : null;
+    const hoverKey = `${idPrefix}${a.address}`;
+    const isHovered = this.hovered === hoverKey;
     const helperStatus = members.reduce((top, kid) => urgency(kid.status) > urgency(top) ? kid.status : top, null);
-    return h_flex().id(`agent-${a.address}`).h(30).px(8).gap(7).rounded(7).flex_none().items_center()
+    return h_flex().id(`${idPrefix}agent-${a.address}`).h(28).px(8).gap(6).rounded(7).flex_none().items_center()
       .when(a.focused, el => el.bg(t.selected))
       .hover(s => s.bg(t.hover)).cursor_pointer()
-      .tooltip([a.space_name, detail, machine].filter(Boolean).join(" · "))
+      .tooltip([a.space_name, cleanedName, machine].filter(Boolean).join(" · "))
       .on_hover((over, cx) => {
-        if (over) this.hovered = a.address;
-        else if (this.hovered === a.address) this.hovered = null;
+        if (over) this.hovered = hoverKey;
+        else if (this.hovered === hoverKey) this.hovered = null;
         cx.notify();
       })
       .on_click(() => run("pane.focus", { pane: a.pane }))
-      .when(Boolean(pic), el => el.child(div().id(`agent-icon-${a.address}`).flex_none().child(pic)
+      .when(Boolean(pic), el => el.child(div().id(`${idPrefix}agent-icon-${a.address}`).flex_none().child(pic)
         .when(members.length > 0 && !forced, icon => icon.on_click(toggle))))
-      .child(h_flex().flex_1().min_w(0).items_center().gap(5)
-        .child(div().min_w(0).max_w(full && detail ? 112 : 200).truncate().text_color(a.status === "idle" && !a.focused ? t.muted : t.foreground).child(title))
-        .when(full && Boolean(detail), el => el.child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`· ${detail}`))))
-      .when(Boolean(machine), el => el.child(div().text_size(10).text_color(t.dim).child(machine)))
-      .when(members.length > 0, el => el.child(h_flex().id(`helper-fold-${a.address}`).gap(2).flex_none().items_center()
-        .text_size(11.5).text_color(folded ? t[helperStatus] ?? t.dim : t.dim)
+      .child(h_flex().flex_1().min_w(0).items_center().gap(4)
+        .child(div().flex_none().max_w(full && subDetail ? 74 : 180).truncate().text_size(12.2).text_color(a.status === "idle" && !a.focused ? t.muted : t.foreground).child(title))
+        .when(Boolean(subDetail), el => el.child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t.dim).child(`· ${subDetail}`))))
+      .when(members.length > 0, el => el.child(h_flex().id(`${idPrefix}helper-fold-${a.address}`).gap(2).flex_none().items_center()
+        .text_size(11).text_color(folded ? t[helperStatus] ?? t.dim : t.dim)
         .when(!forced, btn => btn.h(18).px(3).rounded(4).cursor_pointer()
           .hover(s => s.bg(t.hover).text_color(t.foreground))
           .on_click(toggle).tooltip(folded ? "Show helpers" : "Hide helpers"))
-        .child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(11))
+        .child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(10.5))
         .when(folded, btn => btn.child(String(members.length)))))
-      .when(this.hovered === a.address, el => el.child(
-        div().id(`pin-${a.address}`).p(2).rounded(4).flex_none().text_color(t.dim).cursor_pointer()
+      .when(isHovered, el => el.child(
+        div().id(`${idPrefix}pin-${a.address}`).p(2).rounded(4).flex_none().text_color(t.dim).cursor_pointer()
           .hover(s => s.bg(t.hover).text_color(t.foreground))
           .tooltip(a.pinned ? "Unpin" : "Pin to the top")
           .on_click((_e, cx) => {
             cx.stop_propagation();
             this.togglePin(a, cx);
           })
-          .child(svg(`mods/workspace-chrome/${a.pinned ? "pin-off" : "pin"}.svg`).size(13))))
-      .when(this.hovered !== a.address, el => el.child(div().flex_none().text_size(11.5).text_color(t.dim).child(duration)))
-      .child(mark(t, a.status, byPriority && !a.pinned));
+          .child(svg(`mods/workspace-chrome/${a.pinned ? "pin-off" : "pin"}.svg`).size(12.5))))
+      .when(!isHovered && (a.status === "working" || a.status === "blocked"), el => el.child(div().flex_none().text_size(10.5).text_color(t.dim).child(duration)))
+      .child(mark(t, a.status, byPriority && !a.pinned, true));
   }
 
-  subRow(t, parent, { terminal: k, status, lines }, shown, listed, byPriority) {
+  subRow(t, parent, { terminal: k, status, lines }, shown, listed, byPriority, idPrefix = "") {
     const pic = appIcon(k.program, 14, t);
-    return h_flex().id(`helper-${parent}-${k.address}`).h(26).pl(28).pr(8).rounded(7).flex_none().items_center()
+    return h_flex().id(`${idPrefix}helper-${parent}-${k.address}`).h(26).pl(28).pr(8).rounded(7).flex_none().items_center()
       .when(k.address === shown, el => el.bg(t.selected)).hover(s => s.bg(t.hover)).cursor_pointer()
-      .on_click(() => run(listed.has(k.address) ? "pane.focus" : "terminal.peek", { terminal: k.address }))
+      .on_click(() => {
+        if (listed.has(k.address)) run("pane.focus", { terminal: k.address });
+        else openPeekWindow(k.address);
+      })
       .children(lines.map(line => div().self_start().mt(-4).w(9).h(17).mr(4).flex_none()
         .when(Boolean(line), el => el.border_l(1.5).border_color(t.input))
         .when(line === "└" || line === "├", el => el.border_b(1.5).rounded_bl(6))))
@@ -375,7 +401,7 @@ export class AgentList {
       const members = families.get(parent) ?? [];
       return members.flatMap((k, i) => {
         const last = i === members.length - 1;
-        const status = listed.get(k.address) ?? (k.status === "error" ? "blocked" : k.status === "done" ? "idle" : k.status);
+        const status = listed.get(k.address) ?? (k.status === "error" ? "blocked" : k.status);
         return [{ terminal: k, status, lines: [...lead, last ? "└" : "├"] }, ...tree(k.address, [...lead, last ? "" : "│"])];
       });
     };
@@ -393,7 +419,6 @@ export class AgentList {
     const pinned = top.filter(item => item.agent.pinned);
     const bySpace = new Map();
     for (const item of top) {
-      if (item.agent.pinned) continue;
       const sid = item.agent.space;
       if (!bySpace.has(sid)) bySpace.set(sid, []);
       bySpace.get(sid).push(item);
@@ -423,14 +448,14 @@ export class AgentList {
     const lineCol = withAlpha(t.border, "cc");
     return div()
       .relative()
-      .w(12)
+      .w(9)
       .h(height)
-      .mr(3)
+      .mr(2)
       .flex_none()
       .when(!isLast, el =>
         el
           .child(div().absolute().left(0).top(0).bottom(0).w(1).bg(lineCol))
-          .child(div().absolute().left(1).top(mid).w(9).h(1).bg(lineCol))
+          .child(div().absolute().left(1).top(mid).w(7).h(1).bg(lineCol))
       )
       .when(isLast, el =>
         el.child(
@@ -438,13 +463,202 @@ export class AgentList {
             .absolute()
             .left(0)
             .top(0)
-            .w(10)
+            .w(8)
             .h(mid + 1)
             .border_l(1)
             .border_b(1)
             .rounded_bl(5)
             .border_color(lineCol)
         )
+      );
+  }
+
+  compactTreeRow(t, a, { label, detail, cwdBase }, spaceRepo = "", spaceAccent = null, displayOverride = null, isPinnedRow = false) {
+    const pic = appIcon(a.program, 13.5, t);
+    const rawTitle = detail ?? label;
+    const { name: displayName } = displayOverride ?? formatAgentDisplay(rawTitle, a.program, spaceRepo, cwdBase || "");
+    const isActive = Boolean(a.focused);
+    const isBlocked = a.status === "blocked";
+    const isWorking = a.status === "working";
+    const isDone = a.status === "done";
+    const isIdle = a.status === "idle" && !isActive;
+    const statusCol = isBlocked ? t.blocked : isWorking ? t.working : isDone ? t.done : null;
+    const statusLabel = isBlocked ? "Needs you" : isWorking ? "Running" : isDone ? "Done" : null;
+    const fallbackLetter = (displayName.replace(/^[^\p{L}\p{N}]+/u, "")[0] || a.program?.name?.[0] || "A").toUpperCase();
+    return h_flex()
+      .id(`${isPinnedRow ? "rail-pinned-" : "rail-agent-"}${a.address}`)
+      .w(28)
+      .h(isPinnedRow ? 28 : 27)
+      .flex_none()
+      .items_center()
+      .justify_center()
+      .cursor_pointer()
+      .tooltip([a.space_name, displayName, statusLabel].filter(Boolean).join(" · "))
+      .on_click(() => run("pane.focus", { pane: a.pane }))
+      .child(
+        h_flex()
+          .relative()
+          .w(28)
+          .h(24)
+          .items_center()
+          .justify_center()
+          .rounded(6)
+          // High-contrast status tile tint + subtle colored border so blue/green/red notifications pop at a glance!
+          .when(isActive, el => el.bg(t.selected))
+          .when(!isActive && isBlocked, el => el.bg(withAlpha(t.blocked, "34")).border_1().border_color(withAlpha(t.blocked, "99")))
+          .when(!isActive && isWorking, el => el.bg(withAlpha(t.working, "26")).border_1().border_color(withAlpha(t.working, "78")))
+          .when(!isActive && isDone, el => el.bg(withAlpha(t.done, "28")).border_1().border_color(withAlpha(t.done, "80")))
+          .when(isActive && Boolean(statusCol), el => el.border_1().border_color(withAlpha(statusCol, "88")))
+          .when(!isActive && !statusCol, el => el.hover(s => s.bg(t.hover)))
+          .when(isActive, el =>
+            el.child(div().absolute().left(0).top(4).bottom(4).w(2).rounded(1).bg(spaceAccent || t.accent))
+          )
+          .child(
+            div()
+              .flex_none()
+              .opacity(isIdle ? 0.52 : 1)
+              .when(Boolean(pic), el => el.child(pic))
+              .when(!pic, el => el.text_size(10.5).font_semibold().text_color(statusCol || t.muted).child(fallbackLetter))
+          )
+          // Bold top-right notification badge (outside icon center, full vibrant color)
+          .when(isBlocked, el =>
+            el.child(
+              h_flex()
+                .absolute()
+                .top(-2)
+                .right(-2)
+                .size(11)
+                .rounded_full()
+                .items_center()
+                .justify_center()
+                .border_1()
+                .border_color(t.chrome)
+                .bg(t.blocked)
+                .text_size(8.5)
+                .font_bold()
+                .text_color(t.accent_foreground || "#0b0e17")
+                .child("!")
+            )
+          )
+          .when(!isBlocked && Boolean(statusCol), el =>
+            el.child(
+              div()
+                .absolute()
+                .top(-1)
+                .right(-1)
+                .size(8)
+                .rounded_full()
+                .border_1()
+                .border_color(t.chrome)
+                .bg(statusCol)
+            )
+          )
+      );
+  }
+
+  compactTreeSubRow(t, parent, { terminal: k, status, lines }, shown, listed, isPinnedRow = false) {
+    const pic = appIcon(k.program, 11, t);
+    const { label, raw, isSwarm } = formatHelperName(k);
+    const isActive = k.address === shown;
+    const isBlocked = status === "blocked";
+    const isWorking = status === "working";
+    const isDone = status === "done";
+    const isIdle = !isActive && !isBlocked && !isWorking && !isDone;
+    const statusCol = isBlocked ? t.blocked : isWorking ? t.working : isDone ? t.done : null;
+    const statusLabel = isBlocked ? "Needs you" : isWorking ? "Running" : isDone ? "Done" : "Idle";
+    const lastBranch = lines[lines.length - 1];
+    const isLast = lastBranch === "└";
+    const threadCol = withAlpha(t.border, "cc");
+    const fallbackLetter = (label.replace(/^@/, "")[0] || "·").toUpperCase();
+
+    return h_flex()
+      .id(`${isPinnedRow ? "rail-pinned-sub-" : "rail-helper-"}${parent}-${k.address}`)
+      .relative()
+      .w(28)
+      .h(isPinnedRow ? 26 : 25)
+      .flex_none()
+      .items_center()
+      .pl(5)
+      .cursor_pointer()
+      .tooltip([label, isSwarm ? raw : null, statusLabel, "点击预览"].filter(Boolean).join(" · "))
+      .on_click(() => {
+        if (listed.has(k.address)) run("pane.focus", { terminal: k.address });
+        else openPeekWindow(k.address);
+      })
+      // Subtle continuous tree guide along the left edge of the rail linking sub-agents to their parent
+      .when(!isLast, el =>
+        el
+          .child(div().absolute().left(1).top(0).bottom(0).w(1).bg(threadCol))
+          .child(div().absolute().left(2).top(12).w(3).h(1).bg(threadCol))
+      )
+      .when(isLast, el =>
+        el.child(
+          div()
+            .absolute()
+            .left(1)
+            .top(0)
+            .w(4)
+            .h(13)
+            .border_l(1)
+            .border_b(1)
+            .rounded_bl(3)
+            .border_color(threadCol)
+        )
+      )
+      .child(
+        h_flex()
+          .relative()
+          .w(22)
+          .h(20)
+          .flex_none()
+          .items_center()
+          .justify_center()
+          .rounded(5)
+          .when(isActive, el => el.bg(t.selected))
+          .when(!isActive && isBlocked, el => el.bg(withAlpha(t.blocked, "30")).border_1().border_color(withAlpha(t.blocked, "90")))
+          .when(!isActive && isWorking, el => el.bg(withAlpha(t.working, "24")).border_1().border_color(withAlpha(t.working, "70")))
+          .when(!isActive && isDone, el => el.bg(withAlpha(t.done, "24")).border_1().border_color(withAlpha(t.done, "75")))
+          .when(isActive && Boolean(statusCol), el => el.border_1().border_color(withAlpha(statusCol, "88")))
+          .when(!isActive && !statusCol, el => el.hover(s => s.bg(t.hover)))
+          .child(
+            div()
+              .flex_none()
+              .opacity(isIdle ? 0.55 : 0.95)
+              .when(Boolean(pic), el => el.child(pic))
+              .when(!pic, el => el.text_size(9.5).font_semibold().text_color(statusCol || t.muted).child(fallbackLetter))
+          )
+          .when(isBlocked, el =>
+            el.child(
+              h_flex()
+                .absolute()
+                .top(-2)
+                .right(-2)
+                .size(10)
+                .rounded_full()
+                .items_center()
+                .justify_center()
+                .border_1()
+                .border_color(t.chrome)
+                .bg(t.blocked)
+                .text_size(8)
+                .font_bold()
+                .text_color(t.accent_foreground || "#0b0e17")
+                .child("!")
+            )
+          )
+          .when(!isBlocked && Boolean(statusCol), el =>
+            el.child(
+              div()
+                .absolute()
+                .top(-1)
+                .right(-1)
+                .size(6.5)
+                .rounded_full()
+                .border_1()
+                .border_color(t.chrome)
+                .bg(statusCol)
+            )
+          )
       );
   }
 
@@ -560,6 +774,9 @@ export class AgentList {
                 .when(folded, btn => btn.child(String(members.length)))
             )
           )
+          .when(!isHovered && Boolean(a.pinned), el =>
+            el.child(svg("mods/workspace-chrome/pin.svg").size(10.5).flex_none().text_color(t.dim).opacity(0.65))
+          )
           .when(isHovered, el =>
             el
               .child(div().flex_none().text_size(10.5).text_color(t.dim).opacity(0.75).child(duration))
@@ -588,51 +805,92 @@ export class AgentList {
   }
 
   treeSubRow(t, parent, { terminal: k, status, lines }, shown, listed, parentContinues, indentPx = 15) {
-    const pic = appIcon(k.program, 13, t);
+    const pic = appIcon(k.program, 12.5, t);
+    const { label, raw, isSwarm } = formatHelperName(k);
+    const isActive = k.address === shown;
+    const isBlocked = status === "blocked";
+    const isWorking = status === "working";
+    const isDone = status === "done";
+    const statusBadge = mark(t, status, false, true);
+    const lineCol = withAlpha(t.border, "cc");
+    const statusLabel = isBlocked ? "Needs you" : isWorking ? "Running" : isDone ? "Done" : "Idle";
+
     return h_flex()
       .id(`helper-${parent}-${k.address}`)
       .h(25)
       .pl(indentPx)
-      .pr(8)
-      .rounded(7)
+      .pr(4)
       .flex_none()
       .items_center()
-      .when(k.address === shown, el => el.bg(t.selected))
-      .hover(s => s.bg(t.hover))
       .cursor_pointer()
-      .on_click(() => run(listed.has(k.address) ? "pane.focus" : "terminal.peek", { terminal: k.address }))
+      .tooltip([label, isSwarm ? raw : null, statusLabel, k.address].filter(Boolean).join(" · "))
+      .on_click(() => {
+        if (listed.has(k.address)) run("pane.focus", { terminal: k.address });
+        else openPeekWindow(k.address);
+      })
       .child(
         div()
           .relative()
-          .w(16)
+          .w(11)
           .h(25)
           .flex_none()
-          .when(parentContinues, el => el.child(div().absolute().left(0).top(0).bottom(0).w(1).bg(t.border)))
+          .when(parentContinues, el => el.child(div().absolute().left(0).top(0).bottom(0).w(1).bg(lineCol)))
       )
       .children(
         lines.map(line =>
           div()
-            .self_start()
-            .mt(-4)
-            .w(9)
-            .h(16)
-            .mr(4)
+            .relative()
+            .w(11)
+            .h(25)
+            .mr(2)
             .flex_none()
-            .when(Boolean(line), el => el.border_l(1).border_color(t.border))
-            .when(line === "└" || line === "├", el => el.border_b(1).rounded_bl(5))
+            .when(line === "│", el => el.child(div().absolute().left(0).top(0).bottom(0).w(1).bg(lineCol)))
+            .when(line === "├", el =>
+              el
+                .child(div().absolute().left(0).top(0).bottom(0).w(1).bg(lineCol))
+                .child(div().absolute().left(1).top(12).w(8).h(1).bg(lineCol))
+            )
+            .when(line === "└", el =>
+              el.child(
+                div()
+                  .absolute()
+                  .left(0)
+                  .top(0)
+                  .w(9)
+                  .h(13)
+                  .border_l(1)
+                  .border_b(1)
+                  .rounded_bl(5)
+                  .border_color(lineCol)
+              )
+            )
         )
       )
-      .when(Boolean(pic), el => el.child(div().mr(6).child(pic)))
       .child(
-        div()
+        h_flex()
           .flex_1()
           .min_w(0)
-          .truncate()
-          .text_size(12)
-          .text_color(k.address === shown ? t.foreground : t.muted)
-          .child(k.name || k.template || k.program?.name || k.address)
-      )
-      .child(mark(t, status, false));
+          .h(22)
+          .px(5)
+          .gap(6)
+          .rounded(6)
+          .items_center()
+          .when(isActive, el => el.bg(t.selected))
+          .when(!isActive && isBlocked, el => el.bg(withAlpha(t.blocked, "14")))
+          .when(!isActive, el => el.hover(s => s.bg(t.hover)))
+          .when(Boolean(pic), el => el.child(div().flex_none().opacity(isActive || isWorking || isBlocked || isDone ? 0.95 : 0.65).child(pic)))
+          .child(
+            div()
+              .flex_1()
+              .min_w(0)
+              .truncate()
+              .text_size(11.8)
+              .when(isActive || isBlocked, el => el.font_medium())
+              .text_color(isActive || isWorking || isBlocked ? t.foreground : t.muted)
+              .child(label)
+          )
+          .when(Boolean(statusBadge), el => el.child(statusBadge))
+      );
   }
 
   rows(t, rail) {
@@ -658,7 +916,7 @@ export class AgentList {
       const members = families.get(parent) ?? [];
       return members.flatMap((k, i) => {
         const last = i === members.length - 1;
-        const status = listed.get(k.address) ?? (k.status === "error" ? "blocked" : k.status === "done" ? "idle" : k.status);
+        const status = listed.get(k.address) ?? (k.status === "error" ? "blocked" : k.status);
         return [{ terminal: k, status, lines: [...lead, last ? "└" : "├"] }, ...tree(k.address, [...lead, last ? "" : "│"])];
       });
     };

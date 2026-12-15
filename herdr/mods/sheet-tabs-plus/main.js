@@ -3,6 +3,7 @@ import { Button, h_flex, v_flex, ScrollHandle } from "gpui-base";
 import { spaces, panes, machines, checking, run, openOverlay, closeOverlay, props, theme, window, shared, setShared, layout, settings } from "herdr";
 import { SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, railWidth, sidebarMode, sidebarWidthKey, resizeSidebar, rememberWidth, toggleSidebar, hideSidebar, showSidebar } from "./sidebar.js";
 import { readCachedBadge, pollLiteBadge, subscribeMonitorBadge, formatRateCompact } from "./sysbadge.js";
+import { quotaStore, subscribeQuota, refreshAllQuotas, quotaColor, onQuotaBadgeMove, onQuotaBadgeHover } from "./quotabadge.js";
 
 
 // Same as the agents mod: drops a status glyph, keeps a leading bracket or quote.
@@ -36,6 +37,19 @@ function mix(background, foreground, weight) {
     const ink = parseInt(foreground.slice(i, i + 2), 16);
     return Math.round(base + (ink - base) * weight).toString(16).padStart(2, "0");
   }).join("");
+}
+
+function withAlpha(hex, alphaHex) {
+  if (typeof hex !== "string" || !hex.startsWith("#")) return `#888888${alphaHex}`;
+  const c = hex.slice(1);
+  if (c.length === 3 || c.length === 4) return `#${c[0]}${c[0]}${c[1]}${c[1]}${c[2]}${c[2]}${alphaHex}`;
+  return `#${c.slice(0, 6).padEnd(6, "0")}${alphaHex}`;
+}
+
+function workingDot(t) {
+  return h_flex().size(10).rounded_full().flex_none().items_center().justify_center()
+    .bg(withAlpha(t.working, "30"))
+    .child(div().size(5.5).rounded_full().bg(t.working));
 }
 
 function shownPanel(panel, body) {
@@ -78,27 +92,52 @@ export default class Tabs extends View {
     this.badgeFailBackoffUntil = 0;
     this.badgeDirty = false;
     this.unsubBadge = null;
+    this.quotaKey = "";
+    this.quotaDirty = false;
+    this.unsubQuota = null;
     if (!checking()) {
       this.unsubBadge = subscribeMonitorBadge(() => {
         this.badgeDirty = true;
       });
+      this.unsubQuota = subscribeQuota(() => {
+        this.quotaDirty = true;
+      });
       cx.timer.after(400, (cx) => this.refreshBadge(cx, true));
+      cx.timer.after(900, () => {
+        if (window()?.visible !== false) refreshAllQuotas(false);
+      });
       cx.timer.every(2000, (cx) => {
         const w = window();
         if (w?.visible === false) return;
+        let needNotify = false;
         if (this.badgeDirty) {
           this.badgeDirty = false;
           const b = readCachedBadge(this.badgeMachine);
           const k = b ? `${b.machine}|${Math.round(b.cpuPct)}|${Math.round(b.memPct)}|${formatRateCompact(b.rxBps)}|${formatRateCompact(b.txBps)}|${b.rttMs >= 350 ? 2 : b.rttMs >= 150 ? 1 : 0}` : "";
           if (k !== this.badgeKey) {
             this.badgeKey = k;
-            cx.notify();
+            needNotify = true;
           }
         }
+        if (this.quotaDirty) {
+          this.quotaDirty = false;
+          const qs = quotaStore();
+          const qk = `${qs.updatedAt}|${qs.agy?.geminiWeekly ?? ""}|${qs.agy?.gemini5h ?? ""}|${qs.codex?.weekly?.remainingPct ?? ""}|${qs.busy ? 1 : 0}`;
+          if (qk !== this.quotaKey) {
+            this.quotaKey = qk;
+            needNotify = true;
+          }
+        }
+        if (needNotify) cx.notify();
         const now = Date.now();
         const dueInterval = w?.active === false ? 20000 : 8000;
         if (now >= this.badgeFailBackoffUntil && now - this.badgePollAt >= dueInterval) {
           this.refreshBadge(cx, false);
+        }
+        const qs = quotaStore();
+        const quotaDue = w?.active === false ? 600000 : 300000; // 5m active, 10m unfocused
+        if (!qs.busy && now - (qs.lastAttemptAt || 0) >= quotaDue) {
+          refreshAllQuotas(false);
         }
       });
     }
@@ -107,6 +146,8 @@ export default class Tabs extends View {
   close() {
     this.unsubBadge?.();
     this.unsubBadge = null;
+    this.unsubQuota?.();
+    this.unsubQuota = null;
   }
 
   activeBadgeMachine(activeSpace = null) {
@@ -297,7 +338,7 @@ export default class Tabs extends View {
           .on_click(() => pick(tab))
           .child(div().size(14).flex_none().when(Boolean(program?.icon), el => el.child(program.tint ? svg(program.icon).size(14).text_color(t.muted) : image(program.icon).size(14))))
           .child(div().flex_1().min_w(0).truncate().child(label(tab, lead)))
-          .when(tab.status === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
+          .when(tab.status === "working", el => el.child(workingDot(t)))
           .when(tab.status === "blocked" || tab.status === "done", el => el.child(div().size(6).rounded(3).flex_none().bg(t[tab.status])));
       }));
   }
@@ -331,6 +372,10 @@ export default class Tabs extends View {
     const enabled = (shared("workspace.panels") ?? ["files"]).filter(id => panelIds.includes(id));
     const windows = w?.platform === "windows";
     const rowWidth = (this.rowWidth ?? Infinity) / settings().zoom;
+    if (Number.isFinite(rowWidth)) {
+      const sbW = sidebar && !sidebar.hidden ? (sidebar.size?.px ?? DEFAULT_SIDEBAR_WIDTH) : 0;
+      globalThis[Symbol.for("herdr.windowWidth.v1")] = Math.round(sbW + rowWidth);
+    }
     const captions = w?.buttons ? 3 * (windows ? 28 : 22) + 2 * 8 + 16 : 0;
     const restore = sidebar?.hidden ? 28 : 0;
     const compact = rowWidth - Math.max(11, lightsPadding) - 12 - captions - restore - 28 < 90;
@@ -339,10 +384,10 @@ export default class Tabs extends View {
     const captionWidth = w?.buttons && compact ? 3 * 20 + 2 * 4 : captions;
     const tabRoom = rowWidth - left - right - restore - captionWidth - 28;
     // Keep room for the active tab before giving any of it to the panels.
-    const actionIconWidths = 104; // Monitor + Sync + Share + Memo + divider
+    const actionIconWidths = 132; // Monitor + Tunnel + Sync + Share + Memo + divider
     const hasFilesPanel = Boolean(panel && enabled.includes("files"));
-    const panelWidths = actionIconWidths + 88 + (hasFilesPanel ? 62 : 0) + 70; // Monitor telemetry + Files + Review
-    const iconWidths = actionIconWidths + (hasFilesPanel ? 30 : 0) + 30;
+    const panelWidths = actionIconWidths + 88 + 64 + (hasFilesPanel ? 62 : 0) + 70; // Monitor + AI Quota + Files + Review
+    const iconWidths = actionIconWidths + 28 + (hasFilesPanel ? 30 : 0) + 30;
     const panelLabels = tabRoom >= 110 + panelWidths;
     const panelIcons = panelLabels || tabRoom >= 110 + iconWidths;
     const tabWidth = tabRoom - (panelLabels ? panelWidths : panelIcons ? iconWidths : 0);
@@ -377,12 +422,19 @@ export default class Tabs extends View {
           if (from && from !== c.id && shown.some(tab => tab.id === from)) run("tab.move", { id: from, index: i + 1 });
           else run("tab.select", { id: c.id });
         })
-        .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: space.id } } }); })
+        .on_mouse_down("right", (e, cx) => {
+          cx.stop_propagation();
+          const pos = e?.position;
+          const at = pos && typeof pos.x === "number" && typeof pos.y === "number"
+            ? { x: Math.round(pos.x), y: Math.round(pos.y) }
+            : undefined;
+          openOverlay({ mod: "menu", kind: "popup", width: 200, ...(at ? { at } : {}), props: { tab: "tab", target: { id: c.id, space: space.id } } });
+        })
         .when(Boolean(program?.icon), el => el.child(div().flex_none().opacity(c.active ? 1 : 0.6)
           .child(program.tint ? svg(program.icon).size(14).text_color(ink) : image(program.icon).size(14))))
         .child(div().min_w(0).max_w(170).truncate().child(name))
         .when(!squeeze && Boolean(c.zoomed), el => el.child(svg("mods/pane/unzoom.svg").size(12).flex_none().text_color(t.accent)))
-        .when(!squeeze && c.status === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
+        .when(!squeeze && c.status === "working", el => el.child(workingDot(t)))
         .when(!squeeze && (c.status === "blocked" || c.status === "done"), el => el.child(div().size(6).rounded(3).bg(t[c.status])))
         .when(c.active && !squeeze, el => el.child(div().id(`close-${c.id}`).flex_none().text_color(closeInk ?? t.dim).hover(s => s.text_color(ink))
           .accessibility_label("Close tab").tooltip("Close tab")
@@ -510,6 +562,97 @@ export default class Tabs extends View {
             )
         );
     };
+    const quotaButton = () => {
+      const qs = quotaStore();
+      const agy = qs.agy;
+      const codex = qs.codex;
+      const agyPct = agy?.ok ? (agy.geminiWeekly ?? agy.gemini5h ?? null) : null;
+      const codexPct = codex?.ok ? (codex.weekly?.remainingPct ?? codex.shortWin?.remainingPct ?? null) : null;
+      const hasData = agyPct !== null || codexPct !== null;
+
+      if (!hasData || !panelLabels) {
+        return div()
+          .id("panel-ai-quota")
+          .size(26)
+          .flex_none()
+          .flex()
+          .items_center()
+          .justify_center()
+          .rounded(6)
+          .accessibility_label("AI 订阅额度")
+          .text_color(t.muted)
+          .hover(s => s.bg(t.hover).text_color(t.foreground))
+          .on_mouse_down("left", stop)
+          .on_mouse_move((e) => onQuotaBadgeMove(e))
+          .on_hover((over, cx) => onQuotaBadgeHover(over, cx))
+          .child(svg("mods/sheet-tabs-plus/quota.svg").size(14));
+      }
+
+      const agyInt = agyPct !== null ? Math.round(agyPct) : null;
+      const codexInt = codexPct !== null ? Math.round(codexPct) : null;
+      const agyCol = quotaColor(agyPct, t);
+      const codexCol = quotaColor(codexPct, t);
+      const worstPct = Math.min(agyPct ?? 100, codexPct ?? 100);
+      const iconCol = worstPct < 20 ? (t.blocked || t.ansi1) : worstPct < 50 ? (t.working || t.ansi3) : t.muted;
+
+      return h_flex()
+        .id("panel-ai-quota")
+        .h(26)
+        .px(6)
+        .gap(5)
+        .flex_none()
+        .items_center()
+        .rounded(6)
+        .accessibility_label("AI 订阅额度")
+        .hover(s => s.bg(t.hover))
+        .on_mouse_down("left", stop)
+        .on_mouse_move((e) => onQuotaBadgeMove(e))
+        .on_hover((over, cx) => onQuotaBadgeHover(over, cx))
+        .child(svg("mods/sheet-tabs-plus/quota.svg").size(13).flex_none().text_color(iconCol))
+        .child(
+          v_flex()
+            .justify_center()
+            .gap(0)
+            .child(
+              h_flex()
+                .h(11)
+                .items_center()
+                .gap(2)
+                .text_size(9.5)
+                .child(div().text_color(t.dim).child("AG"))
+                .child(div().font_semibold().text_color(agyCol).child(agyInt !== null ? `${agyInt}%` : "--"))
+            )
+            .child(
+              h_flex()
+                .h(11)
+                .items_center()
+                .gap(2)
+                .text_size(9.5)
+                .child(div().text_color(t.dim).child("GPT"))
+                .child(div().font_semibold().text_color(codexCol).child(codexInt !== null ? `${codexInt}%` : "--"))
+            )
+        );
+    };
+    const tunnelCount = Number(shared("port-tunnel.count") || 0);
+    const tunnelTip = tunnelCount > 0 ? `SSH 端口转发到本机（${tunnelCount} 条活跃 · Alt+Shift+T）` : "SSH 端口转发到本机 (Alt+Shift+T)";
+    const tunnelButton = () =>
+      div()
+        .id("panel-port-tunnel")
+        .relative()
+        .size(26)
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(6)
+        .accessibility_label(tunnelTip)
+        .tooltip(tunnelTip)
+        .text_color(tunnelCount > 0 ? t.ansi2 : t.muted)
+        .hover(s => s.bg(t.hover).text_color(t.foreground))
+        .on_mouse_down("left", stop)
+        .on_click(() => run("mod.open", { name: "port-tunnel" }))
+        .child(svg("mods/sheet-tabs-plus/tunnel.svg").size(14))
+        .when(tunnelCount > 0, el => el.child(div().absolute().top(3).right(3).size(5).rounded_full().bg(t.ansi2)));
     const iconAction = (id, iconPath, tip, modName) =>
       div().id(id).size(26).flex_none().flex().items_center().justify_center().rounded(6)
         .accessibility_label(tip).tooltip(tip).text_color(t.muted)
@@ -541,6 +684,9 @@ export default class Tabs extends View {
       .on_size_change(({ width }, cx) => {
         if (width === this.rowWidth) return;
         this.rowWidth = width;
+        const sb = findNode(layout(), SIDEBAR.id);
+        const sbW = sb && !sb.hidden ? (sb.size?.px ?? DEFAULT_SIDEBAR_WIDTH) : 0;
+        globalThis[Symbol.for("herdr.windowWidth.v1")] = Math.round(sbW + width / (settings()?.zoom || 1));
         cx.notify();
       })
       .on_window_mouse_move(e => { if (e.pressed_button !== "left") this.pressed = null; })
@@ -563,7 +709,9 @@ export default class Tabs extends View {
         .child(button("tab-new", svg("mods/workspace-chrome/plus.svg").size(15), "New tab", () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 }))))
       .child(div().flex_1())
       .child(h_flex().h(TAB_HEIGHT).self_end().flex_none().items_center().gap(2)
+        .when(panelIcons, el => el.child(quotaButton()))
         .when(panelIcons, el => el.child(monitorButton()))
+        .when(panelIcons, el => el.child(tunnelButton()))
         .when(panelIcons, el => el.child(iconAction("panel-webdav-sync", "mods/sheet-tabs-plus/sync.svg", "WebDAV 全量同步 (Ctrl+Shift+U)", "webdav-sync")))
         .when(panelIcons, el => el.child(iconAction("panel-herdr-share", "mods/sheet-tabs-plus/share.svg", "Herdr Share (Ctrl+Shift+S)", "herdr-share")))
         .when(panelIcons, el => el.child(iconAction("panel-memo-float", "mods/sheet-tabs-plus/memo.svg", "Memo 悬浮便签 (Ctrl+Shift+J)", "memo-pad")))

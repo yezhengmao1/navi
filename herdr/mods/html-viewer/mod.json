@@ -1,0 +1,9 @@
+{
+  "place": "none",
+  "focusable": true,
+  "overlay": { "kind": "dialog", "width": 0.72, "height": 0.78 },
+  "link_handlers": [
+    { "kind": "file", "pattern": "(?i)\\.html?$" },
+    { "kind": "url", "pattern": "(?i)^(sandbox|file):.*\\.html?([?#].*)?$" }
+  ]
+}
