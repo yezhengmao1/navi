@@ -1,8 +1,137 @@
-import { exec } from "herdr";
+import { exec, window, openOverlay, closeOverlay, settings } from "herdr";
 
 const FULL_CACHE_KEY = Symbol.for("herdr.serverMonitor.cache.v1");
 const BADGE_CACHE_KEY = Symbol.for("herdr.serverMonitor.badge.v1");
 const BUS_KEY = Symbol.for("herdr.serverMonitor.bus.v1");
+const HOVER_KEY = Symbol.for("herdr.serverMonitor.hover.v1");
+const QUOTA_HOVER_KEY = Symbol.for("herdr.aiQuota.hover.v1");
+
+function isWindowInteractive() {
+  const w = window();
+  return !w || (w.active !== false && w.visible !== false);
+}
+
+export function monitorHoverState() {
+  return (globalThis[HOVER_KEY] ??= {
+    badgeOver: false,
+    cardOver: false,
+    overlayId: null,
+    openTimer: null,
+    closeTimer: null,
+    badgeCenterX: 0,
+    machine: null,
+  });
+}
+
+function closePeerQuotaHover() {
+  const qh = globalThis[QUOTA_HOVER_KEY];
+  if (!qh) return;
+  qh.openTimer?.cancel?.();
+  qh.openTimer = null;
+  qh.closeTimer?.cancel?.();
+  qh.closeTimer = null;
+  qh.badgeOver = false;
+  qh.cardOver = false;
+  qh.cardRect = null;
+  if (qh.overlayId) {
+    const id = qh.overlayId;
+    qh.overlayId = null;
+    try { closeOverlay(id); } catch {}
+  }
+}
+
+export function closeMonitorHoverImmediate() {
+  const h = monitorHoverState();
+  h.openTimer?.cancel?.();
+  h.openTimer = null;
+  h.closeTimer?.cancel?.();
+  h.closeTimer = null;
+  h.badgeOver = false;
+  h.cardOver = false;
+  if (h.overlayId) {
+    const id = h.overlayId;
+    h.overlayId = null;
+    try { closeOverlay(id); } catch {}
+  }
+}
+
+export function openMonitorHoverPopover(machine = null, anchorCenterLogicalX = null) {
+  if (!isWindowInteractive()) return;
+  closePeerQuotaHover();
+  const h = monitorHoverState();
+  h.closeTimer?.cancel?.();
+  h.closeTimer = null;
+  if (h.overlayId) return;
+
+  const popW = 396;
+  const winW = globalThis[Symbol.for("herdr.windowWidth.v1")] || 1440;
+  const cx = typeof anchorCenterLogicalX === "number" && anchorCenterLogicalX > 0
+    ? anchorCenterLogicalX
+    : h.badgeCenterX > 0
+      ? h.badgeCenterX
+      : winW - 300;
+  const x = Math.max(12, Math.min(Math.round(winW - popW - 12), Math.round(cx - popW / 2)));
+  const y = 42;
+
+  h.overlayId = openOverlay({
+    mod: "server-monitor",
+    kind: "window",
+    frame: "none",
+    at: { x, y },
+    width: popW,
+    props: { hoverPopover: true, width: popW, ...(machine || h.machine ? { machine: machine || h.machine } : {}) },
+  });
+}
+
+function scheduleMonitorHoverClose(cx, delayMs = 170) {
+  const h = monitorHoverState();
+  if (!h.overlayId) return;
+  h.closeTimer?.cancel?.();
+  h.closeTimer = cx.timer.after(delayMs, () => {
+    h.closeTimer = null;
+    if (!h.badgeOver && !h.cardOver) {
+      closeMonitorHoverImmediate();
+    }
+  });
+}
+
+export function onMonitorBadgeMove(e) {
+  const z = settings()?.zoom || 1;
+  const b = e?.bounds;
+  if (b && b.width > 0) {
+    monitorHoverState().badgeCenterX = (b.x + b.width / 2) / z;
+  } else if (typeof e?.position?.x === "number") {
+    monitorHoverState().badgeCenterX = e.position.x / z;
+  }
+}
+
+export function onMonitorBadgeHover(over, cx, machine = null) {
+  const h = monitorHoverState();
+  if (machine) h.machine = machine;
+  if (!over) {
+    h.badgeOver = false;
+    h.openTimer?.cancel?.();
+    h.openTimer = null;
+    if (h.overlayId && !h.cardOver) {
+      scheduleMonitorHoverClose(cx, 180);
+    }
+    return;
+  }
+  if (!isWindowInteractive()) return;
+  closePeerQuotaHover();
+  h.badgeOver = true;
+  h.closeTimer?.cancel?.();
+  h.closeTimer = null;
+  if (h.overlayId) return;
+  if (!h.openTimer) {
+    h.openTimer = cx.timer.after(90, () => {
+      h.openTimer = null;
+      if (isWindowInteractive() && h.badgeOver && !h.overlayId) {
+        openMonitorHoverPopover(h.machine);
+      }
+    });
+  }
+}
 
 function fullCache() {
   return (globalThis[FULL_CACHE_KEY] ??= new Map());
@@ -181,7 +310,11 @@ export function readCachedBadge(machine) {
     return {
       machine,
       cpuPct,
+      coresUsed,
+      coresTotal,
       memPct,
+      memUsed,
+      memTotal,
       rxBps,
       txBps,
       rttMs,
@@ -295,7 +428,11 @@ export async function pollLiteBadge(machine) {
   const entry = {
     machine,
     cpuPct,
+    coresUsed,
+    coresTotal,
     memPct,
+    memUsed,
+    memTotal,
     rxBps,
     txBps,
     rttMs,

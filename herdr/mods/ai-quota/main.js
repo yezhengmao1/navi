@@ -7,6 +7,9 @@ import { v_flex, h_flex } from "gpui-base";
 import { theme, props, checking, closeOverlay } from "herdr";
 import {
   quotaStore,
+  isQuotaBusy,
+  needsHoverRefresh,
+  releaseOwnedQuotaRefresh,
   subscribeQuota,
   refreshAllQuotas,
   onQuotaCardHover,
@@ -32,12 +35,13 @@ export default class AiQuota extends View {
     this.isHoverPopover = Boolean(this.given.hoverPopover);
     this.handle = cx.focus_handle();
     this.unsub = null;
+    this.ownedReqId = 0;
 
     if (!checking()) {
       this.unsub = subscribeQuota(() => cx.notify());
       const st = quotaStore();
-      if (!st.updatedAt || Date.now() - st.updatedAt > 90000 || !st.agy?.ok || !st.codex?.ok) {
-        refreshAllQuotas(false);
+      if (needsHoverRefresh(st)) {
+        refreshAllQuotas(false, cx, { owner: this });
       }
       if (this.isHoverPopover) {
         // Lightweight watchdog ONLY while hover card is visible (unmounts to 0 CPU when hidden)
@@ -49,8 +53,14 @@ export default class AiQuota extends View {
   close() {
     this.unsub?.();
     this.unsub = null;
-    if (this.isHoverPopover && !checking()) {
-      onQuotaCardClosed(this.given.overlay);
+    if (!checking()) {
+      if (this.ownedReqId) {
+        releaseOwnedQuotaRefresh(this.ownedReqId);
+        this.ownedReqId = 0;
+      }
+      if (this.isHoverPopover) {
+        onQuotaCardClosed(this.given.overlay);
+      }
     }
   }
 
@@ -60,7 +70,7 @@ export default class AiQuota extends View {
       else closeOverlay(this.given.overlay);
       cx.stop_propagation();
     } else if (e.key === "r" && !e.modifiers?.control && !e.modifiers?.alt && !e.modifiers?.platform) {
-      refreshAllQuotas(true);
+      refreshAllQuotas(true, cx, { owner: this });
       cx.stop_propagation();
     }
   }
@@ -288,6 +298,7 @@ export default class AiQuota extends View {
         }
       : quotaStore();
 
+    const busy = checking() ? false : isQuotaBusy(st);
     const stop = (_e, cx) => cx.stop_propagation();
 
     return v_flex()
@@ -330,7 +341,7 @@ export default class AiQuota extends View {
                 div()
                   .text_size(10.5)
                   .text_color(t.dim)
-                  .child(st.busy ? "刷新中…" : formatClock(st.updatedAt))
+                  .child(busy ? (st.updatedAt ? `${formatClock(st.updatedAt)} · 更新中…` : "刷新中…") : formatClock(st.updatedAt))
               )
           )
           .child(
@@ -346,12 +357,12 @@ export default class AiQuota extends View {
                   .items_center()
                   .bg(t.raised || t.hover)
                   .text_size(10.5)
-                  .text_color(st.busy ? t.dim : t.foreground)
+                  .text_color(busy ? t.dim : t.foreground)
                   .cursor_pointer()
                   .hover((s) => s.bg(t.hover))
                   .on_mouse_down("left", stop)
-                  .on_click(() => refreshAllQuotas(true))
-                  .child(st.busy ? "刷新中" : "刷新")
+                  .on_click((_e, cx) => refreshAllQuotas(true, cx, { owner: this }))
+                  .child(busy ? "刷新中" : "刷新")
               )
               .when(!this.isHoverPopover && Boolean(this.given.overlay), (el) =>
                 el.child(

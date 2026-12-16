@@ -5,10 +5,83 @@ import { collectServerMetrics, formatBytes, formatRate, formatUptime, withAlpha,
 
 const INTERVAL_CHOICES = [2000, 3000, 5000, 10000];
 const CACHE_KEY = Symbol.for("herdr.serverMonitor.cache.v1");
+const BADGE_CACHE_KEY = Symbol.for("herdr.serverMonitor.badge.v1");
 const BUS_KEY = Symbol.for("herdr.serverMonitor.bus.v1");
+const HOVER_KEY = Symbol.for("herdr.serverMonitor.hover.v1");
 
 function sharedCache() {
   return (globalThis[CACHE_KEY] ??= new Map());
+}
+
+function badgeCache() {
+  return (globalThis[BADGE_CACHE_KEY] ??= new Map());
+}
+
+function isWindowInteractive() {
+  const w = window();
+  return !w || (w.active !== false && w.visible !== false);
+}
+
+function monitorHoverState() {
+  return (globalThis[HOVER_KEY] ??= {
+    badgeOver: false,
+    cardOver: false,
+    overlayId: null,
+    openTimer: null,
+    closeTimer: null,
+    badgeCenterX: 0,
+    machine: null,
+  });
+}
+
+function closeMonitorHoverImmediate() {
+  const h = monitorHoverState();
+  h.openTimer?.cancel?.();
+  h.openTimer = null;
+  h.closeTimer?.cancel?.();
+  h.closeTimer = null;
+  h.badgeOver = false;
+  h.cardOver = false;
+  if (h.overlayId) {
+    const id = h.overlayId;
+    h.overlayId = null;
+    try { closeOverlay(id); } catch {}
+  }
+}
+
+function onMonitorCardHover(over, cx) {
+  const h = monitorHoverState();
+  if (!isWindowInteractive()) {
+    closeMonitorHoverImmediate();
+    return;
+  }
+  h.cardOver = Boolean(over);
+  if (over) {
+    h.closeTimer?.cancel?.();
+    h.closeTimer = null;
+  } else if (!h.badgeOver && h.overlayId) {
+    h.closeTimer?.cancel?.();
+    h.closeTimer = cx.timer.after(140, () => {
+      h.closeTimer = null;
+      if (!h.badgeOver && !h.cardOver) closeMonitorHoverImmediate();
+    });
+  }
+}
+
+function onMonitorCardClosed(overlayId) {
+  const h = monitorHoverState();
+  if (overlayId && h.overlayId === overlayId) {
+    h.overlayId = null;
+    h.cardOver = false;
+    h.closeTimer?.cancel?.();
+    h.closeTimer = null;
+  }
+}
+
+function onMonitorCardWatchdog() {
+  const h = monitorHoverState();
+  if (!h.overlayId) return;
+  if (!isWindowInteractive()) closeMonitorHoverImmediate();
 }
 
 function notifyBadgeListeners() {
@@ -59,6 +132,7 @@ export default class ServerMonitor extends View {
   init(_props, cx) {
     this.given = props() ?? {};
     this.handle = cx.focus_handle();
+    this.isHoverPopover = Boolean(this.given.hoverPopover);
     this.isOverlay = Boolean(this.given.overlay);
     const list = discoverMachines();
     const preferred = this.given.machine || activeSpaceMachine() || list[0]?.key || "__local__";
@@ -92,6 +166,9 @@ export default class ServerMonitor extends View {
           this.pollNow(cx, false);
         }
       });
+      if (this.isHoverPopover) {
+        cx.timer.every(120, () => onMonitorCardWatchdog());
+      }
     }
   }
 
@@ -104,6 +181,9 @@ export default class ServerMonitor extends View {
 
   close() {
     this.pollGen += 1;
+    if (this.isHoverPopover && !checking()) {
+      onMonitorCardClosed(this.given.overlay);
+    }
   }
 
   pollTargets() {
@@ -169,7 +249,8 @@ export default class ServerMonitor extends View {
       mod: "server-monitor",
       props: { machine: this.selected },
     });
-    if (this.given.overlay) closeOverlay(this.given.overlay);
+    if (this.isHoverPopover) closeMonitorHoverImmediate();
+    else if (this.given.overlay) closeOverlay(this.given.overlay);
   }
 
   openFloating() {
@@ -872,11 +953,436 @@ export default class ServerMonitor extends View {
       );
   }
 
+  renderHoverPopover(machineList, snap, err, t, cx) {
+    const stop = (_e, cx) => cx.stop_propagation();
+    const lite = !snap && this.selected !== "__all__" && this.selected !== "__local__" ? badgeCache().get(this.selected) : null;
+    const pulseColor = err ? t.ansi1 : this.polling ? t.ansi4 : t.ansi2;
+    const ts = snap?.updatedAt || lite?.updatedAt || 0;
+    const updatedTxt = ts
+      ? new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+      : this.polling
+        ? "采样中…"
+        : "";
+
+    const useCg = Boolean(snap?.cgroup && this.scope === "container");
+    const cpuPct = snap ? (useCg ? snap.cgroup.cpuPct : snap.host.cpuPct) : (lite?.cpuPct ?? null);
+    const cpuUsed = snap ? (useCg ? snap.cgroup.usedCores : snap.host.usedCores) : (lite?.coresUsed ?? null);
+    const cpuTotal = snap ? (useCg ? snap.cgroup.cores : snap.host.cores) : (lite?.coresTotal ?? null);
+    const memPct = snap ? (useCg ? snap.cgroup.mem.workingPct : snap.host.mem.pct) : (lite?.memPct ?? null);
+    const memTotalPct = snap ? (useCg ? snap.cgroup.mem.totalPct : snap.host.mem.pct) : (lite?.memPct ?? 0);
+    const memUsed = snap ? (useCg ? snap.cgroup.mem.workingBytes : snap.host.mem.usedBytes) : (lite?.memUsed ?? null);
+    const memTotal = snap ? (useCg ? snap.cgroup.mem.totalBytes : snap.host.mem.totalBytes) : (lite?.memTotal ?? null);
+    const rxBps = snap?.net ? snap.net.rxBps : (lite?.rxBps ?? null);
+    const txBps = snap?.net ? snap.net.txBps : (lite?.txBps ?? null);
+    const rttMs = snap?.net ? snap.net.rttMs : (lite?.rttMs ?? null);
+
+    const cpuCol = cpuPct !== null ? statusColor(cpuPct, t) : t.dim;
+    const memCol = memPct !== null ? (memPct >= 85 ? t.ansi1 : memPct >= 70 ? t.ansi3 : t.ansi4) : t.dim;
+    const rCol = rttMs !== null ? rttColor(rttMs, t) : t.dim;
+
+    const tinyTab = (id, label, active, onClick) =>
+      div()
+        .id(id)
+        .h(20)
+        .px(7)
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(5)
+        .text_size(10.5)
+        .cursor_pointer()
+        .on_mouse_down("left", stop)
+        .when(active, (el) => el.bg(withAlpha(t.accent, "2c")).text_color(t.accent).font_semibold())
+        .when(!active, (el) => el.text_color(t.muted).hover((s) => s.bg(t.hover).text_color(t.foreground)))
+        .on_click(onClick)
+        .child(label);
+
+    const metricLine = (label, detail, pct, color, secondaryPct = 0) =>
+      v_flex()
+        .w_full()
+        .gap(4)
+        .child(
+          h_flex()
+            .w_full()
+            .items_center()
+            .justify_between()
+            .gap(8)
+            .child(
+              h_flex()
+                .items_center()
+                .gap(5)
+                .child(div().size(5.5).rounded_full().bg(color).flex_none())
+                .child(div().text_size(11.5).font_medium().text_color(t.foreground).child(label))
+            )
+            .child(
+              h_flex()
+                .items_center()
+                .gap(7)
+                .when(Boolean(detail), (el) => el.child(div().text_size(10.5).text_color(t.dim).child(detail)))
+                .child(
+                  div()
+                    .min_w(40)
+                    .text_right()
+                    .text_size(12)
+                    .font_semibold()
+                    .text_color(color)
+                    .child(pct !== null ? `${pct.toFixed(1)}%` : "--")
+                )
+            )
+        )
+        .child(this.renderBar(pct ?? 0, color, t, secondaryPct, secondaryPct > (pct ?? 0) ? withAlpha(color, "44") : null, 6));
+
+    return v_flex()
+      .id("server-monitor-hover-root")
+      .track_focus(this.handle)
+      .w_full()
+      .rounded(12)
+      .overflow_hidden()
+      .border_1()
+      .border_color(withAlpha(t.accent, "44"))
+      .shadow_lg()
+      .bg(t.popover || t.chrome)
+      .text_color(t.foreground)
+      .on_hover((over, cx) => onMonitorCardHover(over, cx))
+      .on_mouse_down("left", stop)
+      .on_mouse_down_out(() => closeMonitorHoverImmediate())
+      .on_key_down((e, cx) => {
+        const k = (e?.key || "").toLowerCase();
+        if (k === "escape") {
+          closeMonitorHoverImmediate();
+          cx.stop_propagation();
+        } else if (k === "r") {
+          this.pollNow(cx, true);
+          cx.stop_propagation();
+        }
+      })
+      // Compact Header (matches ai-quota style)
+      .child(
+        h_flex()
+          .h(36)
+          .px(12)
+          .gap(8)
+          .flex_none()
+          .items_center()
+          .justify_between()
+          .border_b(1)
+          .border_color(t.border)
+          .child(
+            h_flex()
+              .items_center()
+              .gap(6)
+              .child(div().size(7).rounded_full().bg(pulseColor).flex_none())
+              .child(div().text_size(12.5).font_semibold().child("服务器监控"))
+              .when(Boolean(updatedTxt), (el) => el.child(div().text_size(10.5).text_color(t.dim).child(updatedTxt)))
+          )
+          .child(
+            h_flex()
+              .items_center()
+              .gap(4)
+              .child(
+                h_flex()
+                  .id("srv-hover-ref")
+                  .h(22)
+                  .px(7)
+                  .rounded(5)
+                  .items_center()
+                  .bg(t.raised || t.hover)
+                  .text_size(10.5)
+                  .text_color(this.polling ? t.dim : t.foreground)
+                  .cursor_pointer()
+                  .hover((s) => s.bg(t.hover))
+                  .on_mouse_down("left", stop)
+                  .on_click((_e, cx) => this.pollNow(cx, true))
+                  .child(this.polling ? "刷新中" : "刷新")
+              )
+              .child(
+                h_flex()
+                  .id("srv-hover-tab")
+                  .h(22)
+                  .px(7)
+                  .rounded(5)
+                  .items_center()
+                  .bg(t.raised || t.hover)
+                  .text_size(10.5)
+                  .text_color(t.muted)
+                  .cursor_pointer()
+                  .hover((s) => s.bg(t.hover).text_color(t.foreground))
+                  .on_mouse_down("left", stop)
+                  .on_click(() => this.openInTab())
+                  .child("详情")
+              )
+          )
+      )
+      // Compact Machine Switcher Strip
+      .when(machineList.length > 0, (el) =>
+        el.child(
+          h_flex()
+            .px(10)
+            .py(6)
+            .gap(4)
+            .flex_none()
+            .items_center()
+            .border_b(1)
+            .border_color(withAlpha(t.border, "99"))
+            .overflow_x_scroll()
+            .children(
+              machineList.map((m) =>
+                tinyTab(`srv-hm-${m.key}`, m.label, this.selected === m.key, (_e, cx) => this.selectTarget(m.key, cx))
+              )
+            )
+            .child(tinyTab("srv-hm-local", "本机", this.selected === "__local__", (_e, cx) => this.selectTarget("__local__", cx)))
+        )
+      )
+      // Body Cards
+      .child(
+        v_flex()
+          .w_full()
+          .p(10)
+          .gap(8)
+          // Main Resource Card (CPU + Memory + Net + Disk)
+          .child(
+            v_flex()
+              .w_full()
+              .p(10)
+              .gap(8)
+              .rounded(10)
+              .bg(t.surface || t.background)
+              .border_1()
+              .border_color(withAlpha(t.border, "cc"))
+              // Scope & Uptime row
+              .child(
+                h_flex()
+                  .w_full()
+                  .items_center()
+                  .justify_between()
+                  .gap(6)
+                  .child(
+                    h_flex()
+                      .items_center()
+                      .gap(4)
+                      .when(Boolean(snap?.hasContainerQuota), (s) =>
+                        s
+                          .child(
+                            tinyTab("srv-hscope-cg", `容器 ${snap.cgroup.cores.toFixed(0)}C`, useCg, (_e, cx) => {
+                              this.scope = "container";
+                              try { localStorage.setItem("herdr.serverMonitor.scope", "container"); } catch {}
+                              cx.notify();
+                            })
+                          )
+                          .child(
+                            tinyTab("srv-hscope-host", `宿主机 ${snap.host.cores}C`, !useCg, (_e, cx) => {
+                              this.scope = "host";
+                              try { localStorage.setItem("herdr.serverMonitor.scope", "host"); } catch {}
+                              cx.notify();
+                            })
+                          )
+                      )
+                      .when(!snap?.hasContainerQuota, (s) =>
+                        s.child(
+                          div()
+                            .text_size(11)
+                            .font_semibold()
+                            .text_color(t.muted)
+                            .child(
+                              snap
+                                ? `${snap.hostname} · ${snap.host.cores}C · ${formatBytes(snap.host.mem.totalBytes)}`
+                                : this.selected === "__local__"
+                                  ? "本机"
+                                  : this.selected
+                            )
+                        )
+                      )
+                  )
+                  .when(Boolean(snap?.uptimeSec), (s) =>
+                    s.child(div().text_size(10.5).text_color(t.dim).child(`运行 ${formatUptime(snap.uptimeSec)}`))
+                  )
+              )
+              .when(cpuPct === null && !err, (el) =>
+                el.child(div().py(4).text_size(11.5).text_color(t.dim).child("正在采样…"))
+              )
+              .when(cpuPct !== null, (el) =>
+                el
+                  .child(
+                    metricLine(
+                      "CPU",
+                      cpuUsed !== null && cpuTotal !== null
+                        ? `${cpuUsed.toFixed(1)} / ${Number.isInteger(cpuTotal) ? cpuTotal : cpuTotal.toFixed(1)} 核${snap?.load ? ` · Load ${snap.load.m1.toFixed(1)}` : ""}`
+                        : "",
+                      cpuPct,
+                      cpuCol
+                    )
+                  )
+                  .child(
+                    metricLine(
+                      "内存",
+                      memUsed !== null && memTotal !== null ? `${formatBytes(memUsed)} / ${formatBytes(memTotal)}` : "",
+                      memPct,
+                      memCol,
+                      memTotalPct
+                    )
+                  )
+                  .when(rxBps !== null && txBps !== null, (n) =>
+                    n.child(
+                      h_flex()
+                        .pt(6)
+                        .border_t(1)
+                        .border_color(withAlpha(t.border, "88"))
+                        .items_center()
+                        .justify_between()
+                        .gap(8)
+                        .child(
+                          h_flex()
+                            .items_center()
+                            .gap(10)
+                            .child(div().text_size(11).font_medium().text_color(t.ansi6 || t.ansi2).child(`↓ ${formatRate(rxBps)}`))
+                            .child(div().text_size(11).font_medium().text_color(t.ansi5 || t.ansi4).child(`↑ ${formatRate(txBps)}`))
+                        )
+                        .when(rttMs !== null, (r) =>
+                          r.child(
+                            div()
+                              .px(6)
+                              .py(1)
+                              .rounded(999)
+                              .bg(withAlpha(rCol, "24"))
+                              .text_size(10)
+                              .font_semibold()
+                              .text_color(rCol)
+                              .child(`RTT ${rttMs}ms`)
+                          )
+                        )
+                    )
+                  )
+                  .when(Boolean(snap?.disk), (d) =>
+                    d.child(
+                      h_flex()
+                        .pt(6)
+                        .border_t(1)
+                        .border_color(withAlpha(t.border, "88"))
+                        .items_center()
+                        .gap(8)
+                        .child(div().text_size(11).text_color(t.muted).child(`磁盘 ${snap.disk.mount}`))
+                        .child(div().flex_1().child(this.renderBar(snap.disk.pct, statusColor(snap.disk.pct, t), t, 0, null, 5)))
+                        .child(
+                          div()
+                            .text_size(10.5)
+                            .text_color(t.dim)
+                            .child(`${formatBytes(snap.disk.usedBytes)} / ${formatBytes(snap.disk.totalBytes)}`)
+                        )
+                    )
+                  )
+              )
+              .when(Boolean(err), (el) =>
+                el.child(
+                  div()
+                    .px(8)
+                    .py(5)
+                    .rounded(6)
+                    .bg(withAlpha(t.ansi1, "1c"))
+                    .border_1()
+                    .border_color(withAlpha(t.ansi1, "44"))
+                    .text_size(11)
+                    .text_color(t.ansi1)
+                    .child(err)
+                )
+              )
+          )
+          // Compact GPU Card (auto-shown if server has GPUs)
+          .when(Boolean(snap?.gpus?.length), (el) =>
+            el.child(
+              v_flex()
+                .w_full()
+                .p(10)
+                .gap(6)
+                .rounded(10)
+                .bg(t.surface || t.background)
+                .border_1()
+                .border_color(withAlpha(t.border, "cc"))
+                .child(div().text_size(11.5).font_semibold().text_color(t.foreground).child(`GPU (${snap.gpus.length})`))
+                .children(
+                  snap.gpus.slice(0, 4).map((g) => {
+                    const vramPct = g.memTotalMiB > 0 ? clampPct((g.memUsedMiB / g.memTotalMiB) * 100) : 0;
+                    return v_flex()
+                      .gap(3)
+                      .child(
+                        h_flex()
+                          .justify_between()
+                          .text_size(10.5)
+                          .child(div().text_color(t.foreground).child(`#${g.index} ${g.name}`))
+                          .child(div().text_color(t.muted).child(`${g.utilPct.toFixed(0)}% · ${(g.memUsedMiB / 1024).toFixed(1)}/${(g.memTotalMiB / 1024).toFixed(0)}G · ${g.tempC}°C`))
+                      )
+                      .child(this.renderBar(vramPct, statusColor(vramPct, t), t, 0, null, 4));
+                  })
+                )
+            )
+          )
+          // Compact Top 4 Processes Card
+          .when(Boolean(snap?.procs?.length), (el) =>
+            el.child(
+              v_flex()
+                .w_full()
+                .p(10)
+                .gap(4)
+                .rounded(10)
+                .bg(t.surface || t.background)
+                .border_1()
+                .border_color(withAlpha(t.border, "cc"))
+                .child(
+                  h_flex()
+                    .items_center()
+                    .justify_between()
+                    .child(div().text_size(11.5).font_semibold().text_color(t.foreground).child("热点进程"))
+                    .child(
+                      h_flex()
+                        .gap(3)
+                        .child(
+                          tinyTab("srv-hsort-cpu", "CPU", this.sortBy === "cpu", (_e, cx) => {
+                            this.sortBy = "cpu";
+                            try { localStorage.setItem("herdr.serverMonitor.sort", "cpu"); } catch {}
+                            this.pollNow(cx, true);
+                          })
+                        )
+                        .child(
+                          tinyTab("srv-hsort-mem", "内存", this.sortBy === "mem", (_e, cx) => {
+                            this.sortBy = "mem";
+                            try { localStorage.setItem("herdr.serverMonitor.sort", "mem"); } catch {}
+                            this.pollNow(cx, true);
+                          })
+                        )
+                    )
+                )
+                .children(
+                  snap.procs.slice(0, 4).map((p, idx) =>
+                    h_flex()
+                      .px(4)
+                      .py(2)
+                      .rounded(4)
+                      .when(idx % 2 === 0, (r) => r.bg(withAlpha(t.raised || t.hover, "55")))
+                      .text_size(11)
+                      .gap(6)
+                      .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(p.name))
+                      .child(
+                        div()
+                          .w(44)
+                          .text_right()
+                          .text_color(p.cpuPct !== null && p.cpuPct >= 80 ? t.ansi3 : t.muted)
+                          .child(p.cpuPct !== null ? `${p.cpuPct.toFixed(1)}%` : `${(p.cpuSec || 0).toFixed(0)}s`)
+                      )
+                      .child(div().w(62).text_right().text_color(t.dim).child(formatBytes(p.rssBytes)))
+                  )
+                )
+            )
+          )
+      );
+  }
+
   render(cx) {
     const t = theme();
     const machineList = discoverMachines();
     const snap = this.selected !== "__all__" ? this.samples.get(this.selected) : null;
     const err = this.selected !== "__all__" ? this.errors.get(this.selected) : null;
+    if (this.isHoverPopover) {
+      return this.renderHoverPopover(machineList, snap, err, t, cx);
+    }
     const pulseColor = this.paused ? t.ansi3 : err ? t.ansi1 : this.polling ? t.ansi4 : t.ansi2;
     const updatedTxt = snap?.updatedAt
       ? new Date(snap.updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })

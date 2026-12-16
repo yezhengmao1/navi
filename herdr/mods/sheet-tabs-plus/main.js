@@ -2,8 +2,8 @@ import { View, div, svg, image, PathBuilder, Background } from "gpui-kit";
 import { Button, h_flex, v_flex, ScrollHandle } from "gpui-base";
 import { spaces, panes, machines, checking, run, openOverlay, closeOverlay, props, theme, window, shared, setShared, layout, settings } from "herdr";
 import { SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, railWidth, sidebarMode, sidebarWidthKey, resizeSidebar, rememberWidth, toggleSidebar, hideSidebar, showSidebar } from "./sidebar.js";
-import { readCachedBadge, pollLiteBadge, subscribeMonitorBadge, formatRateCompact } from "./sysbadge.js";
-import { quotaStore, subscribeQuota, refreshAllQuotas, quotaColor, onQuotaBadgeMove, onQuotaBadgeHover } from "./quotabadge.js";
+import { readCachedBadge, pollLiteBadge, subscribeMonitorBadge, formatRateCompact, onMonitorBadgeMove, onMonitorBadgeHover } from "./sysbadge.js";
+import { quotaStore, isQuotaBusy, healStaleBusy, subscribeQuota, refreshAllQuotas, quotaColor, onQuotaBadgeMove, onQuotaBadgeHover } from "./quotabadge.js";
 
 
 // Same as the agents mod: drops a status glyph, keeps a leading bracket or quote.
@@ -103,8 +103,28 @@ export default class Tabs extends View {
         this.quotaDirty = true;
       });
       cx.timer.after(400, (cx) => this.refreshBadge(cx, true));
-      cx.timer.after(900, () => {
-        if (window()?.visible !== false) refreshAllQuotas(false);
+      cx.timer.after(900, (cx) => {
+        if (window()?.visible !== false) refreshAllQuotas(false, cx);
+      });
+      // Auto-restore docked desktop pet on startup right onto top-right of input box
+      cx.timer.after(320, () => {
+        if (shared("navi-pet.visible") === false) return;
+        if (globalThis[Symbol.for("herdr.naviPet.overlayId.v1")]) return;
+        const winW = globalThis[Symbol.for("herdr.windowWidth.v1")] || 1254;
+        const winH = globalThis[Symbol.for("herdr.windowHeight.v1")] || 682;
+        const panel = findNode(layout(), "panel");
+        const panelW = panel && !panel.hidden ? ((panel.size?.px ?? 320) + 1) : 0;
+        const offX = Number(shared("navi-pet.dockOffX.v2") || 0);
+        const offY = Number(shared("navi-pet.dockOffY.v2") || 0);
+        const x = Math.max(56, Math.round(winW - 8 - panelW - 22 - 121 + offX));
+        const y = Math.max(52, Math.round(winH - 109 - 128 + 4 + offY));
+        openOverlay({
+          mod: "navi-pet",
+          kind: "window",
+          frame: "none",
+          at: { x, y },
+          props: { docked: true, x, y },
+        });
       });
       cx.timer.every(2000, (cx) => {
         const w = window();
@@ -135,9 +155,14 @@ export default class Tabs extends View {
           this.refreshBadge(cx, false);
         }
         const qs = quotaStore();
+        if (healStaleBusy(qs, now)) {
+          this.quotaDirty = true;
+        }
         const quotaDue = w?.active === false ? 600000 : 300000; // 5m active, 10m unfocused
-        if (!qs.busy && now - (qs.lastAttemptAt || 0) >= quotaDue) {
-          refreshAllQuotas(false);
+        if (qs.wantRefresh && !isQuotaBusy(qs)) {
+          refreshAllQuotas(true, cx);
+        } else if (!isQuotaBusy(qs) && now - (qs.lastAttemptAt || 0) >= quotaDue) {
+          refreshAllQuotas(false, cx);
         }
       });
     }
@@ -240,6 +265,9 @@ export default class Tabs extends View {
     } else {
       run("layout.hide", { id: "panel" });
     }
+    cx.timer.after(50, () => {
+      try { globalThis[Symbol.for("herdr.naviPet.reposition.v1")]?.(false); } catch {}
+    });
   }
 
   choosePanel(space, value, cx) {
@@ -506,11 +534,11 @@ export default class Tabs extends View {
         .justify_center()
         .rounded(6)
         .accessibility_label(tip)
-        .tooltip(tip)
         .text_color(t.muted)
         .hover(s => s.bg(t.hover).text_color(t.foreground))
         .on_mouse_down("left", stop)
-        .on_click(() => run("mod.open", { name: "server-monitor" }))
+        .on_mouse_move((e) => onMonitorBadgeMove(e))
+        .on_hover((over, cx) => onMonitorBadgeHover(over, cx, badgeMachine))
         .child(svg("mods/sheet-tabs-plus/monitor.svg").size(13.5).flex_none().text_color(iconCol))
         .when(Boolean(badge && panelLabels), el =>
           el
@@ -653,6 +681,63 @@ export default class Tabs extends View {
         .on_click(() => run("mod.open", { name: "port-tunnel" }))
         .child(svg("mods/sheet-tabs-plus/tunnel.svg").size(14))
         .when(tunnelCount > 0, el => el.child(div().absolute().top(3).right(3).size(5).rounded_full().bg(t.ansi2)));
+    const petOverlayId = globalThis[Symbol.for("herdr.naviPet.overlayId.v1")] || null;
+    const petButton = () => {
+      const activePet = Boolean(petOverlayId);
+      const tip = activePet ? "隐藏悬浮桌宠 (Alt+Shift+N)" : "召唤悬浮问答桌宠 (Alt+Shift+N)";
+      return div()
+        .id("panel-navi-pet")
+        .size(26)
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(6)
+        .accessibility_label(tip)
+        .tooltip(tip)
+        .when(activePet, el => el.bg(t.selected))
+        .hover(s => s.bg(t.hover))
+        .on_mouse_down("left", stop)
+        .on_click((_e, cx) => {
+          const cur = globalThis[Symbol.for("herdr.naviPet.overlayId.v1")];
+          if (cur) {
+            setShared("navi-pet.visible", false);
+            try { closeOverlay(cur); } catch {}
+          } else {
+            setShared("navi-pet.visible", true);
+            const openDocked = globalThis[Symbol.for("herdr.naviPet.openDocked.v1")];
+            if (typeof openDocked === "function") {
+              openDocked();
+            } else {
+              const winW = globalThis[Symbol.for("herdr.windowWidth.v1")] || 1254;
+              const winH = globalThis[Symbol.for("herdr.windowHeight.v1")] || 682;
+              const panel = findNode(layout(), "panel");
+              const panelW = panel && !panel.hidden ? ((panel.size?.px ?? 320) + 1) : 0;
+              const offX = Number(shared("navi-pet.dockOffX.v2") || 0);
+              const offY = Number(shared("navi-pet.dockOffY.v2") || 0);
+              const x = Math.max(56, Math.round(winW - 8 - panelW - 22 - 121 + offX));
+              const y = Math.max(52, Math.round(winH - 109 - 128 + 4 + offY));
+              openOverlay({
+                mod: "navi-pet",
+                kind: "window",
+                frame: "none",
+                at: { x, y },
+                props: { docked: true, x, y },
+              });
+            }
+          }
+          cx.notify();
+        })
+        .child(
+          div()
+            .size(19)
+            .rounded_full()
+            .overflow_hidden()
+            .border_1()
+            .border_color(activePet ? t.accent : t.border)
+            .child(image("mods/navi-pet/sprites/avatar.png").size(19))
+        );
+    };
     const iconAction = (id, iconPath, tip, modName) =>
       div().id(id).size(26).flex_none().flex().items_center().justify_center().rounded(6)
         .accessibility_label(tip).tooltip(tip).text_color(t.muted)
@@ -687,6 +772,7 @@ export default class Tabs extends View {
         const sb = findNode(layout(), SIDEBAR.id);
         const sbW = sb && !sb.hidden ? (sb.size?.px ?? DEFAULT_SIDEBAR_WIDTH) : 0;
         globalThis[Symbol.for("herdr.windowWidth.v1")] = Math.round(sbW + width / (settings()?.zoom || 1));
+        try { globalThis[Symbol.for("herdr.naviPet.reposition.v1")]?.(false); } catch {}
         cx.notify();
       })
       .on_window_mouse_move(e => { if (e.pressed_button !== "left") this.pressed = null; })
@@ -715,6 +801,7 @@ export default class Tabs extends View {
         .when(panelIcons, el => el.child(iconAction("panel-webdav-sync", "mods/sheet-tabs-plus/sync.svg", "WebDAV 全量同步 (Ctrl+Shift+U)", "webdav-sync")))
         .when(panelIcons, el => el.child(iconAction("panel-herdr-share", "mods/sheet-tabs-plus/share.svg", "Herdr Share (Ctrl+Shift+S)", "herdr-share")))
         .when(panelIcons, el => el.child(iconAction("panel-memo-float", "mods/sheet-tabs-plus/memo.svg", "Memo 悬浮便签 (Ctrl+Shift+J)", "memo-pad")))
+        .when(panelIcons, el => el.child(petButton()))
         .when(panelIcons, el => el.child(div().w(1).h(14).mx(4).bg(t.border)))
         .when(panelIcons && hasFilesPanel, el => el.child(actionPill("panel-files", "Files", "mods/files-plus/file.svg", "文件树（点击代码用 Neovim 右侧分屏打开 · Shift+点击新标签 · PDF/图片内置预览）", filesOn, (_e, cx) => this.choosePanel(space, filesOn ? null : "files", cx))))
         .when(panelIcons, el => el.child(actionPill("panel-review", "Review", "mods/sheet-tabs-plus/review.svg", "Code Review 看板 (Ctrl+Shift+R)", isReviewActive, () => run("mod.open", { name: "review-board" }))))

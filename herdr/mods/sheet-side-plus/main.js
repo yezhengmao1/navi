@@ -342,6 +342,16 @@ export default class SheetSide extends View {
       .size_full()
       .min_h(0)
       .text_size(13)
+      .on_size_change((size) => {
+        if (this.part === "drawer") return;
+        const z = settings()?.zoom || 1;
+        // sidebar-top (46) + sidebar-lists (this block) + sidebar-footer (32) = exact window height
+        const winH = Math.round(size.height / z) + 78;
+        if (winH > 200 && globalThis[Symbol.for("herdr.windowHeight.v1")] !== winH) {
+          globalThis[Symbol.for("herdr.windowHeight.v1")] = winH;
+          try { globalThis[Symbol.for("herdr.naviPet.reposition.v1")]?.(false); } catch {}
+        }
+      })
       .on_window_mouse_move((e, cx) => {
         if (e.pressed_button !== "left") this.cancelSpaceDrag(cx);
         if (this.part !== "drawer") onDockedWindowMove(e, cx);

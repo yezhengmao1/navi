@@ -70,12 +70,13 @@ function enqueueIslandNotification(p) {
   const dup = islandState.items.find(
     (it) => it.title === title && it.body === body && now - it.createdAt < 1500
   );
+  let activeItem = dup;
   if (dup) {
     dup.expiresAt = now + ttl;
     islandState.dirty = true;
   } else {
     islandState.seq += 1;
-    islandState.items.unshift({
+    activeItem = {
       id: islandState.seq,
       title,
       body,
@@ -90,12 +91,29 @@ function enqueueIslandNotification(p) {
       createdAt: now,
       expiresAt: now + ttl,
       copied: false,
-    });
+    };
+    islandState.items.unshift(activeItem);
     if (islandState.items.length > MAX_STACK) {
       islandState.items.length = MAX_STACK;
     }
     islandState.dirty = true;
   }
+
+  // Forward every Dynamic Island notification to the desktop pet (reaction + speech bubble)
+  try {
+    globalThis[Symbol.for("herdr.naviPet.onToast.v1")]?.({
+      id: activeItem.id,
+      title: activeItem.title,
+      body: activeItem.body,
+      level: activeItem.level,
+      token: activeItem.token,
+      fallbackColor: activeItem.fallbackColor,
+      tag: activeItem.tag,
+      action: activeItem.action,
+      actionLabel: activeItem.actionLabel,
+      ttl,
+    });
+  } catch {}
 
   if (!islandState.overlayId) {
     const winW = globalThis[Symbol.for("herdr.windowWidth.v1")] || 1440;

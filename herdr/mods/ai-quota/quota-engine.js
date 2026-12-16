@@ -8,6 +8,26 @@ import { exec, home, machines, spaces, window, openOverlay, closeOverlay, settin
 const STORE_KEY = Symbol.for("herdr.aiQuota.store.v1");
 const BUS_KEY = Symbol.for("herdr.aiQuota.bus.v1");
 const HOVER_KEY = Symbol.for("herdr.aiQuota.hover.v1");
+const MONITOR_HOVER_KEY = Symbol.for("herdr.serverMonitor.hover.v1");
+const BUSY_STALE_MS = 25000;
+const HOVER_STALE_MS = 180000; // 3 min freshness window on hover
+const ERROR_RETRY_MS = 30000;  // 30s backoff before retrying a failed provider on hover
+
+function closePeerMonitorHover() {
+  const mh = globalThis[MONITOR_HOVER_KEY];
+  if (!mh) return;
+  mh.openTimer?.cancel?.();
+  mh.openTimer = null;
+  mh.closeTimer?.cancel?.();
+  mh.closeTimer = null;
+  mh.badgeOver = false;
+  mh.cardOver = false;
+  if (mh.overlayId) {
+    const id = mh.overlayId;
+    mh.overlayId = null;
+    try { closeOverlay(id); } catch {}
+  }
+}
 
 export function quotaHoverState() {
   return (globalThis[HOVER_KEY] ??= {
@@ -44,6 +64,7 @@ export function closeQuotaHoverImmediate() {
 
 export function openQuotaHoverPopover(anchorCenterLogicalX = null) {
   if (!isWindowInteractive()) return;
+  closePeerMonitorHover();
   const h = quotaHoverState();
   h.closeTimer?.cancel();
   h.closeTimer = null;
@@ -104,9 +125,16 @@ export function onQuotaBadgeHover(over, cx) {
     return;
   }
   if (!isWindowInteractive()) return;
+  closePeerMonitorHover();
   h.badgeOver = true;
   h.closeTimer?.cancel();
   h.closeTimer = null;
+  // Trigger any stale refresh directly from the persistent top-bar View (sheet-tabs-plus)
+  // so closing the ephemeral hover popover never cancels the in-flight exec().
+  const st = quotaStore();
+  if (needsHoverRefresh(st)) {
+    refreshAllQuotas(false, cx);
+  }
   if (h.overlayId) return;
   if (!h.openTimer) {
     h.openTimer = cx.timer.after(90, () => {
@@ -153,13 +181,56 @@ export function onQuotaCardWatchdog() {
 }
 
 export function quotaStore() {
-  return (globalThis[STORE_KEY] ??= {
+  const st = (globalThis[STORE_KEY] ??= {
     agy: null,       // { ok, source, fetchedAt, groups, gemini5h, geminiWeekly, claude5h, claudeWeekly, error }
     codex: null,     // { ok, source, fetchedAt, planType, windows, primary, secondary, credits, allowed, limitReached, error }
     updatedAt: 0,
     busy: false,
+    busySince: 0,
     lastAttemptAt: 0,
+    reqId: 0,
+    inFlight: null,
+    wantRefresh: false,
   });
+  return st;
+}
+
+export function healStaleBusy(st = quotaStore(), now = Date.now()) {
+  if (!st.busy) return false;
+  const started = st.busySince || st.lastAttemptAt || 0;
+  if (!started || now - started > BUSY_STALE_MS) {
+    st.busy = false;
+    st.busySince = 0;
+    st.inFlight = null;
+    return true;
+  }
+  return false;
+}
+
+export function isQuotaBusy(st = quotaStore()) {
+  healStaleBusy(st);
+  return Boolean(st.busy);
+}
+
+export function needsHoverRefresh(st = quotaStore(), now = Date.now()) {
+  if (isQuotaBusy(st)) return false;
+  if (!st.updatedAt) return true;
+  if (now - st.updatedAt > HOVER_STALE_MS) return true;
+  if (!st.agy?.ok && now - (st.agy?.fetchedAt || 0) > ERROR_RETRY_MS) return true;
+  if (!st.codex?.ok && now - (st.codex?.fetchedAt || 0) > ERROR_RETRY_MS) return true;
+  return false;
+}
+
+export function releaseOwnedQuotaRefresh(reqId) {
+  if (!reqId) return;
+  const st = quotaStore();
+  if (st.reqId === reqId && st.busy) {
+    st.busy = false;
+    st.busySince = 0;
+    st.inFlight = null;
+    st.wantRefresh = true; // let the persistent top-bar finish the refresh cleanly
+    notifyQuotaListeners();
+  }
 }
 
 export function subscribeQuota(fn) {
@@ -298,46 +369,68 @@ function parseAgyUsageJson(rawStdout, sourceLabel) {
   };
 }
 
-export async function fetchAntigravityQuota(remoteMachine) {
-  const candidates = [];
-  const isWin = window()?.platform === "windows";
-  candidates.push({ cmd: "agy", args: ["usage", "--json"], opts: { timeout: 12000 }, label: "本机" });
-  if (isWin) {
-    const h = home();
-    if (h) {
-      candidates.push({
-        cmd: `${h.replace(/\//g, "\\")}\\AppData\\Local\\agy\\bin\\agy.exe`,
-        args: ["usage", "--json"],
-        opts: { timeout: 12000 },
-        label: "本机",
-      });
-    }
-  }
-  if (remoteMachine) {
-    candidates.push({
-      cmd: "bash",
-      args: ["-lc", "agy usage --json"],
-      opts: { on: remoteMachine, timeout: 15000 },
-      label: remoteMachine,
-    });
-  }
+function isRemoteMachineConnected(name) {
+  if (!name) return false;
+  const ms = machines() ?? [];
+  return ms.some((m) => m?.name === name && (m.layout === "ready" || m.state === "connected"));
+}
 
+export async function fetchAntigravityQuota(remoteMachine) {
+  const isWin = window()?.platform === "windows";
+  const remoteReady = isRemoteMachineConnected(remoteMachine);
   let lastErr = "未检测到可用的 agy CLI";
-  for (const c of candidates) {
+
+  // 1. Prefer connected remote machine first (~4.9s, zero local laptop CPU/heat).
+  //    Falls back cleanly to local `agy` if remote fails or no remote is connected.
+  if (remoteReady) {
     try {
-      const r = await exec(c.cmd, c.args, c.opts);
-      if (r.code !== 0) {
-        lastErr = (r.stderr || r.stdout || `exit ${r.code}`).trim().split(/\r?\n/)[0];
-        continue;
+      const r = await exec("bash", ["-lc", "agy usage --json"], { on: remoteMachine, timeout: 12000 });
+      if (r.code === 0) {
+        return parseAgyUsageJson(r.stdout, remoteMachine);
       }
-      return parseAgyUsageJson(r.stdout, c.label);
+      lastErr = (r.stderr || r.stdout || `exit ${r.code}`).trim().split(/\r?\n/)[0];
     } catch (e) {
       lastErr = e?.message || String(e);
     }
   }
+
+  // 2. Local `agy` (works completely offline from remotes).
+  //    Only try explicit AppData fallback path if `agy` was NOT found on PATH — never re-run the same binary after timeout!
+  const localCmds = [{ cmd: "agy", args: ["usage", "--json"], opts: { timeout: 22000 }, label: "本机" }];
+  if (isWin) {
+    const h = home();
+    if (h) {
+      localCmds.push({
+        cmd: `${h.replace(/\//g, "\\")}\\AppData\\Local\\agy\\bin\\agy.exe`,
+        args: ["usage", "--json"],
+        opts: { timeout: 22000 },
+        label: "本机",
+        onlyIfMissing: true,
+      });
+    }
+  }
+
+  let prevNotFound = false;
+  for (const c of localCmds) {
+    if (c.onlyIfMissing && !prevNotFound) continue;
+    try {
+      const r = await exec(c.cmd, c.args, c.opts);
+      if (r.code !== 0) {
+        lastErr = (r.stderr || r.stdout || `exit ${r.code}`).trim().split(/\r?\n/)[0];
+        prevNotFound = false;
+        continue;
+      }
+      return parseAgyUsageJson(r.stdout, c.label);
+    } catch (e) {
+      const msg = e?.message || String(e);
+      lastErr = msg;
+      prevNotFound = /not found|enoent|cannot start|program not found/i.test(msg);
+    }
+  }
+
   return {
     ok: false,
-    source: remoteMachine || "本机",
+    source: remoteReady ? remoteMachine : "本机",
     fetchedAt: Date.now(),
     groups: [],
     gemini5h: null,
@@ -450,7 +543,7 @@ function parseCodexWindow(w, now) {
   };
 }
 
-async function fetchLocalCodexQuota(now) {
+async function fetchLocalCodexQuota(now, cx = null) {
   const h = (home() || "").replace(/\\/g, "/");
   if (!h) return null;
   const paths = [`${h}/.pi/agent/auth.json`, `${h}/.codex/auth.json`];
@@ -482,8 +575,16 @@ async function fetchLocalCodexQuota(now) {
     } catch {}
   }
   if (!acc) return null;
+  let abortTimer = null;
+  const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+  if (ctrl && cx?.timer) {
+    abortTimer = cx.timer.after(8000, () => {
+      try { ctrl.abort(); } catch {}
+    });
+  }
   try {
     const resp = await fetch("https://chatgpt.com/backend-api/wham/usage", {
+      ...(ctrl ? { signal: ctrl.signal } : {}),
       headers: {
         Authorization: `Bearer ${tok}`,
         "ChatGPT-Account-Id": acc,
@@ -496,6 +597,8 @@ async function fetchLocalCodexQuota(now) {
     return buildCodexSnapshot(data, "本机", now);
   } catch (e) {
     return { ok: false, error: e?.message || String(e), source: "本机" };
+  } finally {
+    abortTimer?.cancel?.();
   }
 }
 
@@ -529,17 +632,16 @@ function buildCodexSnapshot(data, source, now) {
   };
 }
 
-export async function fetchCodexQuota(remoteMachine) {
+export async function fetchCodexQuota(remoteMachine, cx = null) {
   const now = Date.now();
   // 1. Try local credentials first (works even with zero remote machines connected)
-  const localRes = await fetchLocalCodexQuota(now);
+  const localRes = await fetchLocalCodexQuota(now, cx);
   if (localRes?.ok) return localRes;
 
   const targets = [];
-  if (remoteMachine) targets.push(remoteMachine);
-  if (remoteMachine !== "cpu_dev_env") {
-    const hasCpuDev = (machines() ?? []).some((m) => m?.name === "cpu_dev_env");
-    if (hasCpuDev) targets.push("cpu_dev_env");
+  if (remoteMachine && isRemoteMachineConnected(remoteMachine)) targets.push(remoteMachine);
+  if (remoteMachine !== "cpu_dev_env" && isRemoteMachineConnected("cpu_dev_env")) {
+    targets.push("cpu_dev_env");
   }
   if (!targets.length) {
     return {
@@ -558,7 +660,7 @@ export async function fetchCodexQuota(remoteMachine) {
   let lastErr = localRes?.error || "无法获取 Codex 额度";
   for (const on of targets) {
     try {
-      const r = await exec("bash", ["-lc", 'python3 -c "$1"', "_", CODEX_PY_SCRIPT], { on, timeout: 16000 });
+      const r = await exec("bash", ["-lc", 'python3 -c "$1"', "_", CODEX_PY_SCRIPT], { on, timeout: 12000 });
       const txt = String(r.stdout || "");
       const mIdx = txt.indexOf("QUOTA_JSON:");
       if (mIdx < 0) {
@@ -589,36 +691,98 @@ export async function fetchCodexQuota(remoteMachine) {
   };
 }
 
-let inFlight = null;
-
-export function refreshAllQuotas(force = false) {
+export function refreshAllQuotas(force = false, cx = null, opts = null) {
   const st = quotaStore();
   const now = Date.now();
-  if (inFlight) return inFlight;
+  healStaleBusy(st, now);
+
+  if (st.busy) {
+    // Allow manual "刷新" click to override a request that has been running > 8s
+    if (!force || now - (st.busySince || 0) < 8000) {
+      return st.inFlight || Promise.resolve(st);
+    }
+  }
   if (!force && st.updatedAt > 0 && now - st.updatedAt < 45000) {
     return Promise.resolve(st);
   }
+
+  const myReqId = (st.reqId || 0) + 1;
+  st.reqId = myReqId;
   st.busy = true;
+  st.busySince = now;
   st.lastAttemptAt = now;
+  st.wantRefresh = false;
+  if (opts?.owner) opts.owner.ownedReqId = myReqId;
   notifyQuotaListeners();
 
   const remote = pickRemoteMachine();
-  inFlight = Promise.all([fetchAntigravityQuota(remote), fetchCodexQuota(remote)])
-    .then(([agy, codex]) => {
-      // Keep last good snapshot if a transient error happens, while recording the latest error
-      if (agy.ok || !st.agy) st.agy = agy;
-      else st.agy = { ...st.agy, error: agy.error, fetchedAt: agy.fetchedAt };
 
-      if (codex.ok || !st.codex) st.codex = codex;
-      else st.codex = { ...st.codex, error: codex.error, fetchedAt: codex.fetchedAt };
+  const applyAgy = (agy) => {
+    if (st.reqId !== myReqId) return;
+    if (agy.ok || !st.agy) st.agy = agy;
+    else st.agy = { ...st.agy, error: agy.error, fetchedAt: agy.fetchedAt };
+    notifyQuotaListeners();
+  };
 
-      st.updatedAt = Date.now();
-      return st;
-    })
-    .finally(() => {
-      st.busy = false;
-      inFlight = null;
-      notifyQuotaListeners();
+  const applyCodex = (codex) => {
+    if (st.reqId !== myReqId) return;
+    if (codex.ok || !st.codex) st.codex = codex;
+    else st.codex = { ...st.codex, error: codex.error, fetchedAt: codex.fetchedAt };
+    notifyQuotaListeners();
+  };
+
+  const finish = () => {
+    if (st.reqId !== myReqId) return;
+    st.updatedAt = Date.now();
+    st.busy = false;
+    st.busySince = 0;
+    st.inFlight = null;
+    if (opts?.owner && opts.owner.ownedReqId === myReqId) opts.owner.ownedReqId = 0;
+    notifyQuotaListeners();
+  };
+
+  const runWork = async (runCx) => {
+    let watchdog = null;
+    if (runCx?.timer) {
+      watchdog = runCx.timer.after(BUSY_STALE_MS, () => {
+        if (st.reqId === myReqId && st.busy) {
+          st.busy = false;
+          st.busySince = 0;
+          st.inFlight = null;
+          notifyQuotaListeners();
+        }
+      });
+    }
+    try {
+      const agyP = fetchAntigravityQuota(remote)
+        .then(applyAgy)
+        .catch((e) => applyAgy({ ok: false, source: remote || "本机", fetchedAt: Date.now(), groups: [], gemini5h: null, geminiWeekly: null, claude5h: null, claudeWeekly: null, error: e?.message || String(e) }));
+      const codexP = fetchCodexQuota(remote, runCx)
+        .then(applyCodex)
+        .catch((e) => applyCodex({ ok: false, source: remote || "本机", fetchedAt: Date.now(), planType: "", windows: [], shortWin: null, weekly: null, credits: null, error: e?.message || String(e) }));
+      await Promise.all([agyP, codexP]);
+    } finally {
+      watchdog?.cancel?.();
+      finish();
+    }
+    return st;
+  };
+
+  if (cx?.spawn) {
+    let resolveOut;
+    const p = new Promise((res) => { resolveOut = res; });
+    st.inFlight = p;
+    cx.spawn(async (spawnCx) => {
+      try {
+        await runWork(spawnCx);
+      } finally {
+        resolveOut(st);
+      }
     });
-  return inFlight;
+    return p;
+  }
+
+  const p = runWork(null);
+  st.inFlight = p;
+  return p;
 }

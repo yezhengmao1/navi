@@ -8,6 +8,7 @@
     "ctrl-shift-u": "mod.open:webdav-sync",
     "ctrl-shift-s": "mod.open:herdr-share",
     "ctrl-shift-i": "mod.open:server-monitor",
-    "alt-shift-t": "mod.open:port-tunnel"
+    "alt-shift-t": "mod.open:port-tunnel",
+    "alt-shift-n": "mod.open:navi-pet"
   }
 }
