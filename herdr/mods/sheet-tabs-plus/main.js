@@ -106,24 +106,30 @@ export default class Tabs extends View {
       cx.timer.after(900, (cx) => {
         if (window()?.visible !== false) refreshAllQuotas(false, cx);
       });
-      // Auto-restore docked desktop pet on startup right onto top-right of input box
+      // Auto-restore desktop pet on startup (free dragged pos if set, else top-right of input box)
       cx.timer.after(320, () => {
         if (shared("navi-pet.visible") === false) return;
         if (globalThis[Symbol.for("herdr.naviPet.overlayId.v1")]) return;
         const winW = globalThis[Symbol.for("herdr.windowWidth.v1")] || 1254;
         const winH = globalThis[Symbol.for("herdr.windowHeight.v1")] || 682;
-        const panel = findNode(layout(), "panel");
-        const panelW = panel && !panel.hidden ? ((panel.size?.px ?? 320) + 1) : 0;
-        const offX = Number(shared("navi-pet.dockOffX.v2") || 0);
-        const offY = Number(shared("navi-pet.dockOffY.v2") || 0);
-        const x = Math.max(56, Math.round(winW - 8 - panelW - 22 - 121 + offX));
-        const y = Math.max(52, Math.round(winH - 109 - 128 + 4 + offY));
+        const docked = shared("navi-pet.docked") !== false;
+        const free = shared("navi-pet.freePos");
+        let x, y;
+        if (!docked && free && typeof free.x === "number" && typeof free.y === "number") {
+          x = Math.max(8, Math.min(winW - 129, Math.round(free.x)));
+          y = Math.max(50, Math.min(winH - 136, Math.round(free.y)));
+        } else {
+          const panel = findNode(layout(), "panel");
+          const panelW = panel && !panel.hidden ? ((panel.size?.px ?? 320) + 1) : 0;
+          x = Math.max(56, Math.round(winW - 8 - panelW - 22 - 121));
+          y = Math.max(52, Math.round(winH - 109 - 128 + 4));
+        }
         openOverlay({
           mod: "navi-pet",
           kind: "window",
           frame: "none",
           at: { x, y },
-          props: { docked: true, x, y },
+          props: { placed: true, x, y },
         });
       });
       cx.timer.every(2000, (cx) => {
@@ -707,22 +713,28 @@ export default class Tabs extends View {
             setShared("navi-pet.visible", true);
             const openDocked = globalThis[Symbol.for("herdr.naviPet.openDocked.v1")];
             if (typeof openDocked === "function") {
-              openDocked();
+              openDocked(false);
             } else {
               const winW = globalThis[Symbol.for("herdr.windowWidth.v1")] || 1254;
               const winH = globalThis[Symbol.for("herdr.windowHeight.v1")] || 682;
-              const panel = findNode(layout(), "panel");
-              const panelW = panel && !panel.hidden ? ((panel.size?.px ?? 320) + 1) : 0;
-              const offX = Number(shared("navi-pet.dockOffX.v2") || 0);
-              const offY = Number(shared("navi-pet.dockOffY.v2") || 0);
-              const x = Math.max(56, Math.round(winW - 8 - panelW - 22 - 121 + offX));
-              const y = Math.max(52, Math.round(winH - 109 - 128 + 4 + offY));
+              const docked = shared("navi-pet.docked") !== false;
+              const free = shared("navi-pet.freePos");
+              let x, y;
+              if (!docked && free && typeof free.x === "number" && typeof free.y === "number") {
+                x = Math.max(8, Math.min(winW - 129, Math.round(free.x)));
+                y = Math.max(50, Math.min(winH - 136, Math.round(free.y)));
+              } else {
+                const panel = findNode(layout(), "panel");
+                const panelW = panel && !panel.hidden ? ((panel.size?.px ?? 320) + 1) : 0;
+                x = Math.max(56, Math.round(winW - 8 - panelW - 22 - 121));
+                y = Math.max(52, Math.round(winH - 109 - 128 + 4));
+              }
               openOverlay({
                 mod: "navi-pet",
                 kind: "window",
                 frame: "none",
                 at: { x, y },
-                props: { docked: true, x, y },
+                props: { placed: true, x, y },
               });
             }
           }

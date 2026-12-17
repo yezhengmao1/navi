@@ -1,0 +1,17 @@
+{
+  "place": "none",
+  "title": "Herdr Share",
+  "overlay": {
+    "kind": "dialog",
+    "width": 680
+  },
+  "palette": [
+    {
+      "title": "Share / Join Space",
+      "command": "mod.open",
+      "args": { "name": "herdr-share" },
+      "group": "Share",
+      "words": "share join relay space collab herdr-share"
+    }
+  ]
+}

@@ -107,13 +107,14 @@ export default class NaviPet extends View {
           }
         });
       } else {
-        // Handle hotkey `mod.open:navi-pet` (Alt+Shift+N) which opens without `docked: true`:
-        // if already open -> toggle off; otherwise immediately dock onto top-right of input box!
-        if (!this.given.docked) {
+        // Handle hotkey `mod.open:navi-pet` (Alt+Shift+N) which opens without `placed: true`:
+        // if already open -> toggle off; otherwise open at saved free position or docked onto input box!
+        if (!this.given.placed && !this.given.docked) {
           const existing = getPetOverlayId();
           if (existing && existing !== this.given.overlay) {
             setPetVisiblePref(false);
             closeChatOverlay();
+            closeBubbleOverlay();
             try { closeOverlay(existing); } catch {}
             if (this.given.overlay) {
               try { closeOverlay(this.given.overlay); } catch {}
@@ -122,26 +123,22 @@ export default class NaviPet extends View {
           }
           if (this.given.overlay) setPetOverlayId(this.given.overlay);
           setPetVisiblePref(true);
-          cx.timer.after(16, () => openDockedPet());
+          cx.timer.after(16, () => openDockedPet(false));
         } else {
           if (this.given.overlay) setPetOverlayId(this.given.overlay);
           if (typeof this.given.x === "number" && typeof this.given.y === "number") {
+            this.spawnPos = { x: this.given.x, y: this.given.y };
             setPetPos(this.given.x, this.given.y);
           }
         }
-        // Low-frequency check (every 15s, skipped when hidden -> ~0% CPU):
-        // 1) organic mood drift, 2) follow multi-line input box / layout geometry if docked.
+        // Low-frequency organic mood drift check (every 15s, skipped when hidden -> ~0% CPU).
+        // NO auto-reposition timer here so dragging the character anywhere is 100% free & smooth!
         cx.timer.every(15000, () => {
           if (window()?.visible === false) return;
           const st = petStore();
           const before = moodState().currentAction;
           const after = resolveCurrentMood(st.busy, Date.now(), true).action.id;
           if (after !== before) notifyPet();
-        });
-        cx.timer.every(1500, () => {
-          if (window()?.visible === false) return;
-          if (getPetOverlayId() !== this.given.overlay) return;
-          if (isDockedToInput()) repositionPetOverlay(false);
         });
       }
     }
@@ -406,26 +403,38 @@ export default class NaviPet extends View {
             this.downPos = e?.position ? { x: e.position.x, y: e.position.y } : null;
             if (e?.bounds) {
               const z = settings()?.zoom || 1;
-              setPetPos(e.bounds.x / z, e.bounds.y / z);
+              setPetPos(e.bounds.x / z - 2, e.bounds.y / z - 2);
             }
           })
           .on_mouse_move((e) => {
             if (e?.bounds) {
               const z = settings()?.zoom || 1;
-              setPetPos(e.bounds.x / z, e.bounds.y / z);
+              const nx = Math.round(e.bounds.x / z - 2);
+              const ny = Math.round(e.bounds.y / z - 2);
+              setPetPos(nx, ny);
+              // If native window drag moved her away from spawnPos, automatically unlock free position!
+              if (this.spawnPos && (Math.abs(nx - this.spawnPos.x) >= 6 || Math.abs(ny - this.spawnPos.y) >= 6)) {
+                this.spawnPos = { x: nx, y: ny };
+                recordManualDrop(nx, ny);
+              }
             }
           })
-          .on_mouse_up("left", (e) => {
+          .on_window_mouse_up("left", (e) => {
             if (!this.downPos || !e?.position) return;
             const dx = e.position.x - this.downPos.x;
             const dy = e.position.y - this.downPos.y;
             this.downPos = null;
-            // Distinguish clean click (< 5px movement) from window drag
             if (Math.hypot(dx, dy) < 5) {
               toggleChatOverlayAt(e);
             } else {
-              // Remember perch offset if adjusted along input box, else allow free placement
-              recordManualDrop(e);
+              // Persist exact dragged location so she stays freely wherever you dropped her!
+              if (e?.bounds) {
+                const z = settings()?.zoom || 1;
+                const nx = Math.round(e.bounds.x / z - 2);
+                const ny = Math.round(e.bounds.y / z - 2);
+                this.spawnPos = { x: nx, y: ny };
+                recordManualDrop(nx, ny);
+              }
               closeChatOverlay();
               closeBubbleOverlay();
             }
@@ -615,16 +624,17 @@ export default class NaviPet extends View {
               .child(
                 this.renderChip(
                   "pet-dock",
-                  isDockedToInput() ? "停靠" : "回框",
+                  "回输入框",
                   isDockedToInput(),
                   (_e, cx) => {
                     resetDockOffsets();
                     repositionPetOverlay(true);
                     closeChatOverlay();
+                    closeBubbleOverlay();
                     cx.notify();
                   },
                   t,
-                  "停靠在终端输入框右上角（点击立即归位）"
+                  "一键回到终端输入框右上角（平时可任意自由拖动）"
                 )
               )
               .child(

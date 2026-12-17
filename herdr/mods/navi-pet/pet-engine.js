@@ -22,8 +22,7 @@ export const PET_SHOE_Y = 128;
 
 const DOCKED_SHARED_KEY = "navi-pet.docked";
 const VISIBLE_SHARED_KEY = "navi-pet.visible";
-const DOCK_OFF_X_KEY = "navi-pet.dockOffX.v2";
-const DOCK_OFF_Y_KEY = "navi-pet.dockOffY.v2";
+const FREE_POS_SHARED_KEY = "navi-pet.freePos";
 
 export function isDockedToInput() {
   return shared(DOCKED_SHARED_KEY) !== false;
@@ -31,6 +30,24 @@ export function isDockedToInput() {
 
 export function setDockedToInput(v) {
   setShared(DOCKED_SHARED_KEY, Boolean(v));
+}
+
+export function getFreePos() {
+  const p = shared(FREE_POS_SHARED_KEY);
+  if (p && typeof p.x === "number" && typeof p.y === "number" && Number.isFinite(p.x) && Number.isFinite(p.y)) {
+    return { x: Math.round(p.x), y: Math.round(p.y) };
+  }
+  return null;
+}
+
+export function setFreePos(x, y) {
+  if (x === null || y === null) {
+    setShared(FREE_POS_SHARED_KEY, null);
+    return;
+  }
+  if (typeof x === "number" && typeof y === "number" && Number.isFinite(x) && Number.isFinite(y)) {
+    setShared(FREE_POS_SHARED_KEY, { x: Math.round(x), y: Math.round(y) });
+  }
 }
 
 export function getPetVisiblePref() {
@@ -42,8 +59,7 @@ export function setPetVisiblePref(v) {
 }
 
 export function resetDockOffsets() {
-  setShared(DOCK_OFF_X_KEY, 0);
-  setShared(DOCK_OFF_Y_KEY, 0);
+  setFreePos(null, null);
   setDockedToInput(true);
 }
 
@@ -90,7 +106,7 @@ function detectInputTopFromBottom() {
   return fallback;
 }
 
-export function computeInputDockPos(ignoreOffsets = false) {
+export function computeInputDockPos() {
   const winW = globalThis[Symbol.for("herdr.windowWidth.v1")] || 1254;
   const winH = globalThis[Symbol.for("herdr.windowHeight.v1")] || 682;
   const tree = layout();
@@ -100,12 +116,25 @@ export function computeInputDockPos(ignoreOffsets = false) {
   const termRight = winW - 8 - panelW;
   const fromBottom = detectInputTopFromBottom();
   const inputTopY = winH - fromBottom;
-  const offX = ignoreOffsets ? 0 : (Number(shared(DOCK_OFF_X_KEY)) || 0);
-  const offY = ignoreOffsets ? 0 : (Number(shared(DOCK_OFF_Y_KEY)) || 0);
-  const x = Math.max(56, Math.min(termRight - PET_BOX_W - 2, Math.round(termRight - 22 - PET_BOX_W + offX)));
+  const x = Math.max(56, Math.min(termRight - PET_BOX_W - 2, Math.round(termRight - 22 - PET_BOX_W)));
   // Seat shoe soles (y + PET_SHOE_Y) flush right on top of the input box top edge
-  const y = Math.max(52, Math.min(winH - PET_BOX_H - 4, Math.round(inputTopY - PET_SHOE_Y + 4 + offY)));
+  const y = Math.max(52, Math.min(winH - PET_BOX_H - 4, Math.round(inputTopY - PET_SHOE_Y + 4)));
   return { x, y, termRight, winW, winH, inputTopY };
+}
+
+export function computeInitialPetPos() {
+  if (!isDockedToInput()) {
+    const free = getFreePos();
+    if (free) {
+      const winW = globalThis[Symbol.for("herdr.windowWidth.v1")] || 1254;
+      const winH = globalThis[Symbol.for("herdr.windowHeight.v1")] || 682;
+      return {
+        x: Math.max(8, Math.min(winW - PET_BOX_W - 8, free.x)),
+        y: Math.max(50, Math.min(winH - PET_BOX_H - 4, free.y)),
+      };
+    }
+  }
+  return computeInputDockPos();
 }
 
 export function setPetPos(x, y) {
@@ -115,18 +144,19 @@ export function setPetPos(x, y) {
 }
 
 export function getPetPos() {
-  return globalThis[PET_POS_KEY] || computeInputDockPos(false);
+  return globalThis[PET_POS_KEY] || computeInitialPetPos();
 }
 
-export function openDockedPet() {
-  const pos = computeInputDockPos(false);
+export function openDockedPet(forceToInput = false) {
+  if (forceToInput) resetDockOffsets();
+  const pos = forceToInput ? computeInputDockPos() : computeInitialPetPos();
   const oldId = globalThis[OVERLAY_KEY];
   const newId = openOverlay({
     mod: "navi-pet",
     kind: "window",
     frame: "none",
     at: { x: pos.x, y: pos.y },
-    props: { docked: true, x: pos.x, y: pos.y },
+    props: { placed: true, x: pos.x, y: pos.y },
   });
   globalThis[OVERLAY_KEY] = newId;
   globalThis[PET_POS_KEY] = { x: pos.x, y: pos.y };
@@ -139,8 +169,9 @@ export function openDockedPet() {
 
 export function repositionPetOverlay(force = false) {
   if (!globalThis[OVERLAY_KEY]) return false;
+  // Never yank her if the user dragged her to a custom position (unless explicitly clicking "回输入框")
   if (!force && !isDockedToInput()) return false;
-  const pos = computeInputDockPos(false);
+  const pos = computeInputDockPos();
   const prev = globalThis[PET_POS_KEY];
   if (!force && prev && Math.abs(prev.x - pos.x) <= 2 && Math.abs(prev.y - pos.y) <= 2) {
     return false;
@@ -151,7 +182,7 @@ export function repositionPetOverlay(force = false) {
     kind: "window",
     frame: "none",
     at: { x: pos.x, y: pos.y },
-    props: { docked: true, x: pos.x, y: pos.y },
+    props: { placed: true, x: pos.x, y: pos.y },
   });
   globalThis[OVERLAY_KEY] = newId;
   globalThis[PET_POS_KEY] = { x: pos.x, y: pos.y };
@@ -161,22 +192,13 @@ export function repositionPetOverlay(force = false) {
   return true;
 }
 
-export function recordManualDrop(dropEvent) {
-  const z = settings()?.zoom || 1;
-  const b = dropEvent?.bounds;
-  if (!b) return;
-  const dropX = b.x / z;
-  const dropY = b.y / z;
-  globalThis[PET_POS_KEY] = { x: Math.round(dropX), y: Math.round(dropY) };
-  const base = computeInputDockPos(true);
-  // If user adjusted her along or near the bottom input-box zone, keep docked & save relative offset!
-  if (dropY + PET_SHOE_Y >= base.winH - 220) {
-    setShared(DOCK_OFF_X_KEY, Math.round(dropX - base.x));
-    setShared(DOCK_OFF_Y_KEY, Math.round(dropY - base.y));
-    setDockedToInput(true);
-  } else {
-    setDockedToInput(false);
-  }
+export function recordManualDrop(x, y) {
+  if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y)) return;
+  const rx = Math.round(x);
+  const ry = Math.round(y);
+  globalThis[PET_POS_KEY] = { x: rx, y: ry };
+  setFreePos(rx, ry);
+  setDockedToInput(false);
 }
 
 export function setBubbleOverlayId(id) {
