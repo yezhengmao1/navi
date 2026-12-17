@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct AppConfig {
     #[serde(default)]
     pub settings: GeneralSettings,
@@ -209,51 +209,31 @@ impl AppConfig {
     pub fn default_seeded() -> Self {
         let discovered = discover_ssh_hosts();
         let mut tunnels = Vec::new();
-
-        if discovered.is_empty() {
+        for (idx, host) in discovered.into_iter().enumerate() {
             tunnels.push(TunnelConfig {
-                id: "cpu_dev_env".to_string(),
-                name: "cpu_dev_env".to_string(),
+                id: slugify(&host),
+                name: host.clone(),
                 mode: TunnelMode::Socks5,
-                ssh_host: "cpu_dev_env".to_string(),
-                bind_addr: "127.0.0.1".to_string(),
-                local_port: 1080,
-                remote_host: "127.0.0.1".to_string(),
+                ssh_host: host,
+                bind_addr: default_bind_addr(),
+                local_port: 1080u16.saturating_add(idx as u16),
+                remote_host: default_bind_addr(),
                 remote_port: 0,
                 display_url_path: String::new(),
-                auto_start: true,
+                auto_start: false,
                 extra_ssh_args: Vec::new(),
             });
-        } else {
-            for (idx, host) in discovered.into_iter().enumerate() {
-                let port = 1080u16.saturating_add(idx as u16);
-                tunnels.push(TunnelConfig {
-                    id: slugify(&host),
-                    name: host.clone(),
-                    mode: TunnelMode::Socks5,
-                    ssh_host: host,
-                    bind_addr: "127.0.0.1".to_string(),
-                    local_port: port,
-                    remote_host: "127.0.0.1".to_string(),
-                    remote_port: 0,
-                    display_url_path: String::new(),
-                    auto_start: idx == 0,
-                    extra_ssh_args: Vec::new(),
-                });
-            }
         }
-
-        let primary_tunnel = tunnels
-            .first()
-            .map(|t| t.id.clone())
-            .unwrap_or_else(|| "cpu_dev_env".to_string());
+        let Some(primary_tunnel) = tunnels.first() else {
+            return Self::default();
+        };
 
         let apps = vec![AppProfile {
             id: "antigravity".to_string(),
             name: "Antigravity".to_string(),
             executable: "%LOCALAPPDATA%\\Programs\\Antigravity\\Antigravity.exe".to_string(),
             args: vec!["--proxy-server={proxy}".to_string()],
-            tunnel_id: primary_tunnel,
+            tunnel_id: primary_tunnel.id.clone(),
             inject_proxy_env: true,
             unset_env: vec![
                 "ELECTRON_RUN_AS_NODE".to_string(),

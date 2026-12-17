@@ -497,7 +497,7 @@ impl NaviProxyView {
             ),
         };
 
-        let name = cx.new(|cx| TextInput::new(cx, "显示名称（如 dpsk / cpu_dev_env）", init_name));
+        let name = cx.new(|cx| TextInput::new(cx, "显示名称（如 dev-box / gpu-node）", init_name));
         let ssh_host = cx.new(|cx| TextInput::new(cx, "~/.ssh/config 中的 Host 别名", init_host));
         let port = cx.new(|cx| TextInput::new(cx, "例如 1080 或 30742", init_port));
         let remote_host = cx.new(|cx| TextInput::new(cx, "远端目标主机（默认 127.0.0.1）", init_rhost));
@@ -534,7 +534,7 @@ impl NaviProxyView {
         let editing_id = form.editing_id.clone();
 
         if ssh_host.is_empty() {
-            self.set_toast(true, "请填写 SSH Host 别名（如 cpu_dev_env）", cx);
+            self.set_toast(true, "请填写 SSH Host 别名（如 dev-box）", cx);
             return;
         }
         let Ok(local_port) = port_str.parse::<u16>() else {
@@ -645,7 +645,7 @@ impl NaviProxyView {
             .selected_tunnel_id
             .clone()
             .or_else(|| self.config.tunnels.first().map(|t| t.id.clone()))
-            .unwrap_or_else(|| "cpu_dev_env".to_string());
+            .unwrap_or_default();
 
         let (editing_id, init_name, init_exe, init_args, init_unset, init_si, tid, inject_env) =
             match editing {
@@ -755,6 +755,10 @@ impl NaviProxyView {
         }
         if executable.is_empty() {
             self.set_toast(true, "请填写可执行文件路径", cx);
+            return;
+        }
+        if self.config.find_tunnel(&tunnel_id).is_none() {
+            self.set_toast(true, "请先添加并选择要绑定的隧道", cx);
             return;
         }
 
