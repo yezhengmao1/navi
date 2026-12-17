@@ -2,7 +2,7 @@
 
 # Navi
 
-Navi 是基于 [Pi Agent](https://pi.dev/) 构建的个人 AI 工作流套件，整合了 **Pi 终端扩展** 与 **[Herdr](https://herdr.dev) 桌面端增强插件套件**，提供从单会话终端交互、多 Agent 蜂群协作到桌面可视化监控、代码评审、实时分享与手绘桌宠陪伴的一体化体验。
+Navi 是一套基于 [Pi Agent](https://pi.dev/) 和 [Herdr](https://herdr.dev) 的个人 AI 工作流工具，支持终端交互、多 Agent 协作和代码评审。
 
 ![Navi 终端界面](assets/navi-terminal.png)
 
@@ -12,7 +12,7 @@ Navi 是基于 [Pi Agent](https://pi.dev/) 构建的个人 AI 工作流套件，
 | --- | --- |
 | `packages/pi/` | 通用 Pi Agent 扩展包（界面定制、计划跟踪、子任务、多 Agent 蜂群、安全护栏与主题） |
 | `packages/magic-review/` | 面向 Git 提交与 LaTeX 论文的深度代码/文档审查扩展 |
-| `herdr/` | Herdr 桌面端 **19 个自定义插件**、3 套 Ovis 配色主题、自定义布局与快捷键（[逐一插件图解](herdr/README.md)） |
+| `herdr/` | Herdr 桌面插件、Ovis 主题、布局与快捷键（[插件图解](herdr/README.md)） |
 | `.agents/skills/` | 可复用的 Agent Skills 集合（代码规范、论文与文献、每日简报、实验分析等） |
 
 ---
@@ -41,32 +41,16 @@ Navi 配置了 6 个核心扩展：
 
 ## Herdr 桌面增强套件 (`herdr/`)
 
-为 [Herdr](https://herdr.dev) 桌面端打造的全功能增强工作台，内置 **19 个自定义插件**、**Ovis 主题套件**（`ovis-night` / `ovis-dark` / `ovis-light`）与增强布局 `main-custom.json`。以下演示界面均使用脱敏 Mock 数据渲染。
+在 Herdr 的同一个窗口里管理多台机器上的 Agent 会话、查看运行状态并评审代码。
 
-### 一图看懂工作台全景
+![Herdr 工作区与终端](assets/herdr-workspace.png)
 
-![Herdr 增强工作台全景](assets/herdr-workspace.png)
+![Herdr 协作、评审与监控面板](assets/herdr-panels.png)
 
-> 左：融合悬浮侧边栏 & Swarm 子树 · 顶栏：AI 额度 / 服务器监控 / 端口转发 / 同步 / **Share** / 便签 / **桌宠头像** / Files / **Review** · 中：灵动岛通知、Pi 终端与输入框**悬浮桌宠** · 右：Files 文件树与 Neovim RPC 分屏。
-
-### 核心插件精选（Share · Review · 桌宠 · 额度 · 监控 · 端口转发）
-
-![Herdr 核心插件精选](assets/herdr-panels.png)
-
-| 模块 | 代表插件 | 一句话速览 |
-| --- | --- | --- |
-| **协作与评审** | `herdr-share` · `review-board` · `swarm-board` | 零 SSH 密钥 Relay 协作分享（支持 `control` / `view` / `full`）、类 GitLab 双栏 Diff 行内批注与一键导出给 Agent、多 Agent 蜂群任务板 |
-| **桌宠与交互** | `navi-pet` · `sheet-side-plus` · `toast-plus` · `picker-plus` · `peek-plus` | 24 套纯手绘逐帧立绘悬浮桌宠（自由拖拽 + 灵动岛气泡联动 + Pi/agy 问答）、Edge 风格悬浮侧边栏、顶部居中灵动岛通知 |
-| **监控与网络** | `ai-quota` · `server-monitor` · `port-tunnel` · `webdav-sync` | 顶栏悬停即查 Antigravity/Codex 额度与远端 CPU/内存/网速/GPU、免 `ss`/`netstat` 一键端口映射、全量配置 WebDAV 同步 |
-| **文件与预览** | `files-plus` · `html-viewer` · `pdf-viewer` · `image-viewer` · `memo-pad` | Neovim RPC 同实例秒切分屏、`Ctrl+Click` 直开 HTML / PDF / 图片 / Markdown 预览、浮窗/标签双模式备忘录 |
-
-### 悬浮桌宠 · 24 套纯手绘逐帧立绘 (`navi-pet`)
-
-角色支持按 Agent 运行状态、灵动岛通知与心情自动切换 **24 种纯手绘动作**（每种 3 帧逐帧动画，共 72 帧），默认停靠在输入框上方，支持全窗口自由拖拽与一键回输入框：
-
-![Navi Pet 24 套纯手绘立绘一览](assets/herdr/navi-pet-sprites.png)
-
-> 全部 **19 个插件的独立截图、功能拆解与快捷键说明**，请查看 [herdr/README.md](herdr/README.md)。
+- **会话管理**：在侧边栏切换工作区，预览子 Agent，接收任务通知。
+- **协作与评审**：分享会话，在代码差异旁批注，将反馈发给 Agent。
+- **监控与网络**：查看 AI 额度和服务器负载，一键转发远端端口。
+- **文件与预览**：用 Neovim 分屏编辑，直接预览 HTML、PDF、图片和 Markdown。
 
 ---
 

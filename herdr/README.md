@@ -105,10 +105,6 @@
 
 ![navi-pet 悬浮桌宠与对话面板](../assets/herdr/navi-pet.png)
 
-内置 **24 套纯手绘动作与心情立绘**（每套 3 帧逐帧动画，共 72 帧纯手绘画面）：
-
-![navi-pet 24 套纯手绘立绘一览](../assets/herdr/navi-pet-sprites.png)
-
 ---
 
 #### `picker-plus`
