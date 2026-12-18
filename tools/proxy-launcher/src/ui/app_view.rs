@@ -6,6 +6,7 @@ use crate::launcher;
 use crate::theme::{self, c, ca};
 use crate::tray::{TrayCommand, TrayController, TrayEventRaw, win32};
 use crate::tunnel::{LogEntry, LogLevel, TunnelEvent, TunnelManager, TunnelStatus};
+use crate::ui::icons::{detect_app_icon, icon_image};
 use crate::ui::text_input::TextInput;
 use async_channel::{Receiver, Sender};
 use gpui::prelude::*;
@@ -866,22 +867,22 @@ impl NaviProxyView {
                     .flex()
                     .items_center()
                     .gap(px(if compact { 8.0 } else { 11.0 }))
-                    // Sleek dual-chevron squircle brand emblem matching the .ico
+                    // Sleek dual-chevron squircle brand emblem in Royal Indigo
                     .child(
                         div()
                             .w(px(28.0))
                             .h(px(28.0))
                             .flex_shrink_0()
-                            .rounded(px(8.0))
-                            .bg(c(0x161b33))
+                            .rounded(px(8.5))
+                            .bg(c(theme::ACCENT))
                             .border_1()
-                            .border_color(ca(theme::ACCENT_SOFT, 0x66))
+                            .border_color(ca(theme::ACCENT_HOVER, 0x66))
                             .flex()
                             .items_center()
                             .justify_center()
                             .text_size(px(14.5))
                             .font_weight(FontWeight::BOLD)
-                            .text_color(c(theme::CYAN))
+                            .text_color(c(theme::ACCENT_FG))
                             .child("»"),
                     )
                     .child(
@@ -962,7 +963,7 @@ impl NaviProxyView {
                             .flex_shrink_0()
                             .whitespace_nowrap()
                             .cursor_pointer()
-                            .hover(|s| s.bg(c(theme::RAISED)))
+                            .hover(|s| s.bg(c(theme::HOVER)))
                             .child("缩到托盘")
                             .on_mouse_down(
                                 MouseButton::Left,
@@ -999,17 +1000,17 @@ impl NaviProxyView {
         if let Some(toast) = &self.toast {
             let (bg_col, border_col, dot_hex, txt_col) = if toast.is_error {
                 (
-                    ca(theme::RED, 0x18),
-                    ca(theme::RED, 0x48),
+                    c(theme::TOAST_ERR_BG),
+                    ca(theme::RED, 0x44),
                     theme::RED,
-                    c(0xfda4af),
+                    c(theme::TOAST_ERR_FG),
                 )
             } else {
                 (
-                    ca(theme::GREEN, 0x14),
-                    ca(theme::GREEN, 0x40),
+                    c(theme::TOAST_OK_BG),
+                    ca(theme::GREEN, 0x44),
                     theme::GREEN,
-                    c(0x86efac),
+                    c(theme::TOAST_OK_FG),
                 )
             };
             div()
@@ -1178,7 +1179,7 @@ impl NaviProxyView {
                                     .py(px(5.0))
                                     .rounded(px(6.5))
                                     .bg(if !is_local_fwd {
-                                        ca(theme::ACCENT, 0x2a)
+                                        ca(theme::ACCENT, 0x16)
                                     } else {
                                         c(theme::SURFACE)
                                     })
@@ -1216,7 +1217,7 @@ impl NaviProxyView {
                                     .py(px(5.0))
                                     .rounded(px(6.5))
                                     .bg(if is_local_fwd {
-                                        ca(theme::VIOLET, 0x2a)
+                                        ca(theme::VIOLET, 0x16)
                                     } else {
                                         c(theme::SURFACE)
                                     })
@@ -1513,8 +1514,10 @@ impl NaviProxyView {
                                         .truncate()
                                         .px(px(6.0))
                                         .py(px(1.5))
-                                        .rounded(px(4.0))
-                                        .bg(c(theme::CHROME))
+                                        .rounded(px(4.5))
+                                        .bg(c(theme::BG))
+                                        .border_1()
+                                        .border_color(c(theme::BORDER))
                                         .text_color(c(theme::MUTED))
                                         .child(endpoint_pill),
                                 )
@@ -1692,19 +1695,37 @@ impl NaviProxyView {
             let mut preset_row = div().flex().flex_wrap().gap(px(6.0));
             for preset in APP_PRESETS {
                 let preset_ref = preset;
+                let preset_icon = detect_app_icon(preset.name, preset.executable);
                 preset_row = preset_row.child(
                     div()
                         .px(px(9.0))
-                        .py(px(3.5))
-                        .rounded(px(6.0))
-                        .bg(ca(theme::ACCENT, 0x18))
+                        .py(px(4.5))
+                        .rounded(px(7.5))
+                        .bg(c(theme::SURFACE))
                         .border_1()
-                        .border_color(ca(theme::ACCENT_SOFT, 0x3c))
+                        .border_color(c(theme::BORDER_STRONG))
+                        .flex()
+                        .items_center()
+                        .gap(px(6.0))
+                        .flex_shrink_0()
+                        .whitespace_nowrap()
                         .text_size(px(11.5))
                         .font_weight(FontWeight::MEDIUM)
-                        .text_color(c(theme::ACCENT_SOFT))
+                        .text_color(c(theme::FG))
                         .cursor_pointer()
-                        .hover(|s| s.bg(ca(theme::ACCENT, 0x2e)))
+                        .hover(|s| {
+                            s.bg(c(theme::SELECTED))
+                                .border_color(ca(theme::ACCENT, 0x66))
+                                .text_color(c(theme::ACCENT))
+                        })
+                        .when_some(preset_icon, |d, kind| {
+                            d.child(
+                                img(ImageSource::Image(icon_image(kind)))
+                                    .w(px(15.0))
+                                    .h(px(15.0))
+                                    .flex_shrink_0(),
+                            )
+                        })
                         .child(preset.label)
                         .on_mouse_down(
                             MouseButton::Left,
@@ -1730,7 +1751,7 @@ impl NaviProxyView {
                         .py(px(4.5))
                         .rounded(px(6.0))
                         .bg(if selected {
-                            ca(theme::ACCENT, 0x28)
+                            ca(theme::ACCENT, 0x16)
                         } else {
                             c(theme::SURFACE)
                         })
@@ -1954,7 +1975,42 @@ impl NaviProxyView {
             let app_edit = app.clone();
             let has_single_inst = !app.single_instance_process.trim().is_empty();
 
-            let icon_size = if compact { px(36.0) } else { px(42.0) };
+            let icon_size = if compact { px(38.0) } else { px(44.0) };
+            let img_size = if compact { px(22.0) } else { px(26.0) };
+            let app_icon = detect_app_icon(&app.name, &app.executable);
+            let icon_badge = match app_icon {
+                Some(kind) => div()
+                    .w(icon_size)
+                    .h(icon_size)
+                    .flex_shrink_0()
+                    .rounded(px(11.0))
+                    .bg(c(theme::BG))
+                    .border_1()
+                    .border_color(c(theme::BORDER))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        img(ImageSource::Image(icon_image(kind)))
+                            .w(img_size)
+                            .h(img_size),
+                    ),
+                None => div()
+                    .w(icon_size)
+                    .h(icon_size)
+                    .flex_shrink_0()
+                    .rounded(px(11.0))
+                    .bg(ca(mono_accent, 0x16))
+                    .border_1()
+                    .border_color(ca(mono_accent, 0x3c))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .text_size(px(if compact { 15.0 } else { 17.0 }))
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(c(mono_accent))
+                    .child(mono_letter),
+            };
             let card = div()
                 .w_full()
                 .min_w_0()
@@ -1970,24 +2026,8 @@ impl NaviProxyView {
                 })
                 .flex()
                 .gap(px(if compact { 10.0 } else { 13.0 }))
-                // Left sleek monogram icon badge
-                .child(
-                    div()
-                        .w(icon_size)
-                        .h(icon_size)
-                        .flex_shrink_0()
-                        .rounded(px(10.0))
-                        .bg(ca(mono_accent, 0x1e))
-                        .border_1()
-                        .border_color(ca(mono_accent, 0x48))
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .text_size(px(if compact { 15.0 } else { 17.0 }))
-                        .font_weight(FontWeight::BOLD)
-                        .text_color(c(mono_accent))
-                        .child(mono_letter),
-                )
+                // Left app icon badge (official embedded PNG for preset apps, monogram fallback)
+                .child(icon_badge)
                 // Right card body
                 .child(
                     div()
@@ -2112,7 +2152,7 @@ impl NaviProxyView {
                                                 .px(px(7.0))
                                                 .py(px(2.5))
                                                 .rounded(px(5.0))
-                                                .bg(c(theme::CHROME))
+                                                .bg(c(theme::BG))
                                                 .border_1()
                                                 .border_color(c(theme::BORDER))
                                                 .text_size(px(11.0))
@@ -2128,7 +2168,9 @@ impl NaviProxyView {
                                                     .px(px(7.0))
                                                     .py(px(2.5))
                                                     .rounded(px(5.0))
-                                                    .bg(c(theme::CHROME))
+                                                    .bg(c(theme::BG))
+                                                    .border_1()
+                                                    .border_color(c(theme::BORDER))
                                                     .text_size(px(11.0))
                                                     .text_color(c(theme::DIM))
                                                     .child(args_txt),
@@ -2248,8 +2290,8 @@ impl NaviProxyView {
         for entry in self.logs.iter().rev().take(40) {
             let (lvl_label, lvl_col, msg_col) = match entry.level {
                 LogLevel::Info => ("INFO", theme::CYAN, theme::MUTED),
-                LogLevel::Warn => ("WARN", theme::AMBER, 0xfcd34d),
-                LogLevel::Error => ("ERR ", theme::RED, 0xfda4af),
+                LogLevel::Warn => ("WARN", theme::AMBER, theme::LOG_WARN_FG),
+                LogLevel::Error => ("ERR ", theme::RED, theme::LOG_ERR_FG),
             };
             log_rows = log_rows.child(
                 div()
@@ -2280,7 +2322,9 @@ impl NaviProxyView {
                         div()
                             .px(px(6.0))
                             .rounded(px(4.0))
-                            .bg(c(theme::SURFACE))
+                            .bg(c(theme::BG))
+                            .border_1()
+                            .border_color(c(theme::BORDER))
                             .text_size(px(10.5))
                             .text_color(c(theme::ACCENT_SOFT))
                             .flex_shrink_0()
@@ -2447,7 +2491,7 @@ fn app_monogram(name: &str) -> (String, u32) {
     } else if lower.contains("cursor") {
         theme::CYAN
     } else if lower.contains("code") {
-        0x60a5fa
+        0x2563eb
     } else if lower.contains("chrome") || lower.contains("edge") {
         theme::VIOLET
     } else if lower.contains("term") || lower.contains("wt") || lower.contains("shell") {
@@ -2487,7 +2531,7 @@ fn header_ghost_btn(label: &'static str) -> Div {
         .text_size(px(12.0))
         .text_color(c(theme::MUTED))
         .cursor_pointer()
-        .hover(|s| s.bg(c(theme::SURFACE)).text_color(c(theme::FG)))
+        .hover(|s| s.bg(c(theme::HOVER)).text_color(c(theme::FG)))
         .child(label)
 }
 
@@ -2498,14 +2542,14 @@ fn tinted_btn(label: &'static str, accent_hex: u32) -> Div {
         .rounded(px(6.5))
         .flex_shrink_0()
         .whitespace_nowrap()
-        .bg(ca(accent_hex, 0x1a))
+        .bg(ca(accent_hex, 0x14))
         .border_1()
-        .border_color(ca(accent_hex, 0x42))
+        .border_color(ca(accent_hex, 0x3a))
         .text_size(px(12.0))
         .font_weight(FontWeight::MEDIUM)
         .text_color(c(accent_hex))
         .cursor_pointer()
-        .hover(move |s| s.bg(ca(accent_hex, 0x2e)))
+        .hover(move |s| s.bg(ca(accent_hex, 0x24)))
         .child(label)
 }
 
@@ -2516,14 +2560,14 @@ fn secondary_btn(label: &'static str) -> Div {
         .rounded(px(7.0))
         .flex_shrink_0()
         .whitespace_nowrap()
-        .bg(c(theme::RAISED))
+        .bg(c(theme::SURFACE))
         .border_1()
         .border_color(c(theme::BORDER_STRONG))
         .text_size(px(12.0))
         .font_weight(FontWeight::MEDIUM)
-        .text_color(c(theme::MUTED))
+        .text_color(c(theme::FG))
         .cursor_pointer()
-        .hover(|s| s.bg(c(theme::HOVER)).text_color(c(theme::FG)))
+        .hover(|s| s.bg(c(theme::HOVER)))
         .child(label)
 }
 

@@ -447,7 +447,7 @@ impl Render for TextInput {
                     .when(!selected.is_empty(), |d| {
                         d.child(
                             div()
-                                .bg(ca(theme::ACCENT, 0x45))
+                                .bg(ca(theme::ACCENT, 0x26))
                                 .text_color(c(theme::FG))
                                 .child(selected),
                         )

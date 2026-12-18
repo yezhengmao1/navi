@@ -463,6 +463,15 @@ pub const APP_PRESETS: &[AppPreset] = &[
         single_instance: "",
     },
     AppPreset {
+        label: "Edge",
+        name: "Edge (代理)",
+        executable: "%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe",
+        args: "--proxy-server={proxy} --user-data-dir=%TEMP%\\navi-edge-proxy",
+        inject_proxy_env: false,
+        unset_env: "",
+        single_instance: "",
+    },
+    AppPreset {
         label: "代理终端",
         name: "Windows Terminal (代理)",
         executable: "%LOCALAPPDATA%\\Microsoft\\WindowsApps\\wt.exe",

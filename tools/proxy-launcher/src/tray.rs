@@ -398,7 +398,7 @@ pub mod win32 {
         }
     }
 
-    /// Enable Windows 10/11 immersive dark titlebar matching `#090B10`
+    /// Enable Windows 10/11 porcelain light titlebar matching `#FAFBFD`
     /// and apply the embedded resource #1 icon to the titlebar & taskbar.
     pub fn style_native_window(hwnd_raw: isize) {
         if hwnd_raw == 0 {
@@ -406,20 +406,28 @@ pub mod win32 {
         }
         unsafe {
             let hwnd = hwnd_raw as HWND;
-            // DWMWA_USE_IMMERSIVE_DARK_MODE = 20 (Win10 2004+ / Win11)
-            let dark: i32 = 1;
+            // DWMWA_USE_IMMERSIVE_DARK_MODE = 20 (0 = light mode)
+            let dark: i32 = 0;
             let _ = DwmSetWindowAttribute(
                 hwnd,
                 20,
                 &dark as *const i32 as *const _,
                 std::mem::size_of::<i32>() as u32,
             );
-            // DWMWA_CAPTION_COLOR = 35 (Win11): COLORREF is 0x00BBGGRR for #090B10
-            let caption_bgr: u32 = 0x0010_0B09;
+            // DWMWA_CAPTION_COLOR = 35 (Win11): COLORREF is 0x00BBGGRR for #FAFBFD
+            let caption_bgr: u32 = 0x00FD_FBFA;
             let _ = DwmSetWindowAttribute(
                 hwnd,
                 35,
                 &caption_bgr as *const u32 as *const _,
+                std::mem::size_of::<u32>() as u32,
+            );
+            // DWMWA_TEXT_COLOR = 36 (Win11): COLORREF is 0x00BBGGRR for #0F172A
+            let text_bgr: u32 = 0x002A_170F;
+            let _ = DwmSetWindowAttribute(
+                hwnd,
+                36,
+                &text_bgr as *const u32 as *const _,
                 std::mem::size_of::<u32>() as u32,
             );
 
