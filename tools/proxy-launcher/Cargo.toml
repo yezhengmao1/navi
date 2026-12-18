@@ -1,6 +1,6 @@
 [package]
 name = "navi-proxy"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 description = "General-purpose SSH SOCKS5 proxy tunnel manager and per-process app launcher built with GPUI"
 

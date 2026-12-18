@@ -1,0 +1,6 @@
+/dist/
+/bundle/
+*.exe
+*.zip
+/herdr-share
+/herdr-share-*

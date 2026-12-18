@@ -33,7 +33,23 @@ fn main() {
     }
 
     gpui_platform::application().run(|cx: &mut App| {
-        let bounds = Bounds::centered(None, size(px(960.0), px(660.0)), cx);
+        let (win_w, win_h) = match cx.primary_display() {
+            Some(display) => {
+                let vis = display.visible_bounds().size;
+                let vw: f32 = vis.width.into();
+                let vh: f32 = vis.height.into();
+                if vw > 100.0 && vh > 100.0 {
+                    (
+                        px((vw - 48.0).clamp(520.0, 940.0)),
+                        px((vh - 72.0).clamp(400.0, 620.0)),
+                    )
+                } else {
+                    (px(940.0), px(620.0))
+                }
+            }
+            None => (px(940.0), px(620.0)),
+        };
+        let bounds = Bounds::centered(None, size(win_w, win_h), cx);
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
             titlebar: Some(TitlebarOptions {
@@ -41,7 +57,7 @@ fn main() {
                 appears_transparent: false,
                 ..Default::default()
             }),
-            window_min_size: Some(size(px(760.0), px(500.0))),
+            window_min_size: Some(size(px(560.0), px(420.0))),
             ..Default::default()
         };
 

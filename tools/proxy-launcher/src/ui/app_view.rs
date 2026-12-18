@@ -64,6 +64,9 @@ pub struct NaviProxyView {
     allow_quit: Arc<AtomicBool>,
     tray: Option<TrayController>,
     tunnel_tx: Sender<TunnelEvent>,
+    tunnels_scroll: ScrollHandle,
+    apps_scroll: ScrollHandle,
+    logs_scroll: ScrollHandle,
 }
 
 impl NaviProxyView {
@@ -148,7 +151,7 @@ impl NaviProxyView {
             statuses,
             logs: VecDeque::with_capacity(MAX_LOGS),
             selected_tunnel_id,
-            logs_expanded: true,
+            logs_expanded: false,
             toast,
             launching_app_id: None,
             tunnel_form: None,
@@ -157,6 +160,9 @@ impl NaviProxyView {
             allow_quit,
             tray,
             tunnel_tx,
+            tunnels_scroll: ScrollHandle::new(),
+            apps_scroll: ScrollHandle::new(),
+            logs_scroll: ScrollHandle::new(),
         }
     }
 
@@ -808,7 +814,7 @@ impl NaviProxyView {
     // -----------------------------------------------------------------------
     // UI Sections — Obsidian Glass & Electric Indigo
     // -----------------------------------------------------------------------
-    fn render_header(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render_header(&self, compact: bool, cx: &mut Context<Self>) -> impl IntoElement {
         let total_tunnels = self.config.tunnels.len();
         let online_tunnels = self
             .config
@@ -839,65 +845,78 @@ impl NaviProxyView {
         };
 
         div()
-            .h(px(56.0))
-            .px(px(18.0))
+            .h(px(50.0))
+            .w_full()
+            .min_w_0()
+            .flex_shrink_0()
+            .overflow_hidden()
+            .px(px(if compact { 12.0 } else { 18.0 }))
             .bg(c(theme::CHROME))
             .border_b_1()
             .border_color(c(theme::BORDER))
             .flex()
             .items_center()
             .justify_between()
+            .gap(px(8.0))
             .child(
                 div()
+                    .flex_1()
+                    .min_w_0()
+                    .overflow_hidden()
                     .flex()
                     .items_center()
-                    .gap(px(12.0))
+                    .gap(px(if compact { 8.0 } else { 11.0 }))
                     // Sleek dual-chevron squircle brand emblem matching the .ico
                     .child(
                         div()
-                            .w(px(30.0))
-                            .h(px(30.0))
-                            .rounded(px(9.0))
+                            .w(px(28.0))
+                            .h(px(28.0))
+                            .flex_shrink_0()
+                            .rounded(px(8.0))
                             .bg(c(0x161b33))
                             .border_1()
                             .border_color(ca(theme::ACCENT_SOFT, 0x66))
                             .flex()
                             .items_center()
                             .justify_center()
-                            .text_size(px(15.0))
+                            .text_size(px(14.5))
                             .font_weight(FontWeight::BOLD)
                             .text_color(c(theme::CYAN))
                             .child("»"),
                     )
                     .child(
                         div()
+                            .min_w_0()
                             .flex()
                             .items_center()
-                            .gap(px(10.0))
+                            .gap(px(8.0))
                             .child(
                                 div()
-                                    .text_size(px(15.0))
+                                    .text_size(px(if compact { 14.0 } else { 15.0 }))
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(c(theme::FG))
+                                    .whitespace_nowrap()
                                     .child("Navi Proxy"),
                             )
                             .child(
                                 div()
-                                    .px(px(9.0))
-                                    .py(px(3.0))
+                                    .px(px(8.0))
+                                    .py(px(2.5))
                                     .rounded(px(99.0))
                                     .bg(pill_bg)
                                     .border_1()
                                     .border_color(pill_border)
+                                    .flex_shrink_0()
                                     .flex()
                                     .items_center()
-                                    .gap(px(6.0))
+                                    .gap(px(5.0))
                                     .child(glow_dot(pill_dot))
                                     .child(
                                         div()
-                                            .text_size(px(11.5))
+                                            .text_size(px(11.0))
                                             .font_weight(FontWeight::MEDIUM)
                                             .text_color(c(pill_text_col))
+                                            .whitespace_nowrap()
                                             .child(format!("{online_tunnels}/{total_tunnels} 在线")),
                                     ),
                             ),
@@ -905,9 +924,10 @@ impl NaviProxyView {
             )
             .child(
                 div()
+                    .flex_shrink_0()
                     .flex()
                     .items_center()
-                    .gap(px(6.0))
+                    .gap(px(if compact { 4.0 } else { 6.0 }))
                     .child(header_ghost_btn("配置文件").on_mouse_down(
                         MouseButton::Left,
                         cx.listener(|this, _, _, cx| {
@@ -920,11 +940,18 @@ impl NaviProxyView {
                         MouseButton::Left,
                         cx.listener(|this, _, _, cx| this.reload_config_from_disk(cx)),
                     ))
-                    .child(div().w(px(1.0)).h(px(16.0)).mx(px(4.0)).bg(c(theme::BORDER)))
                     .child(
                         div()
-                            .px(px(11.0))
-                            .py(px(5.5))
+                            .w(px(1.0))
+                            .h(px(16.0))
+                            .mx(px(if compact { 2.0 } else { 4.0 }))
+                            .flex_shrink_0()
+                            .bg(c(theme::BORDER)),
+                    )
+                    .child(
+                        div()
+                            .px(px(if compact { 9.0 } else { 11.0 }))
+                            .py(px(5.0))
                             .rounded(px(7.0))
                             .bg(c(theme::SURFACE))
                             .border_1()
@@ -932,6 +959,8 @@ impl NaviProxyView {
                             .text_size(px(12.0))
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(c(theme::FG))
+                            .flex_shrink_0()
+                            .whitespace_nowrap()
                             .cursor_pointer()
                             .hover(|s| s.bg(c(theme::RAISED)))
                             .child("缩到托盘")
@@ -944,8 +973,8 @@ impl NaviProxyView {
                     )
                     .child(
                         div()
-                            .px(px(10.0))
-                            .py(px(5.5))
+                            .px(px(if compact { 8.0 } else { 10.0 }))
+                            .py(px(5.0))
                             .rounded(px(7.0))
                             .bg(ca(theme::RED, 0x16))
                             .border_1()
@@ -953,6 +982,8 @@ impl NaviProxyView {
                             .text_size(px(12.0))
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(c(theme::RED))
+                            .flex_shrink_0()
+                            .whitespace_nowrap()
                             .cursor_pointer()
                             .hover(|s| s.bg(ca(theme::RED, 0x28)))
                             .child("退出")
@@ -982,25 +1013,46 @@ impl NaviProxyView {
                 )
             };
             div()
-                .px(px(18.0))
-                .py(px(8.0))
+                .w_full()
+                .min_w_0()
+                .flex_shrink_0()
+                .px(px(16.0))
+                .py(px(7.0))
                 .bg(bg_col)
                 .border_b_1()
                 .border_color(border_col)
                 .flex()
                 .items_center()
                 .justify_between()
+                .gap(px(8.0))
                 .child(
                     div()
+                        .flex_1()
+                        .min_w_0()
                         .flex()
                         .items_center()
                         .gap(px(8.0))
-                        .child(div().w(px(6.0)).h(px(6.0)).rounded(px(99.0)).bg(c(dot_hex)))
-                        .child(div().text_size(px(12.5)).text_color(txt_col).child(toast.text.clone())),
+                        .child(
+                            div()
+                                .w(px(6.0))
+                                .h(px(6.0))
+                                .flex_shrink_0()
+                                .rounded(px(99.0))
+                                .bg(c(dot_hex)),
+                        )
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .text_size(px(12.0))
+                                .text_color(txt_col)
+                                .child(toast.text.clone()),
+                        ),
                 )
                 .child(
                     div()
                         .px(px(6.0))
+                        .flex_shrink_0()
                         .cursor_pointer()
                         .text_size(px(12.0))
                         .text_color(c(theme::DIM))
@@ -1020,8 +1072,13 @@ impl NaviProxyView {
         }
     }
 
-    fn render_tunnels_sidebar(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut list = div().flex().flex_col().gap(px(9.0));
+    fn render_tunnels_sidebar(
+        &self,
+        sidebar_width: Option<Pixels>,
+        compact: bool,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let mut list = div().w_full().min_w_0().flex().flex_col().gap(px(9.0));
 
         if let Some(form) = &self.tunnel_form {
             let title = if form.editing_id.is_some() {
@@ -1064,7 +1121,9 @@ impl NaviProxyView {
             let is_local_fwd = form_mode == TunnelMode::LocalForward;
             list = list.child(
                 div()
-                    .p(px(14.0))
+                    .w_full()
+                    .min_w_0()
+                    .p(px(12.0))
                     .rounded(px(11.0))
                     .bg(c(theme::RAISED))
                     .border_1()
@@ -1074,10 +1133,39 @@ impl NaviProxyView {
                     .gap(px(9.0))
                     .child(
                         div()
-                            .text_size(px(13.0))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(c(theme::FG))
-                            .child(title),
+                            .w_full()
+                            .min_w_0()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .gap(px(8.0))
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .truncate()
+                                    .text_size(px(13.0))
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(c(theme::FG))
+                                    .child(title),
+                            )
+                            .child(
+                                div()
+                                    .flex_shrink_0()
+                                    .flex()
+                                    .items_center()
+                                    .gap(px(5.0))
+                                    .child(ghost_btn("取消", theme::MUTED).on_mouse_down(
+                                        MouseButton::Left,
+                                        cx.listener(|this, _, _, cx| {
+                                            this.tunnel_form = None;
+                                            cx.notify();
+                                        }),
+                                    ))
+                                    .child(primary_btn("保存").on_mouse_down(
+                                        MouseButton::Left,
+                                        cx.listener(|this, _, _, cx| this.save_tunnel_form(cx)),
+                                    )),
+                            ),
                     )
                     // Mode switcher: SOCKS5 (-D) vs Local Port Forward (-L)
                     .child(
@@ -1171,8 +1259,25 @@ impl NaviProxyView {
                                 .child(host_chips),
                         )
                     })
-                    .child(field_group("SSH Host 别名", form.ssh_host.clone()))
-                    .child(field_group("显示名称", form.name.clone()))
+                    .child(
+                        div()
+                            .w_full()
+                            .min_w_0()
+                            .flex()
+                            .gap(px(8.0))
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .child(field_group("SSH Host 别名", form.ssh_host.clone())),
+                            )
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .child(field_group("显示名称", form.name.clone())),
+                            ),
+                    )
                     .child(field_group(
                         if is_local_fwd {
                             "本地监听端口"
@@ -1186,14 +1291,17 @@ impl NaviProxyView {
                             div()
                                 .flex()
                                 .gap(px(8.0))
+                                .min_w_0()
                                 .child(
                                     div()
                                         .flex_1()
+                                        .min_w_0()
                                         .child(field_group("远端目标 IP", form.remote_host.clone())),
                                 )
                                 .child(
                                     div()
                                         .flex_1()
+                                        .min_w_0()
                                         .child(field_group("远端端口", form.remote_port.clone())),
                                 ),
                         )
@@ -1293,7 +1401,10 @@ impl NaviProxyView {
             };
 
             let card = div()
-                .p(px(13.0))
+                .w_full()
+                .min_w_0()
+                .overflow_hidden()
+                .p(px(11.0))
                 .rounded(px(11.0))
                 .bg(if is_selected {
                     c(theme::SELECTED)
@@ -1326,24 +1437,28 @@ impl NaviProxyView {
                 )
                 .child(
                     div()
+                        .w_full()
+                        .min_w_0()
                         .flex()
                         .items_center()
                         .justify_between()
                         .gap(px(6.0))
                         .child(
                             div()
+                                .flex_1()
+                                .min_w_0()
+                                .overflow_hidden()
                                 .flex()
                                 .items_center()
-                                .gap(px(7.0))
-                                .min_w_0()
+                                .gap(px(6.0))
                                 .child(glow_dot(status_hex))
                                 .child(
                                     div()
+                                        .min_w_0()
+                                        .truncate()
                                         .text_size(px(13.0))
                                         .font_weight(FontWeight::SEMIBOLD)
                                         .text_color(c(theme::FG))
-                                        .overflow_hidden()
-                                        .whitespace_nowrap()
                                         .child(t.name.clone()),
                                 )
                                 .child(
@@ -1356,12 +1471,13 @@ impl NaviProxyView {
                                         .font_weight(FontWeight::SEMIBOLD)
                                         .text_color(c(mode_col))
                                         .flex_shrink_0()
+                                        .whitespace_nowrap()
                                         .child(mode_badge),
                                 ),
                         )
                         .child(
                             div()
-                                .px(px(7.5))
+                                .px(px(7.0))
                                 .py(px(2.0))
                                 .rounded(px(99.0))
                                 .bg(ca(status_hex, 0x1a))
@@ -1369,24 +1485,32 @@ impl NaviProxyView {
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(c(status_hex))
                                 .flex_shrink_0()
+                                .whitespace_nowrap()
                                 .child(st.label()),
                         ),
                 )
                 .child(
                     div()
+                        .w_full()
+                        .min_w_0()
                         .flex()
                         .items_center()
                         .justify_between()
                         .gap(px(6.0))
                         .child(
                             div()
+                                .flex_1()
+                                .min_w_0()
+                                .overflow_hidden()
                                 .flex()
                                 .items_center()
-                                .gap(px(6.0))
+                                .gap(px(5.0))
                                 .text_size(px(11.0))
                                 .text_color(c(theme::DIM))
                                 .child(
                                     div()
+                                        .min_w_0()
+                                        .truncate()
                                         .px(px(6.0))
                                         .py(px(1.5))
                                         .rounded(px(4.0))
@@ -1394,7 +1518,12 @@ impl NaviProxyView {
                                         .text_color(c(theme::MUTED))
                                         .child(endpoint_pill),
                                 )
-                                .child(format!("via {}", t.ssh_host)),
+                                .child(
+                                    div()
+                                        .min_w_0()
+                                        .truncate()
+                                        .child(format!("via {}", t.ssh_host)),
+                                ),
                         )
                         .child(ghost_btn("复制", theme::CYAN).on_mouse_down(
                             MouseButton::Left,
@@ -1407,15 +1536,20 @@ impl NaviProxyView {
                 )
                 .child(
                     div()
+                        .w_full()
+                        .min_w_0()
                         .flex()
+                        .flex_wrap()
                         .items_center()
                         .justify_between()
+                        .gap(px(6.0))
                         .pt(px(2.0))
                         .child(
                             div()
                                 .flex()
                                 .items_center()
-                                .gap(px(6.0))
+                                .gap(px(5.0))
+                                .flex_shrink_0()
                                 .child(
                                     tinted_btn(
                                         if is_active { "停止" } else { "启动" },
@@ -1444,6 +1578,7 @@ impl NaviProxyView {
                                 .flex()
                                 .items_center()
                                 .gap(px(2.0))
+                                .flex_shrink_0()
                                 .child(ghost_btn("编辑", theme::MUTED).on_mouse_down(
                                     MouseButton::Left,
                                     cx.listener(move |this, _, _, cx| {
@@ -1464,24 +1599,48 @@ impl NaviProxyView {
             list = list.child(card);
         }
 
-        div()
-            .w(px(326.0))
+        let mut container = div()
             .flex_shrink_0()
             .min_h_0()
+            .min_w_0()
+            .overflow_hidden()
             .bg(c(theme::SIDEBAR))
-            .border_r_1()
-            .border_color(c(theme::BORDER))
-            .p(px(16.0))
+            .p(px(if compact { 12.0 } else { 14.0 }))
             .flex()
             .flex_col()
-            .gap(px(12.0))
+            .gap(px(10.0));
+
+        container = match sidebar_width {
+            Some(w) => container.w(w).border_r_1().border_color(c(theme::BORDER)),
+            None => {
+                let stacked_h = if self.tunnel_form.is_some() {
+                    px(260.0)
+                } else {
+                    px(196.0)
+                };
+                container
+                    .w_full()
+                    .h(stacked_h)
+                    .border_b_1()
+                    .border_color(c(theme::BORDER))
+            }
+        };
+
+        container
             .child(
                 div()
+                    .w_full()
+                    .min_w_0()
+                    .flex_shrink_0()
                     .flex()
                     .items_center()
                     .justify_between()
+                    .gap(px(8.0))
                     .child(
                         div()
+                            .flex_1()
+                            .min_w_0()
+                            .overflow_hidden()
                             .flex()
                             .flex_col()
                             .gap(px(1.0))
@@ -1490,13 +1649,15 @@ impl NaviProxyView {
                                     .text_size(px(13.0))
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(c(theme::FG))
+                                    .truncate()
                                     .child("SSH 隧道"),
                             )
                             .child(
                                 div()
                                     .text_size(px(11.0))
                                     .text_color(c(theme::DIM))
-                                    .child("SOCKS5 代理 (-D) · 端口转发 (-L)"),
+                                    .truncate()
+                                    .child("SOCKS5 (-D) · 端口转发 (-L)"),
                             ),
                     )
                     .child(tinted_btn("+ 新增", theme::ACCENT_SOFT).on_mouse_down(
@@ -1509,14 +1670,17 @@ impl NaviProxyView {
                     .id("tunnels-scroll")
                     .flex_1()
                     .min_h_0()
+                    .min_w_0()
+                    .w_full()
                     .overflow_y_scroll()
+                    .track_scroll(&self.tunnels_scroll)
                     .pr(px(2.0))
                     .child(list),
             )
     }
 
-    fn render_apps_workspace(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut list = div().flex().flex_col().gap(px(12.0));
+    fn render_apps_workspace(&self, compact: bool, cx: &mut Context<Self>) -> impl IntoElement {
+        let mut list = div().w_full().min_w_0().flex().flex_col().gap(px(11.0));
 
         if let Some(form) = &self.app_form {
             let title = if form.editing_id.is_some() {
@@ -1605,7 +1769,9 @@ impl NaviProxyView {
 
             list = list.child(
                 div()
-                    .p(px(16.0))
+                    .w_full()
+                    .min_w_0()
+                    .p(px(14.0))
                     .rounded(px(12.0))
                     .bg(c(theme::RAISED))
                     .border_1()
@@ -1615,10 +1781,39 @@ impl NaviProxyView {
                     .gap(px(10.0))
                     .child(
                         div()
-                            .text_size(px(14.0))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(c(theme::FG))
-                            .child(title),
+                            .w_full()
+                            .min_w_0()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .gap(px(8.0))
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .truncate()
+                                    .text_size(px(14.0))
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(c(theme::FG))
+                                    .child(title),
+                            )
+                            .child(
+                                div()
+                                    .flex_shrink_0()
+                                    .flex()
+                                    .items_center()
+                                    .gap(px(6.0))
+                                    .child(secondary_btn("取消").on_mouse_down(
+                                        MouseButton::Left,
+                                        cx.listener(|this, _, _, cx| {
+                                            this.app_form = None;
+                                            cx.notify();
+                                        }),
+                                    ))
+                                    .child(primary_btn("保存应用").on_mouse_down(
+                                        MouseButton::Left,
+                                        cx.listener(|this, _, _, cx| this.save_app_form(cx)),
+                                    )),
+                            ),
                     )
                     .child(
                         div()
@@ -1660,6 +1855,8 @@ impl NaviProxyView {
                             .child(checkbox_box(inject_env))
                             .child(
                                 div()
+                                    .flex_1()
+                                    .min_w_0()
                                     .text_size(px(12.0))
                                     .text_color(c(theme::MUTED))
                                     .child("注入进程级 HTTP_PROXY / HTTPS_PROXY / ALL_PROXY 与 NO_PROXY"),
@@ -1667,13 +1864,16 @@ impl NaviProxyView {
                     )
                     .child(
                         div()
+                            .w_full()
+                            .min_w_0()
                             .flex()
+                            .flex_wrap()
                             .gap(px(10.0))
-                            .child(div().flex_1().child(field_group(
+                            .child(div().flex_1().min_w(px(180.0)).child(field_group(
                                 "清除环境变量（逗号分隔）",
                                 form.unset_env.clone(),
                             )))
-                            .child(div().flex_1().child(field_group(
+                            .child(div().flex_1().min_w(px(180.0)).child(field_group(
                                 "单实例进程名（可选）",
                                 form.single_instance.clone(),
                             ))),
@@ -1754,8 +1954,12 @@ impl NaviProxyView {
             let app_edit = app.clone();
             let has_single_inst = !app.single_instance_process.trim().is_empty();
 
+            let icon_size = if compact { px(36.0) } else { px(42.0) };
             let card = div()
-                .p(px(16.0))
+                .w_full()
+                .min_w_0()
+                .overflow_hidden()
+                .p(px(if compact { 12.0 } else { 15.0 }))
                 .rounded(px(12.0))
                 .bg(c(theme::SURFACE))
                 .border_1()
@@ -1765,21 +1969,21 @@ impl NaviProxyView {
                         .border_color(c(theme::BORDER_STRONG))
                 })
                 .flex()
-                .gap(px(14.0))
+                .gap(px(if compact { 10.0 } else { 13.0 }))
                 // Left sleek monogram icon badge
                 .child(
                     div()
-                        .w(px(42.0))
-                        .h(px(42.0))
+                        .w(icon_size)
+                        .h(icon_size)
                         .flex_shrink_0()
-                        .rounded(px(11.0))
+                        .rounded(px(10.0))
                         .bg(ca(mono_accent, 0x1e))
                         .border_1()
                         .border_color(ca(mono_accent, 0x48))
                         .flex()
                         .items_center()
                         .justify_center()
-                        .text_size(px(17.0))
+                        .text_size(px(if compact { 15.0 } else { 17.0 }))
                         .font_weight(FontWeight::BOLD)
                         .text_color(c(mono_accent))
                         .child(mono_letter),
@@ -1789,47 +1993,62 @@ impl NaviProxyView {
                     div()
                         .flex_1()
                         .min_w_0()
+                        .overflow_hidden()
                         .flex()
                         .flex_col()
-                        .gap(px(7.0))
+                        .gap(px(6.0))
                         // Top row: Name + bound tunnel pill + edit/delete
                         .child(
                             div()
+                                .w_full()
+                                .min_w_0()
                                 .flex()
                                 .items_center()
                                 .justify_between()
+                                .gap(px(6.0))
                                 .child(
                                     div()
+                                        .flex_1()
+                                        .min_w_0()
+                                        .overflow_hidden()
                                         .flex()
+                                        .flex_wrap()
                                         .items_center()
-                                        .gap(px(9.0))
+                                        .gap(px(7.0))
                                         .child(
                                             div()
-                                                .text_size(px(15.0))
+                                                .min_w_0()
+                                                .truncate()
+                                                .text_size(px(14.5))
                                                 .font_weight(FontWeight::SEMIBOLD)
                                                 .text_color(c(theme::FG))
                                                 .child(app.name.clone()),
                                         )
                                         .child(
                                             div()
-                                                .px(px(8.0))
-                                                .py(px(2.5))
+                                                .max_w_full()
+                                                .overflow_hidden()
+                                                .px(px(7.5))
+                                                .py(px(2.0))
                                                 .rounded(px(99.0))
                                                 .bg(ca(tunnel_dot_hex, 0x16))
                                                 .border_1()
                                                 .border_color(ca(tunnel_dot_hex, 0x38))
                                                 .flex()
                                                 .items_center()
-                                                .gap(px(5.5))
+                                                .gap(px(5.0))
                                                 .child(
                                                     div()
                                                         .w(px(6.0))
                                                         .h(px(6.0))
+                                                        .flex_shrink_0()
                                                         .rounded(px(99.0))
                                                         .bg(c(tunnel_dot_hex)),
                                                 )
                                                 .child(
                                                     div()
+                                                        .min_w_0()
+                                                        .truncate()
                                                         .text_size(px(11.0))
                                                         .font_weight(FontWeight::MEDIUM)
                                                         .text_color(c(tunnel_dot_hex))
@@ -1839,6 +2058,7 @@ impl NaviProxyView {
                                 )
                                 .child(
                                     div()
+                                        .flex_shrink_0()
                                         .flex()
                                         .items_center()
                                         .gap(px(2.0))
@@ -1859,26 +2079,36 @@ impl NaviProxyView {
                         // Path row
                         .child(
                             div()
+                                .w_full()
+                                .min_w_0()
+                                .truncate()
                                 .text_size(px(11.5))
                                 .text_color(c(theme::DIM))
-                                .overflow_hidden()
-                                .whitespace_nowrap()
                                 .child(app.executable.clone()),
                         )
-                        // Bottom chips + Launch CTA row
+                        // Bottom chips + Launch CTA row (wraps cleanly so buttons never clip!)
                         .child(
                             div()
+                                .w_full()
+                                .min_w_0()
                                 .flex()
+                                .flex_wrap()
                                 .items_center()
                                 .justify_between()
+                                .gap(px(8.0))
                                 .pt(px(4.0))
                                 .child(
                                     div()
+                                        .min_w_0()
+                                        .max_w_full()
                                         .flex()
+                                        .flex_wrap()
                                         .items_center()
                                         .gap(px(6.0))
                                         .child(
                                             div()
+                                                .flex_shrink_0()
+                                                .whitespace_nowrap()
                                                 .px(px(7.0))
                                                 .py(px(2.5))
                                                 .rounded(px(5.0))
@@ -1892,6 +2122,9 @@ impl NaviProxyView {
                                         .when_some(args_preview, |d, args_txt| {
                                             d.child(
                                                 div()
+                                                    .min_w_0()
+                                                    .max_w_full()
+                                                    .truncate()
                                                     .px(px(7.0))
                                                     .py(px(2.5))
                                                     .rounded(px(5.0))
@@ -1904,9 +2137,11 @@ impl NaviProxyView {
                                 )
                                 .child(
                                     div()
+                                        .flex_shrink_0()
                                         .flex()
+                                        .flex_wrap()
                                         .items_center()
-                                        .gap(px(8.0))
+                                        .gap(px(6.0))
                                         .when(has_single_inst, |d| {
                                             d.child(secondary_btn("重启并挂代理").on_mouse_down(
                                                 MouseButton::Left,
@@ -1946,18 +2181,27 @@ impl NaviProxyView {
         div()
             .flex_1()
             .min_h_0()
+            .min_w_0()
+            .overflow_hidden()
             .bg(c(theme::BG))
-            .p(px(22.0))
+            .p(px(if compact { 14.0 } else { 18.0 }))
             .flex()
             .flex_col()
-            .gap(px(14.0))
+            .gap(px(12.0))
             .child(
                 div()
+                    .w_full()
+                    .min_w_0()
+                    .flex_shrink_0()
                     .flex()
                     .items_center()
                     .justify_between()
+                    .gap(px(8.0))
                     .child(
                         div()
+                            .flex_1()
+                            .min_w_0()
+                            .overflow_hidden()
                             .flex()
                             .flex_col()
                             .gap(px(2.0))
@@ -1966,12 +2210,14 @@ impl NaviProxyView {
                                     .text_size(px(14.5))
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(c(theme::FG))
+                                    .truncate()
                                     .child("代理应用"),
                             )
                             .child(
                                 div()
                                     .text_size(px(11.5))
                                     .text_color(c(theme::DIM))
+                                    .truncate()
                                     .child("仅作用于拉起的子进程树，不修改 Windows 系统代理"),
                             ),
                     )
@@ -1985,17 +2231,20 @@ impl NaviProxyView {
                     .id("apps-scroll")
                     .flex_1()
                     .min_h_0()
+                    .min_w_0()
+                    .w_full()
                     .overflow_y_scroll()
+                    .track_scroll(&self.apps_scroll)
                     .pr(px(2.0))
                     .child(list),
             )
     }
 
-    fn render_logs_drawer(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render_logs_drawer(&self, is_short: bool, cx: &mut Context<Self>) -> impl IntoElement {
         let total = self.logs.len();
         let expanded = self.logs_expanded;
 
-        let mut log_rows = div().flex().flex_col().gap(px(4.0));
+        let mut log_rows = div().w_full().min_w_0().flex().flex_col().gap(px(4.0));
         for entry in self.logs.iter().rev().take(40) {
             let (lvl_label, lvl_col, msg_col) = match entry.level {
                 LogLevel::Info => ("INFO", theme::CYAN, theme::MUTED),
@@ -2004,6 +2253,8 @@ impl NaviProxyView {
             };
             log_rows = log_rows.child(
                 div()
+                    .w_full()
+                    .min_w_0()
                     .flex()
                     .items_center()
                     .gap(px(8.0))
@@ -2037,9 +2288,10 @@ impl NaviProxyView {
                     )
                     .child(
                         div()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
                             .text_color(c(msg_col))
-                            .overflow_hidden()
-                            .whitespace_nowrap()
                             .child(entry.message.clone()),
                     ),
             );
@@ -2055,6 +2307,10 @@ impl NaviProxyView {
         }
 
         div()
+            .w_full()
+            .min_w_0()
+            .flex_shrink_0()
+            .overflow_hidden()
             .bg(c(theme::CHROME))
             .border_t_1()
             .border_color(c(theme::BORDER))
@@ -2062,13 +2318,19 @@ impl NaviProxyView {
             .flex_col()
             .child(
                 div()
-                    .h(px(36.0))
-                    .px(px(18.0))
+                    .h(px(34.0))
+                    .w_full()
+                    .min_w_0()
+                    .px(px(16.0))
                     .flex()
                     .items_center()
                     .justify_between()
+                    .gap(px(8.0))
                     .child(
                         div()
+                            .flex_1()
+                            .min_w_0()
+                            .overflow_hidden()
                             .flex()
                             .items_center()
                             .gap(px(10.0))
@@ -2082,6 +2344,8 @@ impl NaviProxyView {
                             )
                             .child(
                                 div()
+                                    .flex_shrink_0()
+                                    .whitespace_nowrap()
                                     .text_size(px(12.0))
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_color(c(theme::MUTED))
@@ -2092,6 +2356,8 @@ impl NaviProxyView {
                             )
                             .child(
                                 div()
+                                    .min_w_0()
+                                    .truncate()
                                     .text_size(px(11.0))
                                     .text_color(c(theme::DIM))
                                     .child("关闭窗口自动缩入右下角托盘 · 不中断隧道"),
@@ -2110,10 +2376,13 @@ impl NaviProxyView {
                 d.child(
                     div()
                         .id("logs-scroll")
-                        .h(px(136.0))
-                        .px(px(18.0))
+                        .w_full()
+                        .min_w_0()
+                        .h(px(if is_short { 96.0 } else { 124.0 }))
+                        .px(px(16.0))
                         .pb(px(10.0))
                         .overflow_y_scroll()
+                        .track_scroll(&self.logs_scroll)
                         .child(log_rows),
                 )
             })
@@ -2121,25 +2390,50 @@ impl NaviProxyView {
 }
 
 impl Render for NaviProxyView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let viewport = window.viewport_size();
+        let width_f32: f32 = viewport.width.into();
+        let height_f32: f32 = viewport.height.into();
+        let is_stacked = width_f32 < 680.0;
+        let is_compact = width_f32 < 900.0;
+        let is_short = height_f32 < 580.0;
+        let sidebar_width = if is_stacked {
+            None
+        } else if width_f32 < 820.0 {
+            Some(px(252.0))
+        } else if width_f32 < 960.0 {
+            Some(px(278.0))
+        } else {
+            Some(px(306.0))
+        };
+
+        let mut body = div()
+            .flex_1()
+            .min_h_0()
+            .min_w_0()
+            .w_full()
+            .flex()
+            .overflow_hidden();
+        if is_stacked {
+            body = body.flex_col();
+        }
+
         div()
             .flex()
             .flex_col()
             .size_full()
+            .min_w_0()
+            .min_h_0()
+            .overflow_hidden()
             .bg(c(theme::BG))
             .text_color(c(theme::FG))
-            .child(self.render_header(cx))
+            .child(self.render_header(is_compact, cx))
             .child(self.render_toast(cx))
             .child(
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .flex()
-                    .overflow_hidden()
-                    .child(self.render_tunnels_sidebar(cx))
-                    .child(self.render_apps_workspace(cx)),
+                body.child(self.render_tunnels_sidebar(sidebar_width, is_compact, cx))
+                    .child(self.render_apps_workspace(is_compact, cx)),
             )
-            .child(self.render_logs_drawer(cx))
+            .child(self.render_logs_drawer(is_short, cx))
     }
 }
 
@@ -2174,6 +2468,7 @@ fn glow_dot(hex: u32) -> Div {
     div()
         .w(px(12.0))
         .h(px(12.0))
+        .flex_shrink_0()
         .rounded(px(99.0))
         .bg(ca(hex, 0x26))
         .flex()
@@ -2184,9 +2479,11 @@ fn glow_dot(hex: u32) -> Div {
 
 fn header_ghost_btn(label: &'static str) -> Div {
     div()
-        .px(px(10.0))
-        .py(px(5.5))
+        .px(px(9.0))
+        .py(px(5.0))
         .rounded(px(7.0))
+        .flex_shrink_0()
+        .whitespace_nowrap()
         .text_size(px(12.0))
         .text_color(c(theme::MUTED))
         .cursor_pointer()
@@ -2196,9 +2493,11 @@ fn header_ghost_btn(label: &'static str) -> Div {
 
 fn tinted_btn(label: &'static str, accent_hex: u32) -> Div {
     div()
-        .px(px(10.0))
+        .px(px(9.5))
         .py(px(4.5))
         .rounded(px(6.5))
+        .flex_shrink_0()
+        .whitespace_nowrap()
         .bg(ca(accent_hex, 0x1a))
         .border_1()
         .border_color(ca(accent_hex, 0x42))
@@ -2212,9 +2511,11 @@ fn tinted_btn(label: &'static str, accent_hex: u32) -> Div {
 
 fn secondary_btn(label: &'static str) -> Div {
     div()
-        .px(px(11.0))
+        .px(px(10.0))
         .py(px(5.5))
         .rounded(px(7.0))
+        .flex_shrink_0()
+        .whitespace_nowrap()
         .bg(c(theme::RAISED))
         .border_1()
         .border_color(c(theme::BORDER_STRONG))
@@ -2228,11 +2529,13 @@ fn secondary_btn(label: &'static str) -> Div {
 
 fn primary_btn(label: &'static str) -> Div {
     div()
-        .px(px(14.0))
-        .py(px(6.0))
+        .px(px(13.0))
+        .py(px(5.5))
         .rounded(px(7.0))
+        .flex_shrink_0()
+        .whitespace_nowrap()
         .bg(c(theme::ACCENT))
-        .text_size(px(12.5))
+        .text_size(px(12.0))
         .font_weight(FontWeight::SEMIBOLD)
         .text_color(c(theme::ACCENT_FG))
         .cursor_pointer()
@@ -2242,9 +2545,11 @@ fn primary_btn(label: &'static str) -> Div {
 
 fn ghost_btn(label: &'static str, fg_hex: u32) -> Div {
     div()
-        .px(px(7.0))
+        .px(px(6.5))
         .py(px(3.5))
         .rounded(px(5.0))
+        .flex_shrink_0()
+        .whitespace_nowrap()
         .text_size(px(11.5))
         .text_color(c(fg_hex))
         .cursor_pointer()
@@ -2262,6 +2567,8 @@ fn field_label(label: &'static str) -> Div {
 
 fn field_group(label: &'static str, input: Entity<TextInput>) -> Div {
     div()
+        .w_full()
+        .min_w_0()
         .flex()
         .flex_col()
         .gap(px(5.0))

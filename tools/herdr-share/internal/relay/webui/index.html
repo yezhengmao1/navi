@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Herdr Share · Agent 协作工作台</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f3f5f8;
+  --sidebar-bg: #fafbfd;
+  --surface: #ffffff;
+  --surface-subtle: #f8f9fc;
+  --raised: #f1f4f9;
+  --hover: #e8edf5;
+  --border: #e2e7f0;
+  --border-strong: #cdd5e3;
+  --fg: #141a24;
+  --muted: #4b566b;
+  --dim: #7f8ba1;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-bg: rgba(37, 99, 235, 0.09);
+  --accent-border: rgba(37, 99, 235, 0.28);
+  --green: #15803d;
+  --green-dot: #22c55e;
+  --green-bg: #dcfce7;
+  --green-border: #bbf7d0;
+  --amber: #b45309;
+  --amber-dot: #f59e0b;
+  --amber-bg: #fef3c7;
+  --amber-border: #fde68a;
+  --red: #be123c;
+  --red-dot: #f43f5e;
+  --red-bg: #ffe4e6;
+  --red-border: #fecdd3;
+  --sky: #0369a1;
+  --sky-dot: #0ea5e9;
+  --sky-bg: #e0f2fe;
+  --sky-border: #bae6fd;
+  --purple: #6d28d9;
+  --purple-bg: #f3e8ff;
+  --purple-border: #ddd6fe;
+  --code-bg: #f4f6fa;
+  --code-head: #ebeef5;
+  --code-fg: #1e293b;
+  --user-bg: #eef4ff;
+  --user-border: #c7dcff;
+  --user-fg: #102040;
+  --assistant-bg: #ffffff;
+  --pane-body-bg: #f7f9fc;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.14);
+  --radius: 12px;
+  --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0c0e13;
+  --sidebar-bg: #12151d;
+  --surface: #151923;
+  --surface-subtle: #191e2a;
+  --raised: #1e2433;
+  --hover: #262e40;
+  --border: #283044;
+  --border-strong: #39445f;
+  --fg: #e7ecf4;
+  --muted: #9aa6bc;
+  --dim: #6f7c94;
+  --accent: #60a5fa;
+  --accent-hover: #3b82f6;
+  --accent-bg: rgba(96, 165, 250, 0.14);
+  --accent-border: rgba(96, 165, 250, 0.38);
+  --green: #4ade80;
+  --green-dot: #4ade80;
+  --green-bg: rgba(34, 197, 94, 0.12);
+  --green-border: rgba(34, 197, 94, 0.3);
+  --amber: #fbbf24;
+  --amber-dot: #fbbf24;
+  --amber-bg: rgba(245, 158, 11, 0.13);
+  --amber-border: rgba(245, 158, 11, 0.32);
+  --red: #fb7185;
+  --red-dot: #fb7185;
+  --red-bg: rgba(244, 63, 94, 0.13);
+  --red-border: rgba(244, 63, 94, 0.34);
+  --sky: #38bdf8;
+  --sky-dot: #38bdf8;
+  --sky-bg: rgba(14, 165, 233, 0.13);
+  --sky-border: rgba(14, 165, 233, 0.3);
+  --purple: #c084fc;
+  --purple-bg: rgba(192, 132, 252, 0.13);
+  --purple-border: rgba(192, 132, 252, 0.3);
+  --code-bg: #0c0f15;
+  --code-head: #141923;
+  --code-fg: #dce6f7;
+  --user-bg: rgba(96, 165, 250, 0.13);
+  --user-border: rgba(96, 165, 250, 0.35);
+  --user-fg: #e8f0fe;
+  --assistant-bg: #1a1f2c;
+  --pane-body-bg: #11141c;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.38);
+  --shadow-lg: 0 22px 54px rgba(0, 0, 0, 0.6);
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+  background: var(--bg); color: var(--fg);
+  font-family: var(--sans); font-size: 14px; line-height: 1.58;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea { font-family: inherit; color: inherit; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--dim); border: 2px solid transparent; background-clip: content-box; }
+
+/* Root App Shell: strictly 100% height so nothing overflows past viewport */
+#app {
+  display: flex; width: 100%; height: 100%; overflow: hidden;
+}
+
+/* Sidebar */
+.sidebar {
+  width: 276px; min-width: 240px; max-width: 310px; height: 100%;
+  background: var(--sidebar-bg); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; flex-shrink: 0; min-height: 0; z-index: 20;
+  transition: transform 0.2s ease;
+}
+.sidebar-header {
+  padding: 15px 14px 13px; border-bottom: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 10px; flex-shrink: 0;
+}
+.brand-row { display: flex; align-items: center; gap: 8px; }
+.brand-dot {
+  width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0;
+  background: var(--green-dot); box-shadow: 0 0 0 3px var(--green-bg);
+}
+.brand-dot.offline { background: var(--red-dot); box-shadow: 0 0 0 3px var(--red-bg); }
+.space-title { font-weight: 650; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; letter-spacing: -0.01em; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600;
+  background: var(--raised); color: var(--muted); border: 1px solid var(--border);
+  white-space: nowrap; flex-shrink: 0;
+}
+.badge.control { color: var(--green); border-color: var(--green-border); background: var(--green-bg); }
+.badge.view { color: var(--amber); border-color: var(--amber-border); background: var(--amber-bg); }
+.badge.full { color: var(--purple); border-color: var(--purple-border); background: var(--purple-bg); }
+.badge.working { color: var(--amber); border-color: var(--amber-border); background: var(--amber-bg); }
+.badge.blocked { color: var(--red); border-color: var(--red-border); background: var(--red-bg); }
+.badge.done { color: var(--sky); border-color: var(--sky-border); background: var(--sky-bg); }
+.badge.idle { color: var(--green); border-color: var(--green-border); background: var(--green-bg); }
+
+.nick-row { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
+.nick-input {
+  flex: 1; min-width: 0; height: 30px; padding: 0 9px; border-radius: 7px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--fg); font-size: 12.5px;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.nick-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+
+.session-section-label {
+  padding: 11px 14px 6px; font-size: 11px; font-weight: 650;
+  letter-spacing: 0.04em; color: var(--dim); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between;
+}
+
+/* Block-flow scroll container for sidebar sessions so bottom sessions are ALWAYS reachable */
+.session-list {
+  flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 4px 10px 18px;
+}
+.session-item {
+  display: flex; align-items: center; gap: 10px; padding: 9px 11px; margin-bottom: 5px;
+  border-radius: 9px; cursor: pointer; border: 1px solid transparent;
+  background: transparent; transition: background 0.12s, border-color 0.12s, box-shadow 0.12s;
+}
+.session-item:hover { background: var(--raised); }
+.session-item.active {
+  background: var(--surface); border-color: var(--accent-border);
+  box-shadow: var(--shadow-sm);
+}
+.status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--dim); }
+.status-dot.working { background: var(--amber-dot); animation: pulse 1.3s infinite; }
+.status-dot.blocked { background: var(--red-dot); animation: pulse 1s infinite; }
+.status-dot.done { background: var(--sky-dot); }
+.status-dot.idle { background: var(--green-dot); }
+@keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.42; transform: scale(0.8); } }
+
+.session-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.session-name { font-size: 13px; font-weight: 600; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session-sub { font-size: 11.5px; color: var(--dim); display: flex; align-items: center; gap: 6px; overflow: hidden; }
+.session-turn { color: var(--muted); font-family: var(--mono); font-size: 10.5px; }
+
+.sidebar-footer {
+  padding: 10px 13px; border-top: 1px solid var(--border); background: var(--sidebar-bg);
+  font-size: 11.5px; color: var(--dim); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
+}
+
+/* Main Workspace */
+.main {
+  flex: 1 1 0; min-width: 0; min-height: 0; height: 100%;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.topbar {
+  height: 48px; padding: 0 14px; border-bottom: 1px solid var(--border);
+  background: var(--surface); display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+}
+.topbar-title { font-size: 13px; color: var(--muted); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  height: 30px; padding: 0 11px; border-radius: 8px; font-size: 12px; font-weight: 550;
+  border: 1px solid var(--border); background: var(--surface); color: var(--fg);
+  cursor: pointer; transition: background 0.12s, border-color 0.12s, box-shadow 0.12s; white-space: nowrap;
+}
+.btn:hover { background: var(--raised); border-color: var(--border-strong); }
+.btn.active { background: var(--accent-bg); color: var(--accent); border-color: var(--accent-border); }
+.btn.primary { background: var(--accent); color: #ffffff; border-color: transparent; font-weight: 600; box-shadow: 0 1px 2px rgba(37,99,235,.22); }
+.btn.primary:hover { background: var(--accent-hover); }
+.btn.danger { color: var(--red); border-color: var(--red-border); background: var(--red-bg); }
+.btn.danger:hover { filter: brightness(0.97); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.seg {
+  display: inline-flex; background: var(--raised); padding: 2px; border-radius: 9px;
+  border: 1px solid var(--border); gap: 2px; flex-shrink: 0;
+}
+.seg .btn { height: 24px; border: none; background: transparent; padding: 0 9px; font-size: 11.5px; color: var(--muted); border-radius: 7px; }
+.seg .btn.active { background: var(--surface); color: var(--fg); box-shadow: var(--shadow-sm); }
+
+.mobile-menu-btn { display: none; }
+
+/* Grid of Panes: minmax(0, 1fr) strictly constrains rows so pane-body scrolls internally */
+.workspace-grid {
+  flex: 1 1 0; min-height: 0; display: grid; gap: 12px; padding: 12px; overflow: hidden;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.workspace-grid.cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+}
+.workspace-grid.cols-4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.pane {
+  display: flex; flex-direction: column; min-height: 0; min-width: 0; height: 100%;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow-sm); overflow: hidden; position: relative;
+}
+.pane-header {
+  padding: 9px 13px; border-bottom: 1px solid var(--border); background: var(--surface);
+  display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+}
+.pane-title-wrap { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.pane-name { font-weight: 650; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pane-cwd {
+  font-size: 11px; color: var(--dim); font-family: var(--mono);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 230px;
+}
+
+/* Pure block-flow scrolling body: NEVER shrinks/clips child cards! */
+.pane-body {
+  flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--pane-body-bg); padding: 16px 20px 32px;
+  display: block;
+}
+.pane-body-inner {
+  max-width: 960px; margin: 0 auto;
+}
+.pane-body-inner.screen-mode {
+  max-width: 100%; height: 100%; display: flex; flex-direction: column;
+}
+.pane-body-inner > * + * { margin-top: 12px; }
+.pane-empty {
+  text-align: center; color: var(--dim); padding: 48px 20px; font-size: 13.5px;
+}
+.load-more-wrap { display: flex; justify-content: center; margin-bottom: 10px; }
+
+/* Messages */
+.msg { max-width: 100%; }
+.msg-user-wrap { display: flex; justify-content: flex-end; }
+.msg-user {
+  max-width: 85%;
+  background: var(--user-bg); border: 1px solid var(--user-border); color: var(--user-fg);
+  border-radius: 14px 14px 4px 14px; padding: 10px 14px;
+  box-shadow: var(--shadow-sm);
+}
+.msg-user-sender { font-size: 11px; font-weight: 650; color: var(--accent); margin-bottom: 3px; }
+.msg-user-body { white-space: pre-wrap; word-break: break-word; font-size: 13.8px; }
+
+.msg-assistant {
+  background: var(--assistant-bg); border: 1px solid var(--border);
+  border-radius: 14px 14px 14px 4px; padding: 13px 16px;
+  box-shadow: var(--shadow-sm);
+}
+.msg-head {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+  font-size: 11.5px; color: var(--dim);
+}
+.msg-role-tag {
+  font-weight: 700; color: var(--accent); display: inline-flex; align-items: center; gap: 4px;
+}
+.msg-model {
+  font-family: var(--mono); font-size: 11px; color: var(--muted);
+  background: var(--raised); padding: 1px 6px; border-radius: 5px;
+}
+.msg-time { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--dim); }
+
+/* Collapsible Thinking / Tool Calls / Tool Results */
+details.collapsible {
+  background: var(--surface-subtle); border: 1px solid var(--border);
+  border-radius: 9px; margin: 6px 0;
+}
+details.collapsible > summary {
+  padding: 7px 11px; cursor: pointer; font-size: 12px; font-weight: 500; color: var(--muted);
+  user-select: none; list-style: none; display: flex; align-items: center; gap: 7px;
+  border-radius: 8px;
+}
+details.collapsible > summary::-webkit-details-marker { display: none; }
+details.collapsible > summary::before { content: "▸"; font-size: 11px; color: var(--dim); transition: transform 0.12s; }
+details.collapsible[open] > summary::before { transform: rotate(90deg); }
+details.collapsible > summary:hover { color: var(--fg); background: var(--raised); }
+.collapsible-body {
+  padding: 9px 12px; border-top: 1px solid var(--border);
+  font-size: 12.2px; color: var(--muted); white-space: pre-wrap; word-break: break-word;
+  max-height: 340px; overflow-y: auto; font-family: var(--mono); line-height: 1.5;
+  background: var(--code-bg); border-radius: 0 0 8px 8px;
+}
+.tool-call-row { padding: 4px 0; border-bottom: 1px dashed var(--border); }
+.tool-call-row:last-child { border-bottom: none; }
+.tool-name { color: var(--purple); font-weight: 650; }
+
+details.msg-tool {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 9px; margin: 0;
+}
+details.msg-tool.is-error { border-color: var(--red-border); background: var(--red-bg); }
+details.msg-tool > summary { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+details.msg-tool.is-error > summary { color: var(--red); }
+
+.msg-compaction {
+  display: flex; align-items: center; gap: 10px; color: var(--dim); font-size: 11.5px; margin: 10px 0 4px;
+}
+.msg-compaction::before, .msg-compaction::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+/* Markdown Typography */
+.md { word-break: break-word; overflow-wrap: anywhere; font-size: 14px; line-height: 1.66; color: var(--fg); }
+.md > *:first-child { margin-top: 0; }
+.md > *:last-child { margin-bottom: 0; }
+.md p { margin: 0.52em 0; }
+.md h1, .md h2, .md h3, .md h4 { margin: 0.95em 0 0.45em; font-weight: 650; line-height: 1.35; color: var(--fg); }
+.md h1 { font-size: 1.3em; border-bottom: 1px solid var(--border); padding-bottom: 0.25em; }
+.md h2 { font-size: 1.16em; }
+.md h3 { font-size: 1.05em; }
+.md ul, .md ol { margin: 0.48em 0; padding-left: 1.5em; }
+.md li { margin: 0.24em 0; }
+.md blockquote {
+  margin: 0.6em 0; padding: 6px 13px; border-left: 3px solid var(--accent);
+  background: var(--accent-bg); color: var(--muted); border-radius: 0 7px 7px 0;
+}
+.md code {
+  font-family: var(--mono); font-size: 0.87em; padding: 1px 5px;
+  border-radius: 5px; background: var(--code-bg); border: 1px solid var(--border);
+  color: var(--code-fg);
+}
+.md .code-wrap {
+  margin: 0.65em 0; border-radius: 9px;
+  background: var(--code-bg); border: 1px solid var(--border); overflow: hidden;
+}
+.md .code-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 5px 11px; background: var(--code-head); border-bottom: 1px solid var(--border);
+  font-size: 11px; color: var(--muted); font-family: var(--mono); font-weight: 500;
+}
+.md .copy-btn {
+  border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer;
+  font-size: 11px; padding: 2px 7px; border-radius: 5px;
+}
+.md .copy-btn:hover { background: var(--surface); border-color: var(--border); color: var(--fg); }
+.md pre { margin: 0; padding: 11px 13px; overflow-x: auto; font-family: var(--mono); font-size: 12.6px; line-height: 1.52; }
+.md pre code { padding: 0; border: none; background: transparent; color: var(--code-fg); }
+.md .table-wrap { overflow-x: auto; margin: 0.65em 0; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); }
+.md table { border-collapse: collapse; width: 100%; font-size: 12.8px; }
+.md th, .md td { padding: 8px 11px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); text-align: left; }
+.md th:last-child, .md td:last-child { border-right: none; }
+.md tr:last-child td { border-bottom: none; }
+.md th { background: var(--surface-subtle); font-weight: 650; color: var(--fg); }
+.md a { color: var(--accent); text-decoration: none; }
+.md a:hover { text-decoration: underline; }
+.md .file-ref {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 1px 7px; border-radius: 6px; font-size: 0.9em; font-weight: 500;
+  background: var(--accent-bg); color: var(--accent); border: 1px solid var(--accent-border);
+  cursor: pointer; vertical-align: baseline;
+}
+.md .file-ref:hover { filter: brightness(0.95); }
+.md hr { border: none; border-top: 1px solid var(--border); margin: 0.9em 0; }
+
+/* Live Screen Box */
+.live-screen-card {
+  border: 1px solid var(--amber-border); background: var(--surface); border-radius: 10px;
+  overflow: hidden; box-shadow: var(--shadow-sm);
+}
+.live-screen-card.full {
+  border-color: var(--border); flex: 1 1 0; min-height: 240px;
+  display: flex; flex-direction: column;
+}
+.live-screen-head {
+  padding: 7px 12px; background: var(--amber-bg); border-bottom: 1px solid var(--amber-border);
+  font-size: 12px; font-weight: 600; color: var(--amber); display: flex; align-items: center; gap: 7px; flex-shrink: 0;
+}
+.live-screen-card.full .live-screen-head {
+  background: var(--surface-subtle); border-bottom-color: var(--border); color: var(--muted);
+}
+.live-screen-pre {
+  margin: 0; padding: 14px 16px; font-family: var(--mono); font-size: 12.5px; line-height: 1.48;
+  color: var(--code-fg); background: var(--code-bg);
+  white-space: pre; overflow-x: auto; max-height: 360px; overflow-y: auto;
+  tab-size: 4;
+}
+.live-screen-card.full .live-screen-pre { max-height: none; flex: 1 1 0; }
+
+/* Floating Jump-to-Bottom Pill (centered so it never overlaps user bubbles) */
+.jump-bottom {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: 96px; z-index: 8;
+  padding: 6px 14px; border-radius: 99px; font-size: 12px; font-weight: 600;
+  background: var(--surface); border: 1px solid var(--accent-border); color: var(--accent);
+  cursor: pointer; box-shadow: var(--shadow-md); display: none;
+}
+.jump-bottom:hover { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+.jump-bottom.show { display: inline-flex; align-items: center; gap: 5px; }
+
+/* Composer */
+.composer {
+  padding: 10px 14px; border-top: 1px solid var(--border); background: var(--surface);
+  display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
+}
+.composer-row { display: flex; align-items: flex-end; gap: 8px; }
+.composer textarea {
+  flex: 1; min-height: 40px; max-height: 150px; resize: none;
+  padding: 9px 12px; border-radius: 9px; border: 1px solid var(--border-strong);
+  background: var(--surface-subtle); color: var(--fg); font-size: 13.8px; line-height: 1.48;
+  transition: border-color 0.12s, box-shadow 0.12s, background 0.12s;
+}
+.composer textarea:focus {
+  outline: none; border-color: var(--accent); background: var(--surface);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+}
+.composer-foot { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--dim); gap: 8px; }
+.composer-status { color: var(--green); font-weight: 500; }
+.composer-status.err { color: var(--red); }
+.readonly-bar {
+  padding: 9px 12px; border-top: 1px solid var(--amber-border); background: var(--amber-bg);
+  color: var(--amber); font-size: 12px; font-weight: 500; text-align: center; flex-shrink: 0;
+}
+
+/* Modal / Connect Screen */
+.overlay {
+  position: fixed; inset: 0; background: rgba(241, 245, 249, 0.8); backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+}
+:root[data-theme="dark"] .overlay { background: rgba(7, 9, 13, 0.84); }
+.overlay.hidden { display: none; }
+.card {
+  width: 100%; max-width: 456px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 24px; box-shadow: var(--shadow-lg);
+  display: flex; flex-direction: column; gap: 14px;
+}
+.card h2 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+.card p { margin: 0; font-size: 13px; color: var(--muted); }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.field input {
+  height: 38px; padding: 0 11px; border-radius: 9px; border: 1px solid var(--border-strong);
+  background: var(--surface-subtle); color: var(--fg); font-size: 13.5px;
+}
+.field input:focus { outline: none; border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px var(--accent-bg); }
+.error-box {
+  padding: 10px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 500;
+  background: var(--red-bg); border: 1px solid var(--red-border); color: var(--red);
+  display: none;
+}
+.error-box.show { display: block; }
+
+@media (max-width: 860px) {
+  .sidebar { position: fixed; left: 0; top: 0; bottom: 0; transform: translateX(-100%); box-shadow: var(--shadow-lg); }
+  .sidebar.open { transform: translateX(0); }
+  .mobile-menu-btn { display: inline-flex; }
+  .workspace-grid.cols-2, .workspace-grid.cols-4 { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .pane-cwd { display: none; }
+  .pane-body { padding: 12px 12px 28px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="brand-row">
+        <span class="brand-dot" id="conn-dot"></span>
+        <span class="space-title" id="space-title">Herdr Share</span>
+        <span class="badge" id="mode-badge">—</span>
+      </div>
+      <div class="nick-row">
+        <span>昵称</span>
+        <input class="nick-input" id="nick-input" placeholder="你的名字（发消息时标注）" maxlength="32" />
+      </div>
+    </div>
+    <div class="session-section-label">
+      <span>已分享的会话</span>
+      <span id="session-count">0</span>
+    </div>
+    <div class="session-list" id="session-list"></div>
+    <div class="sidebar-footer">
+      <span id="share-id-label">未连接</span>
+      <button class="btn danger" id="disconnect-btn" style="height:25px;padding:0 9px;font-size:11.5px;">切换</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="btn mobile-menu-btn" id="menu-btn">☰ 会话</button>
+      <div class="topbar-title" id="topbar-info">自适应结构化协作视图 · 零 TTY 尺寸冲突</div>
+      <div class="seg" title="独立布局，互不影响">
+        <button class="btn active" data-layout="1">1 栏</button>
+        <button class="btn" data-layout="2">2 栏</button>
+        <button class="btn" data-layout="4">4 宫格</button>
+      </div>
+      <button class="btn" id="theme-btn" title="切换浅色/深色主题">☾ 深色</button>
+      <button class="btn" id="refresh-all-btn">↻ 刷新</button>
+    </header>
+    <section class="workspace-grid" id="workspace-grid"></section>
+  </main>
+</div>
+
+<div class="overlay" id="connect-overlay">
+  <div class="card">
+    <h2>加入 Herdr Share 协作工作台</h2>
+    <p>通过浏览器直接查看共享的 Agent 会话并发送指令，完全自适应窗口宽度，无需安装客户端或配置 SSH。</p>
+    <div class="error-box" id="connect-error"></div>
+    <div class="field">
+      <label>分享链接或邀请码（自动识别 URL / herdr-share://）</label>
+      <input id="input-paste" placeholder="粘贴链接 ?share=...&token=... 或 herdr-share://..." />
+    </div>
+    <div style="display:flex;gap:8px;">
+      <div class="field" style="flex:1;">
+        <label>Share ID</label>
+        <input id="input-share" placeholder="s_..." />
+      </div>
+      <div class="field" style="flex:1;">
+        <label>Token</label>
+        <input id="input-token" placeholder="gt_..." />
+      </div>
+    </div>
+    <div class="field">
+      <label>你的昵称（显示给主持端与对话归属）</label>
+      <input id="input-name" placeholder="例如：张三" maxlength="32" />
+    </div>
+    <button class="btn primary" id="connect-btn" style="height:38px;font-size:13.5px;">进入工作台</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const API_BASE = (() => {
+    let p = window.location.pathname || "/";
+    p = p.replace(/\/ui\/?$/, "").replace(/\/+$/, "");
+    return p;
+  })();
+
+  const state = {
+    shareId: "",
+    token: "",
+    guestId: "",
+    guestSecret: "",
+    spaceName: "",
+    mode: "control",
+    name: localStorage.getItem("herdrShareName") || "",
+    theme: localStorage.getItem("herdrShareTheme") || "light",
+    layout: Number(localStorage.getItem("herdrShareLayout") || "1") || 1,
+    sessions: [],
+    selectedIds: [],        // ordered visible terminal IDs (up to state.layout)
+    paneViewMode: {},       // termId -> "chat" | "screen"
+    paneLimit: {},          // termId -> number (default 80)
+    paneInited: {},         // termId -> boolean (first render auto-snaps to bottom)
+    histories: {},          // termId -> SessionHistoryResult
+    historySig: {},         // termId -> string hash to skip unnecessary DOM re-renders
+    sessionsSig: "",        // skip sidebar DOM re-render when unchanged
+    openDetails: {},        // termId -> Set<detailKey>
+    drafts: {},             // termId -> string
+    sending: {},            // termId -> boolean
+    connected: false,
+    rejoining: false,
+    pollTimer: null,
+    histTimer: null,
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const elSidebar = $("sidebar");
+  const elConnDot = $("conn-dot");
+  const elSpaceTitle = $("space-title");
+  const elModeBadge = $("mode-badge");
+  const elNickInput = $("nick-input");
+  const elSessionCount = $("session-count");
+  const elSessionList = $("session-list");
+  const elShareIdLabel = $("share-id-label");
+  const elTopbarInfo = $("topbar-info");
+  const elThemeBtn = $("theme-btn");
+  const elGrid = $("workspace-grid");
+  const elOverlay = $("connect-overlay");
+  const elConnectErr = $("connect-error");
+  const elInputPaste = $("input-paste");
+  const elInputShare = $("input-share");
+  const elInputToken = $("input-token");
+  const elInputName = $("input-name");
+  const elConnectBtn = $("connect-btn");
+
+  function applyTheme(t) {
+    state.theme = t === "dark" ? "dark" : "light";
+    localStorage.setItem("herdrShareTheme", state.theme);
+    if (state.theme === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+      elThemeBtn.textContent = "☀ 浅色";
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+      elThemeBtn.textContent = "☾ 深色";
+    }
+  }
+  applyTheme(state.theme);
+  elThemeBtn.addEventListener("click", () => applyTheme(state.theme === "light" ? "dark" : "light"));
+
+  elNickInput.value = state.name;
+  elInputName.value = state.name;
+
+  function setNick(v) {
+    state.name = (v || "").trim();
+    localStorage.setItem("herdrShareName", state.name);
+    if (elNickInput.value !== state.name) elNickInput.value = state.name;
+    if (elInputName.value !== state.name) elInputName.value = state.name;
+  }
+  elNickInput.addEventListener("change", () => setNick(elNickInput.value));
+
+  function showConnectError(msg) {
+    if (!msg) { elConnectErr.classList.remove("show"); elConnectErr.textContent = ""; return; }
+    elConnectErr.textContent = msg;
+    elConnectErr.classList.add("show");
+  }
+
+  function parseShareString(raw) {
+    raw = (raw || "").trim();
+    if (!raw) return null;
+    if (raw.startsWith("herdr-share://")) {
+      try {
+        let b64 = raw.slice("herdr-share://".length).replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const obj = JSON.parse(new TextDecoder().decode(bytes));
+        if (obj.share_id && obj.token) return { share: obj.share_id, token: obj.token };
+      } catch (_) {}
+    }
+    try {
+      const u = new URL(raw, window.location.origin);
+      const s = u.searchParams.get("share") || u.searchParams.get("share_id");
+      const t = u.searchParams.get("token");
+      if (s && t) return { share: s, token: t };
+    } catch (_) {}
+    return null;
+  }
+
+  elInputPaste.addEventListener("input", () => {
+    const parsed = parseShareString(elInputPaste.value);
+    if (parsed) {
+      elInputShare.value = parsed.share;
+      elInputToken.value = parsed.token;
+    }
+  });
+
+  function escHtml(s) {
+    return String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function renderInline(text) {
+    const codeSpans = [];
+    text = text.replace(/`([^`\n]+)`/g, (_, code) => {
+      const idx = codeSpans.length;
+      codeSpans.push(`<code>${escHtml(code)}</code>`);
+      return `\u0000CODE${idx}\u0000`;
+    });
+    text = escHtml(text);
+    text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    text = text.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<span class="file-ref" data-path="$2" title="点击复制路径: $2">📄 $1</span>');
+    text = text.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+    text = text.replace(/__([^_\n]+)__/g, "<strong>$1</strong>");
+    text = text.replace(/~~([^~\n]+)~~/g, "<del>$1</del>");
+    text = text.replace(/(^|[^\w])\*([^*\n]+)\*(?!\w)/g, "$1<em>$2</em>");
+    return text.replace(/\u0000CODE(\d+)\u0000/g, (_, i) => codeSpans[Number(i)]);
+  }
+
+  function renderMarkdown(md) {
+    if (!md) return "";
+    const blocks = [];
+    const fenced = String(md).replace(/\r\n/g, "\n").replace(/(^|\n)[ \t]*```([^\n]*)\n([\s\S]*?)[ \t]*```/g, (_, lead, lang, code) => {
+      const idx = blocks.length;
+      const safeLang = escHtml((lang || "text").trim() || "text");
+      const safeCode = escHtml(code.replace(/\n$/, ""));
+      blocks.push(
+        `<div class="code-wrap"><div class="code-head"><span>${safeLang}</span><button class="copy-btn" data-copy="1">复制</button></div><pre><code>${safeCode}</code></pre></div>`
+      );
+      return `${lead}\u0000BLOCK${idx}\u0000\n`;
+    });
+
+    const lines = fenced.split("\n");
+    const out = [];
+    let i = 0;
+    while (i < lines.length) {
+      const line = lines[i];
+      if (!line.trim()) { i++; continue; }
+      const bMatch = line.trim().match(/^\u0000BLOCK(\d+)\u0000$/);
+      if (bMatch) { out.push(blocks[Number(bMatch[1])]); i++; continue; }
+
+      const hMatch = line.match(/^(#{1,6})\s+(.*)$/);
+      if (hMatch) {
+        const lvl = Math.min(4, hMatch[1].length);
+        out.push(`<h${lvl}>${renderInline(hMatch[2])}</h${lvl}>`);
+        i++; continue;
+      }
+      if (/^(\*{3,}|-{3,}|_{3,})\s*$/.test(line.trim())) {
+        out.push("<hr />"); i++; continue;
+      }
+
+      // GFM Table
+      if (line.includes("|") && i + 1 < lines.length && /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[i + 1])) {
+        const splitRow = (r) => r.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+        const headers = splitRow(line);
+        i += 2;
+        const rows = [];
+        while (i < lines.length && lines[i].includes("|") && lines[i].trim() !== "") {
+          rows.push(splitRow(lines[i]));
+          i++;
+        }
+        let tbl = '<div class="table-wrap"><table><thead><tr>';
+        for (const h of headers) tbl += `<th>${renderInline(h)}</th>`;
+        tbl += "</tr></thead><tbody>";
+        for (const r of rows) {
+          tbl += "<tr>";
+          for (let c = 0; c < headers.length; c++) tbl += `<td>${renderInline(r[c] || "")}</td>`;
+          tbl += "</tr>";
+        }
+        tbl += "</tbody></table></div>";
+        out.push(tbl);
+        continue;
+      }
+
+      if (/^\s*>\s?/.test(line)) {
+        const qlines = [];
+        while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+          qlines.push(lines[i].replace(/^\s*>\s?/, ""));
+          i++;
+        }
+        out.push(`<blockquote>${qlines.map(renderInline).join("<br />")}</blockquote>`);
+        continue;
+      }
+
+      if (/^\s*[-*+]\s+/.test(line)) {
+        const items = [];
+        while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
+          items.push(`<li>${renderInline(lines[i].replace(/^\s*[-*+]\s+/, ""))}</li>`);
+          i++;
+        }
+        out.push(`<ul>${items.join("")}</ul>`);
+        continue;
+      }
+
+      if (/^\s*\d+\.\s+/.test(line)) {
+        const items = [];
+        while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+          items.push(`<li>${renderInline(lines[i].replace(/^\s*\d+\.\s+/, ""))}</li>`);
+          i++;
+        }
+        out.push(`<ol>${items.join("")}</ol>`);
+        continue;
+      }
+
+      const plines = [];
+      while (
+        i < lines.length && lines[i].trim() !== "" &&
+        !/^\u0000BLOCK\d+\u0000$/.test(lines[i].trim()) &&
+        !/^(#{1,4})\s+/.test(lines[i]) &&
+        !/^\s*[-*+]\s+/.test(lines[i]) &&
+        !/^\s*\d+\.\s+/.test(lines[i]) &&
+        !/^\s*>\s?/.test(lines[i])
+      ) {
+        plines.push(lines[i]);
+        i++;
+      }
+      out.push(`<p>${plines.map(renderInline).join("<br />")}</p>`);
+    }
+    return out.join("\n");
+  }
+
+  async function apiFetch(path, opts = {}) {
+    const headers = Object.assign({}, opts.headers || {});
+    if (state.guestSecret) headers["X-Guest-Secret"] = state.guestSecret;
+    if (opts.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
+    const resp = await fetch(API_BASE + path, Object.assign({}, opts, { headers }));
+    const text = await resp.text();
+    let data = {};
+    try { data = text ? JSON.parse(text) : {}; } catch (_) { data = { error: text }; }
+    if (!resp.ok) {
+      const err = new Error(data.error || `HTTP ${resp.status}`);
+      err.status = resp.status;
+      throw err;
+    }
+    return data;
+  }
+
+  async function joinShare(shareId, token, name, silent = false) {
+    if (!silent) {
+      showConnectError("");
+      elConnectBtn.disabled = true;
+      elConnectBtn.textContent = "连接中...";
+    }
+    try {
+      const res = await apiFetch("/api/web/join", {
+        method: "POST",
+        body: JSON.stringify({ share_id: shareId, token, name: name || "Web访客" }),
+      });
+      state.shareId = shareId;
+      state.token = token;
+      state.guestId = res.guest_id;
+      state.guestSecret = res.guest_secret;
+      state.spaceName = res.space_name || res.label || shareId;
+      state.mode = res.mode || "control";
+      state.connected = true;
+
+      updateHeaderUI();
+      elOverlay.classList.add("hidden");
+
+      try {
+        const u = new URL(window.location.href);
+        u.searchParams.set("share", shareId);
+        u.searchParams.set("token", token);
+        window.history.replaceState({}, "", u.toString());
+      } catch (_) {}
+
+      await refreshSessions();
+      startPolling();
+      return true;
+    } catch (err) {
+      state.connected = false;
+      updateHeaderUI();
+      if (!silent) {
+        showConnectError(err.message || "连接失败");
+        elOverlay.classList.remove("hidden");
+      }
+      return false;
+    } finally {
+      if (!silent) {
+        elConnectBtn.disabled = false;
+        elConnectBtn.textContent = "进入工作台";
+      }
+    }
+  }
+
+  async function tryAutoRejoin() {
+    if (state.rejoining || !state.shareId || !state.token) return false;
+    state.rejoining = true;
+    try {
+      return await joinShare(state.shareId, state.token, state.name, true);
+    } finally {
+      state.rejoining = false;
+    }
+  }
+
+  function updateHeaderUI() {
+    elConnDot.classList.toggle("offline", !state.connected);
+    elSpaceTitle.textContent = state.spaceName || "Herdr Share";
+    const modeMap = {
+      control: ["操控", "control"],
+      view: ["只读", "view"],
+      full: ["完全操控", "full"],
+    };
+    const [mLabel, mCls] = modeMap[state.mode] || [state.mode, ""];
+    elModeBadge.textContent = mLabel;
+    elModeBadge.className = "badge " + mCls;
+    elShareIdLabel.textContent = state.shareId ? `ID: ${state.shareId}` : "未连接";
+    document.title = state.spaceName ? `${state.spaceName} · Herdr Share` : "Herdr Share · Agent 协作工作台";
+  }
+
+  function applyLayout(n) {
+    state.layout = n;
+    localStorage.setItem("herdrShareLayout", String(n));
+    document.querySelectorAll(".seg [data-layout]").forEach((b) => {
+      b.classList.toggle("active", Number(b.dataset.layout) === n);
+    });
+    elGrid.className = "workspace-grid" + (n === 2 ? " cols-2" : n === 4 ? " cols-4" : "");
+    if (state.selectedIds.length > n) {
+      state.selectedIds = state.selectedIds.slice(0, n);
+    } else if (state.selectedIds.length < n && state.sessions.length > state.selectedIds.length) {
+      for (const s of state.sessions) {
+        if (state.selectedIds.length >= n) break;
+        if (!state.selectedIds.includes(s.id)) state.selectedIds.push(s.id);
+      }
+    }
+    renderSessionList();
+    syncWorkspacePanes();
+    refreshVisibleHistories(true);
+  }
+
+  document.querySelectorAll(".seg [data-layout]").forEach((btn) => {
+    btn.addEventListener("click", () => applyLayout(Number(btn.dataset.layout)));
+  });
+
+  $("menu-btn").addEventListener("click", () => elSidebar.classList.toggle("open"));
+  $("refresh-all-btn").addEventListener("click", async () => {
+    await refreshSessions();
+    await refreshVisibleHistories(true);
+  });
+  $("disconnect-btn").addEventListener("click", () => {
+    sendLeaveBeacon();
+    stopPolling();
+    state.connected = false;
+    state.guestId = "";
+    state.guestSecret = "";
+    state.sessions = [];
+    state.selectedIds = [];
+    state.histories = {};
+    state.historySig = {};
+    state.sessionsSig = "";
+    state.paneInited = {};
+    elGrid.innerHTML = "";
+    elSessionList.innerHTML = "";
+    updateHeaderUI();
+    elInputShare.value = state.shareId;
+    elInputToken.value = state.token;
+    showConnectError("");
+    elOverlay.classList.remove("hidden");
+  });
+
+  elConnectBtn.addEventListener("click", () => {
+    const parsed = parseShareString(elInputPaste.value);
+    const sid = (elInputShare.value || parsed?.share || "").trim();
+    const tok = (elInputToken.value || parsed?.token || "").trim();
+    if (!sid || !tok) {
+      showConnectError("请填写完整的 Share ID 和 Token（或粘贴完整链接 / 邀请码）");
+      return;
+    }
+    setNick(elInputName.value);
+    joinShare(sid, tok, state.name);
+  });
+
+  function sendLeaveBeacon() {
+    if (!state.shareId || !state.guestId || !state.guestSecret) return;
+    try {
+      const payload = JSON.stringify({
+        share_id: state.shareId,
+        guest_id: state.guestId,
+        guest_secret: state.guestSecret,
+      });
+      navigator.sendBeacon(API_BASE + "/api/web/leave", new Blob([payload], { type: "application/json" }));
+    } catch (_) {}
+  }
+  window.addEventListener("pagehide", sendLeaveBeacon);
+
+  function stopPolling() {
+    if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
+    if (state.histTimer) { clearInterval(state.histTimer); state.histTimer = null; }
+  }
+
+  function startPolling() {
+    stopPolling();
+    state.pollTimer = setInterval(() => {
+      if (document.hidden || !state.connected) return;
+      refreshSessions();
+    }, 2500);
+    state.histTimer = setInterval(() => {
+      if (document.hidden || !state.connected) return;
+      for (const id of state.selectedIds) {
+        const sess = state.sessions.find((x) => x.id === id);
+        const vm = state.paneViewMode[id] || "chat";
+        if (vm === "screen" || (sess && (sess.status === "working" || sess.status === "blocked"))) {
+          fetchHistory(id, vm === "screen");
+        }
+      }
+    }, 1800);
+  }
+
+  async function refreshSessions() {
+    if (!state.connected) return;
+    try {
+      const q = new URLSearchParams({ share_id: state.shareId, guest_id: state.guestId });
+      const data = await apiFetch("/api/web/sessions?" + q.toString());
+      const prevMap = new Map(state.sessions.map((s) => [s.id, s]));
+      state.sessions = Array.isArray(data.sessions) ? data.sessions : [];
+      if (data.space_name) state.spaceName = data.space_name;
+      if (data.mode) state.mode = data.mode;
+      updateHeaderUI();
+
+      const validIds = new Set(state.sessions.map((s) => s.id));
+      state.selectedIds = state.selectedIds.filter((id) => validIds.has(id));
+      if (state.selectedIds.length === 0 && state.sessions.length > 0) {
+        state.selectedIds = state.sessions.slice(0, state.layout).map((s) => s.id);
+      }
+
+      renderSessionList();
+      syncWorkspacePanes();
+
+      for (const id of state.selectedIds) {
+        const cur = state.sessions.find((s) => s.id === id);
+        const prev = prevMap.get(id);
+        const vm = state.paneViewMode[id] || "chat";
+        if (!state.histories[id] || !prev || prev.turn !== cur?.turn || prev.status !== cur?.status) {
+          fetchHistory(id, vm === "screen");
+        }
+      }
+    } catch (err) {
+      if (err.status === 410) {
+        const ok = await tryAutoRejoin();
+        if (!ok) {
+          state.connected = false;
+          stopPolling();
+          updateHeaderUI();
+          showConnectError(err.message || "分享已结束或已被主持人移出");
+          elOverlay.classList.remove("hidden");
+        }
+      }
+    }
+  }
+
+  function statusLabel(st) {
+    return { working: "运行中", blocked: "等待确认", done: "已完成", idle: "空闲" }[st] || st || "空闲";
+  }
+
+  function renderSessionList() {
+    elSessionCount.textContent = String(state.sessions.length);
+    elTopbarInfo.textContent = `${state.spaceName} · 共 ${state.sessions.length} 个会话 · 自适应排版`;
+    const sig = JSON.stringify([state.selectedIds, state.sessions.map((s) => [s.id, s.name, s.status, s.turn, s.app])]);
+    if (state.sessionsSig === sig) return;
+    state.sessionsSig = sig;
+    if (state.sessions.length === 0) {
+      elSessionList.innerHTML = '<div style="padding:18px 10px;color:var(--dim);font-size:12.5px;">当前分享下暂无活跃会话</div>';
+      return;
+    }
+    const prevScroll = elSessionList.scrollTop;
+    elSessionList.innerHTML = state.sessions.map((s) => {
+      const active = state.selectedIds.includes(s.id);
+      const st = s.status || "idle";
+      const appTag = s.app ? `<span class="badge" style="padding:0 5px;font-size:10px;">${escHtml(s.app)}</span>` : "";
+      return `
+        <div class="session-item ${active ? "active" : ""}" data-sid="${escHtml(s.id)}">
+          <span class="status-dot ${escHtml(st)}" title="${escHtml(statusLabel(st))}"></span>
+          <div class="session-meta">
+            <div class="session-name">${escHtml(s.name || s.title || s.id)}</div>
+            <div class="session-sub">
+              ${appTag}
+              <span>${escHtml(statusLabel(st))}</span>
+              ${s.turn ? `<span class="session-turn">#${s.turn}</span>` : ""}
+            </div>
+          </div>
+        </div>`;
+    }).join("");
+    elSessionList.scrollTop = prevScroll;
+
+    elSessionList.querySelectorAll(".session-item").forEach((el) => {
+      el.addEventListener("click", () => {
+        const sid = el.dataset.sid;
+        if (state.layout === 1) {
+          state.selectedIds = [sid];
+        } else {
+          const idx = state.selectedIds.indexOf(sid);
+          if (idx >= 0 && state.selectedIds.length > 1) {
+            state.selectedIds.splice(idx, 1);
+          } else if (idx < 0) {
+            if (state.selectedIds.length >= state.layout) state.selectedIds.shift();
+            state.selectedIds.push(sid);
+          }
+        }
+        elSidebar.classList.remove("open");
+        renderSessionList();
+        syncWorkspacePanes();
+        state.paneInited[sid] = false;
+        state.historySig[sid] = "";
+        fetchHistory(sid, (state.paneViewMode[sid] || "chat") === "screen");
+      });
+    });
+  }
+
+  function scrollToBottom(body, pane) {
+    if (!body) return;
+    const snap = () => {
+      body.scrollTop = body.scrollHeight;
+      const pre = body.querySelector(".live-screen-card.full .live-screen-pre");
+      if (pre) pre.scrollTop = pre.scrollHeight;
+      if (pane) updateJumpButton(pane);
+    };
+    snap();
+    requestAnimationFrame(snap);
+  }
+
+  function updateJumpButton(pane) {
+    const body = pane.querySelector('[data-role="body"]');
+    const jump = pane.querySelector('[data-role="jump"]');
+    if (!body || !jump) return;
+    const dist = body.scrollHeight - body.scrollTop - body.clientHeight;
+    jump.classList.toggle("show", dist > 90);
+  }
+
+  function syncWorkspacePanes() {
+    if (state.selectedIds.length === 0) {
+      const msg = state.connected ? "请从左侧选择一个会话开始查看" : "正在连接共享空间...";
+      if (!elGrid.querySelector(".pane-empty") || elGrid.querySelector("[data-term]")) {
+        elGrid.innerHTML = `<div class="pane"><div class="pane-body"><div class="pane-empty">${msg}</div></div></div>`;
+      }
+      return;
+    }
+
+    // Fast path: if DOM panes already match state.selectedIds in exact order, NEVER move DOM nodes!
+    // (Calling appendChild on an existing node resets scrollTop to 0 in all browsers.)
+    const curChildren = Array.from(elGrid.children);
+    const sameOrder =
+      curChildren.length === state.selectedIds.length &&
+      curChildren.every((c, i) => c.dataset?.term === state.selectedIds[i]);
+    if (sameOrder) {
+      for (let i = 0; i < state.selectedIds.length; i++) {
+        updatePaneHeader(curChildren[i], state.selectedIds[i]);
+      }
+      return;
+    }
+
+    const existing = new Map();
+    for (const child of curChildren) {
+      const id = child.dataset?.term;
+      if (!id || !state.selectedIds.includes(id)) {
+        child.remove();
+      } else {
+        existing.set(id, child);
+      }
+    }
+    state.selectedIds.forEach((id, idx) => {
+      let pane = existing.get(id);
+      if (!pane) {
+        pane = createPaneElement(id);
+      }
+      if (elGrid.children[idx] !== pane) {
+        elGrid.insertBefore(pane, elGrid.children[idx] || null);
+      }
+      updatePaneHeader(pane, id);
+    });
+  }
+
+  function createPaneElement(termId) {
+    const pane = document.createElement("div");
+    pane.className = "pane";
+    pane.dataset.term = termId;
+    const isViewOnly = state.mode === "view";
+    pane.innerHTML = `
+      <div class="pane-header">
+        <div class="pane-title-wrap">
+          <span class="status-dot" data-role="dot"></span>
+          <span class="pane-name" data-role="name">${escHtml(termId)}</span>
+          <span class="badge" data-role="status">—</span>
+          <span class="pane-cwd" data-role="cwd"></span>
+        </div>
+        <div class="seg">
+          <button class="btn active" data-vm="chat">对话</button>
+          <button class="btn" data-vm="screen">实时屏幕</button>
+        </div>
+        <button class="btn" data-role="bottom" title="跳到最底部最新消息">↓ 底部</button>
+        <button class="btn" data-role="refresh" title="刷新此会话">↻</button>
+      </div>
+      <div class="pane-body" data-role="body">
+        <div class="pane-body-inner"><div class="pane-empty">正在读取会话记录...</div></div>
+      </div>
+      <button class="jump-bottom" data-role="jump">↓ 回到最新消息</button>
+      ${isViewOnly ? `<div class="readonly-bar">当前分享为只读观摩模式，无法向 Agent 发送消息</div>` : `
+      <div class="composer">
+        <div class="composer-row">
+          <textarea data-role="input" rows="1" placeholder="给 Agent 发送指令...（Ctrl+Enter 发送）"></textarea>
+          <button class="btn primary" data-role="send" style="height:40px;padding:0 16px;">发送</button>
+        </div>
+        <div class="composer-foot">
+          <span>安全投递：主持人打字时自动排队等待，不覆盖草稿</span>
+          <span class="composer-status" data-role="fb"></span>
+        </div>
+      </div>`}
+    `;
+
+    const body = pane.querySelector('[data-role="body"]');
+    const jump = pane.querySelector('[data-role="jump"]');
+    body.addEventListener("scroll", () => updateJumpButton(pane));
+    jump.addEventListener("click", () => scrollToBottom(body, pane));
+    pane.querySelector('[data-role="bottom"]').addEventListener("click", () => scrollToBottom(body, pane));
+
+    pane.querySelectorAll("[data-vm]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.paneViewMode[termId] = b.dataset.vm;
+        state.historySig[termId] = "";
+        state.paneInited[termId] = false;
+        updatePaneHeader(pane, termId);
+        if (b.dataset.vm === "screen" && !state.histories[termId]?.live_screen) {
+          body.innerHTML = '<div class="pane-body-inner screen-mode"><div class="pane-empty">正在拉取实时终端快照...</div></div>';
+        } else if (state.histories[termId]) {
+          renderPaneBody(termId);
+        }
+        fetchHistory(termId, b.dataset.vm === "screen");
+      });
+    });
+
+    pane.querySelector('[data-role="refresh"]').addEventListener("click", () => {
+      state.historySig[termId] = "";
+      fetchHistory(termId, (state.paneViewMode[termId] || "chat") === "screen");
+    });
+
+    body.addEventListener("click", (e) => {
+      const copyBtn = e.target.closest(".copy-btn");
+      if (copyBtn) {
+        const pre = copyBtn.closest(".code-wrap")?.querySelector("pre");
+        if (pre) {
+          navigator.clipboard?.writeText(pre.textContent || "");
+          copyBtn.textContent = "已复制";
+          setTimeout(() => { copyBtn.textContent = "复制"; }, 1200);
+        }
+        return;
+      }
+      const fileRef = e.target.closest(".file-ref");
+      if (fileRef && fileRef.dataset.path) {
+        navigator.clipboard?.writeText(fileRef.dataset.path);
+        const orig = fileRef.textContent;
+        fileRef.textContent = "✓ 已复制路径";
+        setTimeout(() => { fileRef.textContent = orig; }, 1200);
+        return;
+      }
+      const moreBtn = e.target.closest('[data-role="load-more"]');
+      if (moreBtn) {
+        const cur = state.paneLimit[termId] || 80;
+        state.paneLimit[termId] = Math.min(200, cur + 80);
+        state.historySig[termId] = "";
+        fetchHistory(termId, (state.paneViewMode[termId] || "chat") === "screen");
+      }
+    });
+    body.addEventListener("toggle", (e) => {
+      const det = e.target;
+      if (det && det.tagName === "DETAILS" && det.dataset.dkey) {
+        if (!state.openDetails[termId]) state.openDetails[termId] = new Set();
+        if (det.open) state.openDetails[termId].add(det.dataset.dkey);
+        else state.openDetails[termId].delete(det.dataset.dkey);
+      }
+    }, true);
+
+    const ta = pane.querySelector('[data-role="input"]');
+    const sendBtn = pane.querySelector('[data-role="send"]');
+    if (ta && sendBtn) {
+      ta.value = state.drafts[termId] || "";
+      const autoResize = () => {
+        ta.style.height = "40px";
+        ta.style.height = Math.min(150, Math.max(40, ta.scrollHeight)) + "px";
+      };
+      ta.addEventListener("input", () => {
+        state.drafts[termId] = ta.value;
+        autoResize();
+      });
+      ta.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+          e.preventDefault();
+          sendPrompt(termId, pane);
+        }
+      });
+      sendBtn.addEventListener("click", () => sendPrompt(termId, pane));
+    }
+    return pane;
+  }
+
+  function updatePaneHeader(pane, termId) {
+    const sess = state.sessions.find((s) => s.id === termId);
+    const hist = state.histories[termId];
+    const st = sess?.status || hist?.status || "idle";
+    const name = sess?.name || hist?.session_name || hist?.title || termId;
+    const turn = sess?.turn || hist?.turn || 0;
+    const vm = state.paneViewMode[termId] || "chat";
+
+    pane.querySelector('[data-role="dot"]').className = "status-dot " + st;
+    pane.querySelector('[data-role="name"]').textContent = name;
+    const badge = pane.querySelector('[data-role="status"]');
+    badge.textContent = statusLabel(st) + (turn ? ` · #${turn}` : "");
+    badge.className = "badge " + st;
+    pane.querySelector('[data-role="cwd"]').textContent = sess?.cwd || "";
+    pane.querySelector('[data-role="cwd"]').title = sess?.cwd || "";
+    pane.querySelectorAll("[data-vm]").forEach((b) => b.classList.toggle("active", b.dataset.vm === vm));
+  }
+
+  async function refreshVisibleHistories(force = false) {
+    await Promise.all(state.selectedIds.map((id) => {
+      if (force) state.historySig[id] = "";
+      return fetchHistory(id, (state.paneViewMode[id] || "chat") === "screen");
+    }));
+  }
+
+  async function fetchHistory(termId, includeScreen = false) {
+    if (!state.connected) return;
+    try {
+      const lim = state.paneLimit[termId] || 80;
+      const q = new URLSearchParams({
+        share_id: state.shareId,
+        guest_id: state.guestId,
+        terminal: termId,
+        limit: String(lim),
+      });
+      if (includeScreen) {
+        q.set("screen", "1");
+        q.set("screen_lines", "120");
+      }
+      const data = await apiFetch("/api/web/history?" + q.toString());
+      state.histories[termId] = data;
+      renderPaneBody(termId);
+    } catch (err) {
+      if (err.status === 410) {
+        await tryAutoRejoin();
+      }
+    }
+  }
+
+  function fmtTime(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+
+  function renderPaneBody(termId) {
+    const pane = elGrid.querySelector(`.pane[data-term="${CSS.escape(termId)}"]`);
+    if (!pane) return;
+    updatePaneHeader(pane, termId);
+
+    const hist = state.histories[termId];
+    if (!hist) return;
+    const vm = state.paneViewMode[termId] || "chat";
+    const lim = state.paneLimit[termId] || 80;
+    const msgs = Array.isArray(hist.messages) ? hist.messages : [];
+    const lastMsg = msgs.length ? msgs[msgs.length - 1] : null;
+    const sig = JSON.stringify([vm, lim, hist.structured, hist.status, hist.turn, msgs.length, lastMsg?.id, (lastMsg?.text || "").length, (hist.live_screen || "").slice(-240)]);
+    if (state.historySig[termId] === sig) return;
+    state.historySig[termId] = sig;
+
+    const body = pane.querySelector('[data-role="body"]');
+    const isFirstRender = !state.paneInited[termId];
+    const distBefore = body.scrollHeight - body.scrollTop - body.clientHeight;
+    const shouldStickBottom = isFirstRender || distBefore < 120;
+    const prevScrollTop = body.scrollTop;
+    const openSet = state.openDetails[termId] || new Set();
+
+    let html = "";
+    if (vm === "screen" || (!hist.structured && msgs.length === 0)) {
+      const screenText = hist.live_screen || "(当前屏幕暂无输出)";
+      html = `
+        <div class="live-screen-card full">
+          <div class="live-screen-head">
+            <span>实时终端文本快照（无 PTY 尺寸冲突）</span>
+            <span style="margin-left:auto;">${escHtml(statusLabel(hist.status))}</span>
+          </div>
+          <pre class="live-screen-pre">${escHtml(screenText)}</pre>
+        </div>`;
+    } else {
+      if (msgs.length >= lim && lim < 200) {
+        html += `<div class="load-more-wrap"><button class="btn" data-role="load-more">↑ 加载更早的历史消息（当前显示最近 ${msgs.length} 条）</button></div>`;
+      }
+      if (msgs.length === 0) {
+        html += '<div class="pane-empty">此会话暂无历史对话记录</div>';
+      } else {
+        for (const m of msgs) {
+          if (m.role === "user") {
+            let sender = "";
+            let text = m.text || "";
+            const sm = text.match(/^\[([^\]]{1,32})\]:\s*([\s\S]*)$/);
+            if (sm) { sender = sm[1]; text = sm[2]; }
+            html += `<div class="msg msg-user-wrap"><div class="msg-user">
+              ${sender ? `<div class="msg-user-sender">${escHtml(sender)}</div>` : ""}
+              <div class="msg-user-body">${escHtml(text)}</div>
+            </div></div>`;
+          } else if (m.role === "assistant") {
+            const dur = m.duration_ms ? `${(m.duration_ms / 1000).toFixed(1)}s` : "";
+            let inner = "";
+            if (m.thinking) {
+              const dk = `think-${m.id}`;
+              inner += `<details class="collapsible" data-dkey="${escHtml(dk)}" ${openSet.has(dk) ? "open" : ""}>
+                <summary>思考过程（${m.thinking.length} 字）</summary>
+                <div class="collapsible-body">${escHtml(m.thinking)}</div>
+              </details>`;
+            }
+            if (Array.isArray(m.tool_calls) && m.tool_calls.length > 0) {
+              const dk = `calls-${m.id}`;
+              const names = m.tool_calls.map((c) => c.name).join(", ");
+              const rows = m.tool_calls.map((c) =>
+                `<div class="tool-call-row"><span class="tool-name">${escHtml(c.name)}</span> ${escHtml(c.args || "")}</div>`
+              ).join("");
+              inner += `<details class="collapsible" data-dkey="${escHtml(dk)}" ${openSet.has(dk) ? "open" : ""}>
+                <summary>工具调用（${m.tool_calls.length}）：${escHtml(names)}</summary>
+                <div class="collapsible-body">${rows}</div>
+              </details>`;
+            }
+            if (m.text) {
+              inner += `<div class="md">${renderMarkdown(m.text)}</div>`;
+            }
+            html += `<div class="msg msg-assistant">
+              <div class="msg-head">
+                <span class="msg-role-tag">π Agent</span>
+                ${m.model ? `<span class="msg-model">${escHtml(m.model)}</span>` : ""}
+                ${dur ? `<span class="badge" style="padding:0 6px;font-size:10px;">${dur}</span>` : ""}
+                <span class="msg-time">${escHtml(fmtTime(m.timestamp))}</span>
+              </div>
+              ${inner}
+            </div>`;
+          } else if (m.role === "tool") {
+            const dk = `tool-${m.id}`;
+            const icon = m.is_error ? "✗" : "✓";
+            html += `<details class="collapsible msg-tool ${m.is_error ? "is-error" : ""}" data-dkey="${escHtml(dk)}" ${openSet.has(dk) ? "open" : ""}>
+              <summary>${icon} ${escHtml(m.tool_name || "tool")} 输出（${(m.text || "").length} 字符）</summary>
+              <div class="collapsible-body">${escHtml(m.text || "(空)")}</div>
+            </details>`;
+          } else if (m.role === "compaction") {
+            const dk = `cmp-${m.id}`;
+            html += `<div class="msg-compaction">上下文已压缩</div>
+              <details class="collapsible" data-dkey="${escHtml(dk)}" ${openSet.has(dk) ? "open" : ""}>
+                <summary>查看压缩摘要</summary>
+                <div class="collapsible-body">${escHtml(m.text || "")}</div>
+              </details>`;
+          }
+        }
+      }
+
+      if (hist.live_screen && (hist.status === "working" || hist.status === "blocked")) {
+        html += `
+          <div class="live-screen-card">
+            <div class="live-screen-head">
+              <span class="status-dot ${escHtml(hist.status)}"></span>
+              <span>${hist.status === "blocked" ? "Agent 正在等待确认/输入" : "Agent 正在实时输出中..."}</span>
+            </div>
+            <pre class="live-screen-pre">${escHtml(hist.live_screen)}</pre>
+          </div>`;
+      }
+    }
+
+    const isScreenMode = vm === "screen" || (!hist.structured && msgs.length === 0);
+    body.innerHTML = `<div class="pane-body-inner${isScreenMode ? " screen-mode" : ""}">${html}</div>`;
+    state.paneInited[termId] = true;
+
+    if (shouldStickBottom) {
+      scrollToBottom(body, pane);
+      if (isFirstRender) {
+        setTimeout(() => scrollToBottom(body, pane), 80);
+      }
+    } else {
+      body.scrollTop = prevScrollTop;
+      updateJumpButton(pane);
+    }
+  }
+
+  async function sendPrompt(termId, pane) {
+    if (state.sending[termId] || state.mode === "view") return;
+    const ta = pane.querySelector('[data-role="input"]');
+    const btn = pane.querySelector('[data-role="send"]');
+    const fb = pane.querySelector('[data-role="fb"]');
+    const text = (ta.value || "").trim();
+    if (!text) return;
+
+    state.sending[termId] = true;
+    btn.disabled = true;
+    btn.textContent = "发送中...";
+    fb.className = "composer-status";
+    fb.textContent = "正在投递到 Agent...";
+
+    try {
+      await apiFetch("/api/web/send", {
+        method: "POST",
+        body: JSON.stringify({
+          share_id: state.shareId,
+          guest_id: state.guestId,
+          terminal: termId,
+          text,
+          sender: state.name || "Web访客",
+        }),
+      });
+      ta.value = "";
+      ta.style.height = "40px";
+      state.drafts[termId] = "";
+      fb.className = "composer-status";
+      fb.textContent = "✓ 已送达";
+      setTimeout(() => { if (fb.textContent === "✓ 已送达") fb.textContent = ""; }, 2500);
+      const body = pane.querySelector('[data-role="body"]');
+      scrollToBottom(body, pane);
+      setTimeout(() => {
+        state.historySig[termId] = "";
+        fetchHistory(termId, (state.paneViewMode[termId] || "chat") === "screen");
+        refreshSessions();
+      }, 450);
+    } catch (err) {
+      fb.className = "composer-status err";
+      fb.textContent = "发送失败: " + (err.message || err);
+    } finally {
+      state.sending[termId] = false;
+      btn.disabled = false;
+      btn.textContent = "发送";
+    }
+  }
+
+  applyLayout(state.layout);
+  const params = new URLSearchParams(window.location.search);
+  const qShare = params.get("share") || params.get("share_id") || "";
+  const qToken = params.get("token") || "";
+  const qName = params.get("name") || "";
+  if (qName) setNick(qName);
+
+  if (qShare && qToken) {
+    elInputShare.value = qShare;
+    elInputToken.value = qToken;
+    joinShare(qShare, qToken, state.name || "Web访客");
+  }
+})();
+</script>
+</body>
+</html>

@@ -2,7 +2,7 @@
 // Dual backend: fast remote Pi (via hc/exec) with automatic local agy CLI fallback.
 
 import { View, div, image } from "gpui-kit";
-import { v_flex, h_flex, Input, InputState, ScrollHandle, TextView } from "gpui-base";
+import { v_flex, h_flex, Input, InputState, ScrollHandle, Scrollbar, TextView } from "gpui-base";
 import { theme, props, checking, closeOverlay, run, window, settings } from "herdr";
 import {
   petStore,
@@ -65,6 +65,7 @@ export default class NaviPet extends View {
 
     if (this.isChat) {
       this.scroll = ScrollHandle.new();
+      this.moodScroll = ScrollHandle.new();
       this.typing = false;
       this.copiedId = null;
       this.showMoodPicker = false;
@@ -469,77 +470,121 @@ export default class NaviPet extends View {
     return v_flex()
       .id("navi-pet-mood-picker")
       .w_full()
-      .max_h(230)
-      .px(10)
-      .py(8)
-      .gap(7)
+      .flex_none()
       .border_b(1)
       .border_color(t.border)
       .bg(t.surface || t.background)
-      .overflow_y_scrollbar()
-      .mode("hover")
       .on_mouse_down("left", stop)
+      // Sticky header bar (stays pinned while scrolling the 24 actions below)
       .child(
         h_flex()
+          .w_full()
+          .flex_none()
+          .px(10)
+          .pt(8)
+          .pb(6)
           .items_center()
           .justify_between()
           .child(div().text_size(10.5).font_semibold().text_color(t.muted).child(`心情动作库（${ACTIONS.length} 套）`))
           .child(
-            this.renderChip(
-              "pet-mood-auto",
-              curLock === "auto" ? "✓ 自动随心情" : "切回自动",
-              curLock === "auto",
-              () => {
-                setMoodLock("auto");
-                notifyPet();
-              },
-              t
-            )
+            h_flex()
+              .items_center()
+              .gap(5)
+              .child(
+                this.renderChip(
+                  "pet-mood-auto",
+                  curLock === "auto" ? "✓ 自动随心情" : "切回自动",
+                  curLock === "auto",
+                  () => {
+                    setMoodLock("auto");
+                    notifyPet();
+                  },
+                  t
+                )
+              )
+              .child(
+                this.renderChip(
+                  "pet-mood-close",
+                  "收起",
+                  false,
+                  (_e, cx) => {
+                    this.showMoodPicker = false;
+                    cx.notify();
+                  },
+                  t
+                )
+              )
           )
       )
-      .children(
-        MOOD_GROUPS.map((grp) => {
-          const items = ACTIONS.filter((a) => a.group === grp.id);
-          const col = t[grp.colorKey] || t.accent;
-          return v_flex()
-            .gap(4)
-            .child(
-              h_flex()
-                .items_center()
-                .gap(5)
-                .child(div().size(5).rounded_full().bg(col))
-                .child(div().text_size(10).font_semibold().text_color(t.dim).child(`${grp.label} (${items.length})`))
-            )
-            .child(
-              h_flex()
-                .flex_wrap()
-                .gap(4)
-                .children(
-                  items.map((a) => {
-                    const isCur = moodInfo.action.id === a.id;
-                    return div()
-                      .id(`pet-act-${a.id}`)
-                      .px(7)
-                      .py(3)
-                      .rounded(6)
-                      .text_size(10.5)
-                      .cursor_pointer()
-                      .on_mouse_down("left", stop)
-                      .when(isCur, (el) =>
-                        el.bg(withAlpha(col, "2e")).border_1().border_color(withAlpha(col, "88")).text_color(t.foreground).font_semibold()
-                      )
-                      .when(!isCur, (el) =>
-                        el.bg(withAlpha(t.raised || t.hover, "88")).border_1().border_color(withAlpha(t.border, "99")).text_color(t.muted).hover((s) => s.bg(t.hover).text_color(t.foreground))
-                      )
-                      .on_click(() => {
-                        setMoodLock(a.id);
-                        notifyPet();
-                      })
-                      .child(a.label);
-                  })
-                )
-            );
-        })
+      // Explicit fixed-height scroll area + paired vertical Scrollbar (official GPUI pattern)
+      .child(
+        div()
+          .relative()
+          .w_full()
+          .h(208)
+          .flex_none()
+          .child(
+            v_flex()
+              .id("navi-pet-mood-scroll")
+              .absolute()
+              .inset_0()
+              .overflow_y_scroll()
+              .track_scroll(this.moodScroll)
+              .pl(10)
+              .pr(14)
+              .pt(2)
+              .pb(10)
+              .gap(8)
+              .children(
+                MOOD_GROUPS.map((grp) => {
+                  const items = ACTIONS.filter((a) => a.group === grp.id);
+                  const col = t[grp.colorKey] || t.accent;
+                  return v_flex()
+                    .w_full()
+                    .flex_none()
+                    .gap(4)
+                    .child(
+                      h_flex()
+                        .w_full()
+                        .items_center()
+                        .gap(5)
+                        .child(div().size(5).rounded_full().bg(col))
+                        .child(div().text_size(10).font_semibold().text_color(t.dim).child(`${grp.label} (${items.length})`))
+                    )
+                    .child(
+                      h_flex()
+                        .w_full()
+                        .flex_wrap()
+                        .gap(4)
+                        .children(
+                          items.map((a) => {
+                            const isCur = moodInfo.action.id === a.id;
+                            return div()
+                              .id(`pet-act-${a.id}`)
+                              .px(7)
+                              .py(3)
+                              .rounded(6)
+                              .text_size(10.5)
+                              .cursor_pointer()
+                              .on_mouse_down("left", stop)
+                              .when(isCur, (el) =>
+                                el.bg(withAlpha(col, "2e")).border_1().border_color(withAlpha(col, "88")).text_color(t.foreground).font_semibold()
+                              )
+                              .when(!isCur, (el) =>
+                                el.bg(withAlpha(t.raised || t.hover, "88")).border_1().border_color(withAlpha(t.border, "99")).text_color(t.muted).hover((s) => s.bg(t.hover).text_color(t.foreground))
+                              )
+                              .on_click(() => {
+                                setMoodLock(a.id);
+                                notifyPet();
+                              })
+                              .child(a.label);
+                          })
+                        )
+                    );
+                })
+              )
+          )
+          .child(Scrollbar.vertical("navi-pet-mood-scroll").mode("always").absolute().inset_0())
       );
   }
 
@@ -680,21 +725,27 @@ export default class NaviPet extends View {
       .when(this.showMoodPicker, (el) => el.child(this.renderMoodPicker(moodInfo, t)))
       // Messages Area
       .child(
-        v_flex()
-          .id("navi-pet-messages")
-          .h(292)
+        div()
+          .relative()
           .w_full()
-          .px(11)
-          .py(9)
-          .gap(8)
-          .overflow_y_scrollbar()
-          .mode("hover")
-          .track_scroll(this.scroll)
+          .h(this.showMoodPicker ? 128 : 292)
+          .flex_none()
           .on_mouse_down("left", stop)
+          .child(
+            v_flex()
+              .id("navi-pet-messages")
+              .absolute()
+              .inset_0()
+              .px(11)
+              .py(9)
+              .gap(8)
+              .overflow_y_scroll()
+              .track_scroll(this.scroll)
           .when(messages.length === 0, (el) =>
             el.child(
               v_flex()
                 .w_full()
+                .flex_none()
                 .pt(6)
                 .gap(10)
                 .child(
@@ -751,6 +802,7 @@ export default class NaviPet extends View {
               return v_flex()
                 .id(`pet-msg-${m.id}`)
                 .w_full()
+                .flex_none()
                 .when(isUser, (el) => el.items_end())
                 .when(!isUser, (el) => el.items_start())
                 .child(
@@ -846,6 +898,8 @@ export default class NaviPet extends View {
           .when(st.busy, (el) =>
             el.child(
               h_flex()
+                .w_full()
+                .flex_none()
                 .px(10)
                 .py(7)
                 .gap(7)
@@ -858,6 +912,8 @@ export default class NaviPet extends View {
                 .child(div().text_size(11.5).text_color(t.muted).child("正在思考回答…"))
             )
           )
+          )
+          .child(Scrollbar.vertical("navi-pet-messages").absolute().inset_0())
       )
       // Input Bar
       .child(
